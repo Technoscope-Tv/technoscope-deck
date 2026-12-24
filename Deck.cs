@@ -1865,22 +1865,38 @@ namespace Technoscope
         public void Goster(string[] sayfalar, int acik) { adlar = sayfalar; secik = acik; Invalidate(); }
 
         public static Font Yazi(int boy) { return new Font("Arial", Math.Max(7f, boy * 0.5f), FontStyle.Bold, GraphicsUnit.Pixel); }
-        // Düğmelerin yerleri: her biri adı kadar geniş; sığmazsa en genişler kısalır
+        // Düğmelerin yerleri: her biri adı kadar geniş. Sığmazsa önce yan boşluklar daralır, sonra yazı küçülür; en son en genişler kısalır
         public static List<Rectangle> Yerler(string[] adlar, int sol, int ust, int boy, int ara, int yer)
         {
-            var en = new List<int>();
-            using (var f = Yazi(boy)) foreach (var ad in adlar) en.Add(Math.Max(boy, TextRenderer.MeasureText(ad, f, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + boy * 2 / 3));
-            int bos = yer - (adlar.Length - 1) * ara, sinir = en.Max();
-            while (sinir > 8 && en.Sum(x => Math.Min(x, sinir)) > bos) sinir--;
+            var yazi = new List<float>();
+            using (var f = Yazi(boy)) foreach (var ad in adlar) yazi.Add(TextRenderer.MeasureText(ad, f, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width);
+            float bos = yer - (adlar.Length - 1) * ara;
+            Func<float, float, List<float>> en = (sikisma, oran) => yazi.Select((x, i) => Math.Max(boy * (1 - 0.3f * sikisma), x * (adlar[i].Length < 3 ? 1 : oran) + boy * (0.67f - 0.42f * sikisma))).ToList();
+            var g = en(0, 1);
+            for (int i = 1; i <= 10 && g.Sum() > bos; i++) g = en(i / 10f, 1);
+            for (float oran = 0.98f; oran >= EnKucukYazi && g.Sum() > bos; oran -= 0.02f) g = en(1, oran);
+            float sinir = g.Max();
+            while (sinir > 8 && g.Sum(x => Math.Min(x, sinir)) > bos) sinir--;
             var l = new List<Rectangle>();
-            foreach (var x in en) { int w = Math.Min(x, sinir); l.Add(new Rectangle(sol, ust, w, boy)); sol += w + ara; }
+            foreach (var x in g) { int w = (int)Math.Min(x, sinir); l.Add(new Rectangle(sol, ust, w, boy)); sol += w + ara; }
             return l;
         }
+        const float EnKucukYazi = 0.7f;
         public static void AdCiz(Graphics g, string ad, Rectangle r)
         {
-            using (var f = Yazi(ad.Length < 3 ? Math.Min(r.Height, r.Width) : r.Height))
-            using (var o = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap, Trimming = ad.Length < 3 ? StringTrimming.None : StringTrimming.EllipsisCharacter })
-                g.DrawString(ad, f, Brushes.White, (RectangleF)r, o);
+            bool kisa = ad.Length < 3; int boy = kisa ? Math.Min(r.Height, (int)(r.Width / 0.7f)) : r.Height;
+            using (var o = new StringFormat(StringFormat.GenericTypographic) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = kisa ? StringTrimming.None : StringTrimming.EllipsisCharacter })
+            {
+                o.FormatFlags = StringFormatFlags.NoWrap;
+                var f = Yazi(boy);
+                try
+                {
+                    float w = g.MeasureString(ad, f, PointF.Empty, o).Width, yer = r.Width - 4;
+                    if (w > yer) { float px = Math.Max(f.Size * EnKucukYazi * 0.95f, f.Size * yer / w * 0.98f); f.Dispose(); f = new Font("Arial", px, FontStyle.Bold, GraphicsUnit.Pixel); }
+                    g.DrawString(ad, f, Brushes.White, RectangleF.Inflate(r, -1, 0), o);
+                }
+                finally { f.Dispose(); }
+            }
         }
         List<Rectangle> Alanlar() { return Yerler(adlar, 0, 0, Height, Math.Max(2, Height / 9), Width); }
         protected override void OnPaint(PaintEventArgs e)
