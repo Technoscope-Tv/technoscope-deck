@@ -1,0 +1,300 @@
+# Logo aramasının sözlüğü: Türkçe | Almanca | İngilizce karşılıklar
+ileri,sonraki,sonra | weiter,vorwärts,nächste | next,forward,fast forward,skip next,arrow right,redo
+geri,önceki,önce | zurück,rückwärts,vorherige | previous,back,backward,rewind,skip previous,arrow left,undo
+ileri sar,hızlı ileri | vorspulen | fast forward,skip forward
+geri sar | zurückspulen | rewind,skip backward
+ileri al,yinele | wiederholen | redo
+geri al | rückgängig | undo
+oynat,çal,başlat | abspielen,wiedergabe,starten | play,start
+duraklat,beklet | pause,anhalten | pause
+durdur,dur | stopp,stop | stop
+kayıt,kaydet,rec | aufnahme,aufnehmen,speichern | record,record rec,save,content save
+kaydet | speichern | save,content save,floppy
+yayın,canlı,canlı yayın | sendung,übertragung,live | broadcast,live,stream,cast,antenna,access point,on air,radio tower
+karıştır,karışık | zufall,mischen | shuffle
+tekrar,tekrarla,döngü | wiederholung,schleife | repeat,loop,replay,sync,refresh
+çalma listesi,liste | wiedergabeliste,liste | playlist,list,format list
+müzik,şarkı,nota | musik,lied,note | music,song,note
+albüm,plak,disk | album,platte,scheibe | album,disc,record player,disk
+ses,hoparlör | ton,lautsprecher,klang | volume,speaker,sound,audio
+ses aç,sesi aç,sesi yükselt | lauter | volume plus,volume high
+ses kıs,sesi kıs,sesi azalt | leiser | volume minus,volume low,volume medium
+sessiz,sustur,sesi kapat,ses kapalı | stumm | volume mute,volume off,mute,microphone off
+mikrofon,mik | mikrofon | microphone,mic
+kulaklık | kopfhörer,ohrhörer | headphones,headset,earbuds
+mikser,ekolayzer,ses ayarı | mischpult,equalizer | equalizer,tune,mixer,tune vertical
+dalga,dalga formu | welle,wellenform | waveform,sine wave,wave
+gitar | gitarre | guitar
+piyano,klavye çalgı | klavier | piano
+davul | trommel,schlagzeug | drum,music
+kamera,kameralar | kamera | camera,video,webcam,cctv
+video,film,sinema | film,kino | video,movie,film,filmstrip,theater
+klaket | filmklappe | movie open,clapperboard
+fotoğraf,resim,görsel,foto | foto,bild | image,camera,picture,photo
+galeri | galerie | image multiple,view gallery
+ekran,monitör | bildschirm,monitor | monitor,desktop,screen,display
+ekranlar,çift ekran | bildschirme | monitor multiple,dual
+televizyon,tv | fernseher | television,tv
+projektör,projeksiyon | projektor,beamer | projector,projector screen
+tam ekran | vollbild | fullscreen,arrow expand all
+küçült,simge durumu | minimieren,verkleinern | minimize,window minimize,fullscreen exit,arrow collapse
+büyüt,genişlet | maximieren,vergrößern | maximize,window maximize,arrow expand,expand
+pencere | fenster | window
+ekran görüntüsü,ekran alıntısı | bildschirmfoto,screenshot | monitor screenshot,screenshot,cellphone screenshot
+ekran paylaş,paylaş | teilen,bildschirm teilen | share,monitor share,screen share
+yansıt | übertragen | cast,projector
+altyazı | untertitel | subtitles,closed caption
+çeviri,çevir,tercüme,dil | übersetzung,übersetzen,sprache | translate,language
+konuşma,sohbet,mesaj | chat,nachricht,gespräch | chat,message,comment,forum
+yorum | kommentar | comment
+soru,yardım | frage,hilfe | help,question,chat question
+bilgi | info,information | information,info
+uyarı,dikkat | warnung,achtung | alert,warning
+hata | fehler | alert,error,bug,close circle
+tamam,onay,onayla,doğru,tik | ok,bestätigen,richtig,haken | check,tick,done,thumb up
+iptal,kapat,çarpı,hayır | abbrechen,schließen,kreuz,nein | close,cancel,cross,remove
+sil,çöp,çöp kutusu | löschen,papierkorb,müll | delete,trash,bin,remove,eraser
+silgi | radiergummi | eraser
+ekle,artı,yeni | hinzufügen,plus,neu | plus,add,new
+çıkar,eksi | entfernen,minus | minus,subtract,remove
+kopyala,kopya | kopieren,kopie | content copy,copy,content duplicate,duplicate
+yapıştır,pano | einfügen,zwischenablage | paste,content paste,clipboard
+kes,makas | ausschneiden,schere | cut,content cut,scissors
+bıçak,jilet,böl | messer,klinge,teilen | knife,razor,split,box cutter
+kırp | zuschneiden | crop
+düzenle,kalem,yaz | bearbeiten,stift,schreiben | pencil,edit,pen,lead pencil,draw
+fırça,boya | pinsel,farbe | brush,paint,format paint
+renk,palet,renkler | farbe,farben,palette | palette,color,colour,eyedropper,invert colors
+ara,arama,büyüteç,bul | suche,suchen,lupe,finden | magnify,search,find
+yakınlaştır | hineinzoomen,vergrößern | magnify plus,zoom in
+uzaklaştır | herauszoomen,verkleinern | magnify minus,zoom out
+ayar,ayarlar,dişli,çark | einstellung,einstellungen,zahnrad | cog,settings,gear,tune
+araç,araçlar,tamir,anahtar takımı | werkzeug,werkzeuge,reparatur | tools,wrench,hammer,screwdriver,toolbox
+çekiç | hammer | hammer
+tornavida | schraubendreher | screwdriver
+ev,anasayfa,ana sayfa | haus,startseite,zuhause | home,house
+kapı | tür | door
+pencere cam,perde | gardine,vorhang | curtains,blinds,window shutter
+yatak,yatak odası,uyku | bett,schlafzimmer,schlaf | bed,sleep,power sleep
+uyku,uyut | schlaf,schlafen,ruhezustand | sleep,power sleep,bed
+mutfak | küche | stove,fridge,silverware,countertop
+banyo,duş | bad,dusche | shower,bathtub
+ışık,lamba,ampul | licht,lampe,glühbirne | lightbulb,lamp,light,ceiling light,spotlight,flashlight
+spot,sahne ışığı | scheinwerfer | spotlight,spotlight beam,track light
+güneş,aydınlık,gündüz | sonne,hell,tag | weather sunny,sun,brightness,white balance sunny
+ay,gece,karanlık | mond,nacht,dunkel | weather night,moon,night
+parlaklık,parlat | helligkeit | brightness
+kontrast | kontrast | contrast
+hava,hava durumu | wetter | weather
+yağmur,yağmurlu | regen | weather rainy,rain,weather pouring,umbrella
+kar,karlı | schnee | snowflake,snow,weather snowy
+bulut,bulutlu | wolke,bewölkt | cloud
+şimşek,yıldırım,fırtına | blitz,gewitter,sturm | lightning,flash,bolt
+rüzgar | wind | windy,wind
+ateş,alev | feuer,flamme | fire,flame
+su,damla | wasser,tropfen | water,drop
+ısı,sıcaklık,derece | temperatur,grad | thermometer,temperature
+klima,soğutma,vantilatör,fan | klimaanlage,ventilator,lüfter | air conditioner,fan,snowflake
+ısıtıcı,kalorifer | heizung | radiator,heating
+elektrik,priz,fiş | strom,steckdose,stecker | power plug,power socket,flash,electric,lightning
+güç,aç kapat,açma kapama | ein aus,energie | power,toggle,power standby
+açık | an,offen | toggle switch,open,on
+kapalı | aus,geschlossen | off,toggle switch off
+yeniden başlat | neustart,neu starten | restart,refresh,reload
+yenile | aktualisieren | refresh,reload,sync,update
+güncelle,güncelleme | update,aktualisieren | update,refresh
+pil,batarya,şarj | batterie,akku,laden | battery,charging,charger
+kilit,kilitle | schloss,sperren | lock
+kilit aç,kilidi aç | entsperren | lock open,unlock
+anahtar | schlüssel | key
+kalkan,güvenlik | schild,sicherheit | shield,security
+alarm | alarm,wecker | alarm,bell
+zil,bildirim | glocke,benachrichtigung | bell,notification
+saat,zaman | uhr,zeit | clock,time,watch
+kronometre,sayaç,zamanlayıcı,süre | stoppuhr,timer,zähler | timer,stopwatch,counter
+kum saati | sanduhr | timer sand,hourglass
+takvim,tarih | kalender,datum | calendar,date
+bilgisayar,pc | computer,rechner | desktop tower,desktop classic,laptop,monitor,computer
+dizüstü | laptop | laptop
+klavye,tuş takımı | tastatur | keyboard,dialpad
+fare | maus | mouse
+yazıcı,yazdır | drucker,drucken | printer,print
+telefon,ara telefon | telefon,anrufen | phone,cellphone,telephone
+cep telefonu,cep | handy | cellphone,mobile phone,smartphone
+tablet | tablet | tablet
+hafıza kartı,sd kart | speicherkarte | sd,micro sd,memory
+usb,flash bellek | usb stick | usb,usb flash drive
+işlemci,çip | prozessor,chip | cpu,chip,memory
+sunucu | server | server
+veritabanı | datenbank | database
+ağ,internet,web | netz,netzwerk,internet | network,lan,web,earth,wan,ethernet,ip network
+kablosuz,wifi | wlan,drahtlos | wifi,wireless
+bluetooth | bluetooth | bluetooth
+uydu,anten,çanak | satellit,antenne | satellite,antenna,satellite uplink
+kablo | kabel | cable,audio input,video input
+yönlendirici,modem | router | router
+indir,indirme | herunterladen | download,tray arrow down
+yükle,yükleme | hochladen | upload,tray arrow up
+dosya,belge | datei,dokument | file,document
+klasör,dizin | ordner | folder
+arşiv,kutu,paket | archiv,box,kiste,paket | archive,box,package
+not,notlar | notiz,notizen | note,notebook,text
+kitap,oku | buch,lesen | book,read
+sözlük | wörterbuch | book alphabet,dictionary
+gazete,haber,haberler | zeitung,nachrichten | newspaper,news
+son dakika | eilmeldung | alert,newspaper,bullhorn
+duyuru,megafon | durchsage,megafon,ankündigung | bullhorn,megaphone,announcement
+e posta,eposta,posta,mail,mektup | brief,post | email,mail,envelope
+gönder | senden | send
+ataç,ek | büroklammer,anhang | paperclip,attachment
+bağlantı,link,zincir | verknüpfung,kette | link,chain
+yer imi | lesezeichen | bookmark
+etiket | etikett | tag,label
+bayrak | flagge,fahne | flag
+iğne,sabitle,raptiye | anheften,stecknadel | pin
+konum,yer,harita | ort,karte,standort | map,map marker,location,crosshairs gps
+pusula | kompass | compass
+dünya,küre | welt,erde,globus | earth,globe,web,world
+yıldız,favori,puan | stern,favorit | star,favorite
+kalp,beğen,sevgi,aşk | herz,gefällt,liebe | heart,love,thumb up,like
+beğeni,başparmak | daumen,gefällt mir | thumb up,like
+beğenme | gefällt nicht | thumb down
+alkış,el çırpma | applaus,klatschen | hand clap,clap
+el,dur işareti | hand | hand
+parmak,dokun | finger,tippen | gesture tap,hand pointing
+kişi,kullanıcı,insan,konuk | person,benutzer,mensch,gast | account,user,person,human
+kişiler,grup,izleyici,topluluk,seyirci | personen,gruppe,zuschauer | account group,account multiple,people,human
+erkek,adam | mann | human male,man,face man
+kadın | frau | human female,woman,face woman
+çocuk,bebek | kind,baby | baby,child,human child
+abone,abone ol | abonnieren,abonnent | youtube subscription,bell,account plus,rss
+yüz,gülen,gülme,emoji | gesicht,lachen,lächeln | emoticon,face,happy,laugh,smile
+üzgün,ağlama | traurig,weinen | emoticon sad,cry
+kızgın | wütend | emoticon angry
+göz,göster,gör,izle,önizleme | auge,anzeigen,ansehen,vorschau | eye,view,show,preview
+gizle | verstecken,ausblenden | eye off,hide
+kulak,dinle | ohr,hören | ear hearing,headphones
+gözlük | brille | glasses
+sağ,sağa | rechts | right,arrow right,chevron right
+sol,sola | links | left,arrow left,chevron left
+yukarı,üst | oben,hoch,aufwärts | up,arrow up,chevron up,top
+aşağı,alt | unten,runter,abwärts | down,arrow down,chevron down,bottom
+ok,oklar | pfeil,pfeile | arrow,chevron
+taşı,sürükle | verschieben,bewegen | cursor move,arrow all,move,drag
+döndür | drehen | rotate
+ayna,yansıma | spiegeln | flip,mirror,reflect
+değiştir,geçiş yap,takas | wechseln,tauschen | swap,switch,exchange
+geçiş | übergang | transition,swap,gradient,blur linear
+çıkış | ausgang,abmelden | exit,logout,export,output
+giriş | eingang,anmelden | login,import,input,enter
+dışa aktar | exportieren | export,application export
+içe aktar | importieren | import,application import
+menü | menü | menu,dots
+ızgara,kareler,çoklu görüntü | raster,gitter | grid,view grid,apps
+katman,katmanlar | ebene,ebenen | layers,layer
+yan yana,bölünmüş ekran | nebeneinander | view split vertical,compare,dock left
+resim içinde resim | bild in bild | picture in picture
+hizala,ortala | ausrichten,zentrieren | align,format align,center
+yazı,metin,harf | text,schrift,buchstabe | text,format text,alphabetical,format font
+kalın | fett | bold
+altı çizili | unterstrichen | underline
+sayı,numara,rakam | zahl,nummer,ziffer | numeric,number,counter
+bir | eins | numeric 1
+iki | zwei | numeric 2
+üç | drei | numeric 3
+dört | vier | numeric 4
+beş | fünf | numeric 5
+altı | sechs | numeric 6
+yedi | sieben | numeric 7
+sekiz | acht | numeric 8
+dokuz | neun | numeric 9
+sıfır | null | numeric 0
+hesap makinesi,hesap | taschenrechner | calculator
+grafik,istatistik,analiz | diagramm,statistik | chart,graph,finance,poll
+sunum,slayt | präsentation,folie | presentation,projector screen
+tablo | tabelle | table
+kod,yazılım,program | code,programm,software | code,application,xml,console
+komut,terminal | konsole,befehl | console,terminal
+hata ayıkla,böcek | käfer | bug
+robot,yapay zeka | roboter,ki | robot,brain,creation
+beyin,fikir | gehirn,idee | brain,lightbulb,head lightbulb
+sihir,sihirbaz,efekt | zauber,magie,effekt | auto fix,magic,creation,wizard hat,blur
+filtre | filter | filter
+bulanık | unschärfe,unscharf | blur
+odak,odakla | fokus | focus,image filter center focus,target,crosshairs
+hedef,nişan | ziel | target,bullseye,crosshairs
+hız,hızlı,gösterge | geschwindigkeit,schnell,tacho | speedometer,run fast,gauge,rocket
+yavaş | langsam | tortoise,snail,speedometer slow
+roket | rakete | rocket
+kumanda,uzaktan kumanda | fernbedienung | remote
+oyun,oyun kolu | spiel,controller | gamepad,controller,games
+zar | würfel | dice
+satranç | schach | chess
+futbol,top | fußball,ball | soccer,football,ball
+basketbol | basketball | basketball
+spor,koşu | sport,laufen | run,dumbbell,trophy,weight lifter
+kupa,ödül,birinci | pokal,preis | trophy,award,medal,podium
+madalya | medaille | medal
+taç | krone | crown
+hediye | geschenk | gift
+kutlama,parti,konfeti | feier,party,konfetti | party popper,balloon,firework,cake
+doğum günü,pasta | geburtstag,kuchen | cake,birthday
+yılbaşı,noel,ağaç | weihnachten,baum | pine tree,tree,string lights,snowman
+kahve,çay,mola | kaffee,tee | coffee,tea,cup
+yemek,restoran,çatal | essen,restaurant,gabel | food,silverware,restaurant
+bira,içki,şarap | bier,wein,getränk | beer,glass wine,glass cocktail
+pizza | pizza | pizza
+elma,meyve | apfel,obst | food apple,fruit
+para,ödeme,lira | geld,zahlung | cash,currency,money,bank
+euro | euro | currency eur
+dolar | dollar | currency usd
+kart,kredi kartı | kreditkarte,karte | credit card,card
+sepet,alışveriş,mağaza | warenkorb,einkaufen,laden | cart,shopping,store,basket
+reklam | werbung | advertisements,bullhorn,billboard
+banka | bank | bank
+iş,çanta | arbeit,tasche,koffer | briefcase,bag
+toplantı,görüşme | besprechung,meeting,konferenz | account group,video,google meet,human male board,microsoft teams
+okul,eğitim,ders | schule,bildung,unterricht | school,teach,human male board
+bina,şehir,ofis | gebäude,stadt,büro | office building,city,domain
+fabrika | fabrik | factory
+hastane,sağlık,doktor | krankenhaus,gesundheit,arzt | hospital,medical,doctor
+ilaç | medikament,tablette | pill,medication
+araba,otomobil | auto,wagen | car
+otobüs | bus | bus
+tren,metro | zug,bahn | train,subway,tram
+uçak,uçuş | flugzeug,flug | airplane
+gemi,tekne | schiff,boot | ferry,sail boat,ship
+bisiklet | fahrrad | bicycle,bike
+motosiklet,motor | motorrad | motorbike
+yol,trafik | straße,verkehr | road,traffic
+dağ | berg | mountain,terrain,image filter hdr
+deniz,plaj,tatil | meer,strand,urlaub | beach,waves,umbrella beach
+çiçek,yaprak,doğa | blume,blatt,natur | flower,leaf
+kedi | katze | cat
+köpek | hund | dog
+kuş | vogel | bird
+balık | fisch | fish
+pati,hayvan | pfote,tier | paw
+kafatası,korku | totenkopf | skull,ghost
+hayalet | geist | ghost
+bomba,patlama | bombe,explosion | bomb,explosion,nuke
+cami,din | moschee,religion | mosque,star crescent,religion
+drone | drohne | quadcopter,drone
+tripod,ptz,kafa | stativ | camera gopro,cctv,axis arrow
+altı bant,kj,alt bant | bauchbinde | page layout footer,dock bottom,subtitles,card text
+yeşil ekran | greenscreen | wall,account box,image remove
+kuşak,şerit | streifen,leiste | view stream,dock bottom,minus box
+kilometre,cetvel,ölç | lineal,messen | ruler,tape measure
+küp,üç boyut,3d | würfel,3d | cube,rotate 3d,axis
+daire,yuvarlak | kreis | circle
+kare,dikdörtgen | quadrat,rechteck | square,rectangle
+üçgen | dreieck | triangle
+altıgen | sechseck | hexagon
+nokta | punkt | circle small,dots,record
+artı eksi | plusminus | plus minus
+sonsuz | unendlich | infinity
+barkod,karekod | barcode | barcode,qrcode
+parmak izi | fingerabdruck | fingerprint
+kablosuz mikrofon | funkmikrofon | microphone variant,microphone wireless
+radyo | radio | radio
+podcast | podcast | podcast,microphone,apple podcasts
