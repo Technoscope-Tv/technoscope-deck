@@ -20,7 +20,7 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
 
 namespace Technoscope
@@ -1399,16 +1399,64 @@ namespace Technoscope
         public static readonly string[][] Hazir =
         {
             new[] { "@youtube", "YouTube" }, new[] { "@facebook", "Facebook" }, new[] { "@instagram", "Instagram" }, new[] { "@twitch", "Twitch" },
-            new[] { "@tiktok", "TikTok" }, new[] { "@x", "X (Twitter)" }, new[] { "@kick", "Kick" }, new[] { "@vimeo", "Vimeo" }
+            new[] { "@tiktok", "TikTok" }, new[] { "@x", "X (Twitter)" }, new[] { "@kick", "Kick" }, new[] { "@vimeo", "Vimeo" },
+            // ikon/logolar.png: tek renk (beyaz) simgeler, açık zeminde koyu çizilir. Kimlik, ad (TR/EN/DE)
+            new[] { "@ik-msol", "Monitör: sol", "Monitor: left", "Monitor: links" },
+            new[] { "@ik-morta", "Monitör: orta", "Monitor: middle", "Monitor: Mitte" },
+            new[] { "@ik-msag", "Monitör: sağ", "Monitor: right", "Monitor: rechts" },
+            new[] { "@ik-mdsol", "Monitör: sol, dikey", "Monitor: left, portrait", "Monitor: links, hochkant" },
+            new[] { "@ik-mdsag", "Monitör: sağ, dikey", "Monitor: right, portrait", "Monitor: rechts, hochkant" },
+            new[] { "@ik-mortadsol", "Monitör: orta (sol dikey)", "Monitor: middle (left portrait)", "Monitor: Mitte (links hochkant)" },
+            new[] { "@ik-mortadsag", "Monitör: orta (sağ dikey)", "Monitor: middle (right portrait)", "Monitor: Mitte (rechts hochkant)" },
+            new[] { "@ik-msagdsol", "Monitör: sağ (sol dikey)", "Monitor: right (left portrait)", "Monitor: rechts (links hochkant)" },
+            new[] { "@ik-msoldsag", "Monitör: sol (sağ dikey)", "Monitor: left (right portrait)", "Monitor: links (rechts hochkant)" },
+            new[] { "@ik-msol2", "Monitör: sol (iki yan dikey)", "Monitor: left (both sides portrait)", "Monitor: links (beide hochkant)" },
+            new[] { "@ik-morta2", "Monitör: orta (iki yan dikey)", "Monitor: middle (both sides portrait)", "Monitor: Mitte (beide hochkant)" },
+            new[] { "@ik-msag2", "Monitör: sağ (iki yan dikey)", "Monitor: right (both sides portrait)", "Monitor: rechts (beide hochkant)" },
+            new[] { "@ik-monitor", "Monitör", "Monitor", "Monitor" },
+            new[] { "@ik-tam-ekran", "Tam ekran", "Full screen", "Vollbild" },
+            new[] { "@ik-yayin", "Yayın", "Broadcast", "Sendung" },
+            new[] { "@ik-yayin-kapali", "Yayın kapalı", "Broadcast off", "Sendung aus" },
+            new[] { "@ik-canli", "CANLI", "CANLI", "CANLI" },
+            new[] { "@ik-live", "LIVE", "LIVE", "LIVE" },
+            new[] { "@ik-on-air", "ON AIR", "ON AIR", "ON AIR" },
+            new[] { "@ik-kayit", "Kayıt", "Record", "Aufnahme" },
+            new[] { "@ik-stream", "STREAM", "STREAM", "STREAM" },
+            new[] { "@ik-anten", "Anten", "Antenna", "Antenne" },
+            new[] { "@ik-muzik", "Müzik", "Music", "Musik" },
+            new[] { "@ik-playlist", "Çalma listesi", "Playlist", "Wiedergabeliste" },
+            new[] { "@ik-oynat-duraklat", "Oynat / duraklat", "Play / pause", "Wiedergabe / Pause" },
+            new[] { "@ik-onceki", "Önceki", "Previous", "Zurück" },
+            new[] { "@ik-sonraki", "Sonraki", "Next", "Weiter" },
+            new[] { "@ik-kulaklik", "Kulaklık", "Headphones", "Kopfhörer" },
+            new[] { "@ik-kulaklik-airpods", "AirPods", "AirPods", "AirPods" },
+            new[] { "@ik-kulaklik-tascam", "Tascam kulaklık", "Tascam headphones", "Tascam-Kopfhörer" }
         };
+        const int PlatformSayisi = 8;
+        public static string HazirAd(string[] h) { return h.Length < 4 ? h[1] : Dil.T(h[1], h[2], h[3]); }
+        public static bool TekRenk(string yol) { return yol != null && yol.StartsWith("@ik-"); }
         static Bitmap Gomulu(int i)
         {
             try
             {
-                using (var akis = Assembly.GetExecutingAssembly().GetManifestResourceStream("platformlar.png"))
-                using (var serit = new Bitmap(akis)) return serit.Clone(new Rectangle(i * serit.Height, 0, serit.Height, serit.Height), serit.PixelFormat);
+                bool simge = i >= PlatformSayisi; if (simge) i -= PlatformSayisi;
+                using (var akis = Assembly.GetExecutingAssembly().GetManifestResourceStream(simge ? "logolar.png" : "platformlar.png"))
+                using (var serit = new Bitmap(akis))
+                {
+                    var kare = new Rectangle(i * serit.Height, 0, serit.Height, serit.Height);
+                    return serit.Clone(simge ? DoluAlan(serit, kare) : kare, serit.PixelFormat);
+                }
             }
             catch { return null; }
+        }
+        // Simgenin çevresindeki boşluğu atar: tuşta olabildiğince büyük görünsün
+        static Rectangle DoluAlan(Bitmap b, Rectangle kare)
+        {
+            int sol = kare.Right, sag = kare.Left - 1, ust = kare.Bottom, alt = kare.Top - 1;
+            for (int y = kare.Top; y < kare.Bottom; y++)
+                for (int x = kare.Left; x < kare.Right; x++)
+                    if (b.GetPixel(x, y).A > 8) { sol = Math.Min(sol, x); sag = Math.Max(sag, x); ust = Math.Min(ust, y); alt = Math.Max(alt, y); }
+            return sag < sol ? kare : Rectangle.FromLTRB(sol, ust, sag + 1, alt + 1);
         }
         public static Bitmap Al(string yol)
         {
@@ -2881,8 +2929,11 @@ namespace Technoscope
             if (!Ayar && Sistem.YalnizLogo(t))
             {
                 var lg = TusLogo.Al(t.Ad); if (lg == null) return;   // çerçevesiz, zeminsiz: tuş gibi durmaz
+                bool tek = TusLogo.TekRenk(t.Ad); if (tek) r.Inflate(-r.Width * 0.06f, -r.Height * 0.06f);
                 float lo = Math.Min(r.Width / lg.Width, r.Height / lg.Height);
-                g.DrawImage(lg, r.X + (r.Width - lg.Width * lo) / 2, r.Y + (r.Height - lg.Height * lo) / 2, lg.Width * lo, lg.Height * lo);
+                var ly = new RectangleF(r.X + (r.Width - lg.Width * lo) / 2, r.Y + (r.Height - lg.Height * lo) / 2, lg.Width * lo, lg.Height * lo);
+                if (tek && a.Cerceve && ColorTranslator.FromHtml(a.Zemin).GetBrightness() > 0.5f) RenkliCiz(g, lg, ly, Color.FromArgb(45, 52, 62));
+                else g.DrawImage(lg, ly);
                 return;
             }
             var dis = r; float h = Math.Max(1f, r.Width * Halka); r.Inflate(-h, -h);   // halka tuşun içinde
@@ -3125,9 +3176,11 @@ namespace Technoscope
         }
 
         // Kayıt: daire; stream: yayın dalgaları; tam ekran: köşeler. Açıkken kırmızı
-        static void BeyazCiz(Graphics g, Bitmap b, RectangleF yer)
+        static void BeyazCiz(Graphics g, Bitmap b, RectangleF yer) { RenkliCiz(g, b, yer, Color.White); }
+        // Resmin biçimini tek renkle çizer
+        public static void RenkliCiz(Graphics g, Bitmap b, RectangleF yer, Color renk)
         {
-            var m = new System.Drawing.Imaging.ColorMatrix(new[] { new float[] { 0, 0, 0, 0, 0 }, new float[] { 0, 0, 0, 0, 0 }, new float[] { 0, 0, 0, 0, 0 }, new float[] { 0, 0, 0, 1, 0 }, new float[] { 1, 1, 1, 0, 1 } });
+            var m = new System.Drawing.Imaging.ColorMatrix(new[] { new float[] { 0, 0, 0, 0, 0 }, new float[] { 0, 0, 0, 0, 0 }, new float[] { 0, 0, 0, 0, 0 }, new float[] { 0, 0, 0, 1, 0 }, new float[] { renk.R / 255f, renk.G / 255f, renk.B / 255f, 0, 1 } });
             using (var a = new System.Drawing.Imaging.ImageAttributes())
             {
                 a.SetColorMatrix(m);
@@ -4368,10 +4421,26 @@ namespace Technoscope
             var nudSure2 = new NumericUpDown { Location = new Point(x2, 41 + 5 * 28), Size = new Size(80, 26), Minimum = 0, Maximum = 60000, Increment = 100 };
             var lblSure = Gri(Dil.T("0 = vMix'teki süre", "0 = as set in vMix", "0 = wie in vMix"), x2 + 90, 45 + 5 * 28);
             p.Controls.Add(nudSure2); p.Controls.Add(lblSure);
-            var cmbLogo = new ComboBox { Location = new Point(x2, 41 + 5 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, MaxDropDownItems = 12 };
+            var cmbLogo = new ComboBox { Location = new Point(x2, 41 + 5 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, MaxDropDownItems = 14, DropDownWidth = 300, DrawMode = DrawMode.OwnerDrawFixed };
             cmbLogo.Items.Add(Dil.T("Varsayılan", "Default", "Standard"));
-            foreach (var h in TusLogo.Hazir) cmbLogo.Items.Add(h[1]);
+            foreach (var h in TusLogo.Hazir) cmbLogo.Items.Add(TusLogo.HazirAd(h));
             cmbLogo.Items.Add(Dil.T("Kendi resmim…", "My own picture…", "Eigenes Bild…"));
+            cmbLogo.DrawItem += (o, e) =>   // hazır logolar küçük resmiyle listelenir
+            {
+                if (e.Index < 0) return;
+                bool isaretli = (e.State & DrawItemState.Selected) != 0; var zemin = isaretli ? SystemColors.Highlight : cmbLogo.BackColor; var yazi = isaretli ? SystemColors.HighlightText : cmbLogo.ForeColor;
+                using (var f = new SolidBrush(zemin)) e.Graphics.FillRectangle(f, e.Bounds);
+                int kutuG = e.Bounds.Height * 2, sol = e.Bounds.X + 2; var logo = e.Index >= 1 && e.Index <= TusLogo.Hazir.Length ? TusLogo.Al(TusLogo.Hazir[e.Index - 1][0]) : null;
+                if (logo != null)
+                {
+                    e.Graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                    float o4 = Math.Min((kutuG - 4f) / logo.Width, (e.Bounds.Height - 3f) / logo.Height), g4 = logo.Width * o4, y4 = logo.Height * o4;
+                    var yer = new RectangleF(sol + (kutuG - g4) / 2, e.Bounds.Y + (e.Bounds.Height - y4) / 2, g4, y4);
+                    if (TusLogo.TekRenk(TusLogo.Hazir[e.Index - 1][0])) TusIzgara.RenkliCiz(e.Graphics, logo, yer, yazi); else e.Graphics.DrawImage(logo, yer);
+                    sol += kutuG + 4;
+                }
+                TextRenderer.DrawText(e.Graphics, cmbLogo.Items[e.Index].ToString(), cmbLogo.Font, Rectangle.FromLTRB(sol, e.Bounds.Y, e.Bounds.Right, e.Bounds.Bottom), yazi, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            };
             p.Controls.Add(cmbLogo);
             var btnEfekt = new Button { Location = new Point(x2, 40 + 2 * 28), Size = new Size(w2, 27), FlatStyle = FlatStyle.System, Visible = false };
             var cmbCikis = new ComboBox { Location = new Point(x2, 41 + 3 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, DropDownWidth = 320 };
@@ -5620,6 +5689,7 @@ namespace Technoscope
                 Tema.Koyu = true; var rk = Ayar.Coz(new[] { "T|cerceveRenk|#1E1E1E" }).Tus; var rk2 = Ayar.Coz(new[] { "T|cerceveRenk|#102030" }).Tus; var koyuZ = rk.Zemin; Tema.Koyu = false;
                 kontrol(koyuZ == "#1E1E1E" && rk.Zemin == TusAyar.TemaZemini && rk.Zemin != koyuZ && Ayar.Coz(rk2.Satirlar()).Tus.Zemin == "#102030", "Tuş penceresi temaya uyar, elle seçilen renk kalır");
                 kontrol(Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "slogo" }) && !Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "sprogram" }) && !Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "wsol" }) && !Sistem.YalnizLogo(null), "Yalnız logo tuşu basılmaz");
+                kontrol(TusLogo.Hazir.All(h => TusLogo.Al(h[0]) != null) && TusLogo.Hazir.Select(h => h[0]).Distinct().Count() == TusLogo.Hazir.Length && TusLogo.Al("@ik-msol").Width > TusLogo.Al("@ik-msol").Height * 2, "Hazır logoların hepsi açılıyor");
                 kontrol(vsB.Sayfalar[2].ContainsKey("1,1"), "Sabitlendikten sonra sayfa sırası değişmez");
                 kontrol(sfB.Sayfalar.Count == 3 && sfB.Sayfa == 2 && sfB.Al("0,0").Yazi == "AKG" && sfB.Sayfalar[0]["0,0"].Tur == "onizle", "Tuş sayfaları kaydedilir");
                 var tw = new Ayar(); tw.Tus.T["0,0"] = new VmixTus { Tur = "komut", Gecis = "stream" }; tw.Tus.T["0,1"] = new VmixTus { Tur = "video", Gecis = "dongu", Giris = "v-1" };
