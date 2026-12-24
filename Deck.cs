@@ -659,15 +659,17 @@ namespace Technoscope
         public static string Yer(int satir, int sutun) { return satir + "," + sutun; }
         // v1.4: sütun / satır sayısı elle değişince kenara bitişik sayfa tuşları (önceki, sonraki, sayfa numarası) yeni kenara taşınır.
         // Orada duran tuş, sayfa tuşunun boşalttığı yere geçer; sayı geri alınınca hepsi eski yerine döner.
-        public void SutunDegistir(int yeni) { foreach (var s in Sayfalar) KenaraTasi(s, Sutun, yeni, true); Sutun = yeni; }
-        public void SatirDegistir(int yeni) { foreach (var s in Sayfalar) KenaraTasi(s, Satir, yeni, false); Satir = yeni; }
+        public void SutunDegistir(int yeni) { foreach (var s in Sayfalar) Kenarda(s, Sutun, yeni, true); Sutun = yeni; }
+        public void SatirDegistir(int yeni) { foreach (var s in Sayfalar) Kenarda(s, Satir, yeni, false); Satir = yeni; }
+        // Birer birer taşınır: hangi sırayla büyütülüp küçültülürse küçültülsün aynı sayıda tuşlar aynı yerde olsun
+        static void Kenarda(Dictionary<string, VmixTus> s, int eski, int yeni, bool sutun) { for (int adim = yeni > eski ? 1 : -1; eski != yeni; eski += adim) KenaraTasi(s, eski, eski + adim, sutun); }
         static void KenaraTasi(Dictionary<string, VmixTus> s, int eski, int yeni, bool sutun)
         {
-            if (eski == yeni) return;
             Func<int, int, string> yer = (sira, i) => sutun ? Yer(sira, i) : Yer(i, sira);
             for (int sira = 0; sira < Math.Max(EnCokSutun, EnCokSatir); sira++)
             {
                 int say = 0; VmixTus t;
+                if (yeni > eski && s.TryGetValue(yer(sira, eski), out t) && t.Tur == "sayfa" && t.Gecis != "sayfagit") continue;   // ok zaten kenarın dışında (ızgara oklara dar gelmişti)
                 while (say < eski && s.TryGetValue(yer(sira, eski - 1 - say), out t) && t.Tur == "sayfa" && t.Gecis != "sayfagit") say++;
                 if (say == 0 || say > yeni) continue;
                 var kaynak = Enumerable.Range(eski - say, say).ToList(); var hedef = Enumerable.Range(yeni - say, say).ToList();
@@ -5713,13 +5715,13 @@ namespace Technoscope
                 kontrol(Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "slogo" }) && !Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "sprogram" }) && !Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "wsol" }) && !Sistem.YalnizLogo(null), "Yalnız logo tuşu basılmaz");
                 kontrol(TusLogo.Hazir.All(h => TusLogo.Al(h[0]) != null) && TusLogo.Hazir.Select(h => h[0]).Distinct().Count() == TusLogo.Hazir.Length && TusLogo.Al("@ik-msol").Width > TusLogo.Al("@ik-msol").Height * 2, "Hazır logoların hepsi açılıyor");
                 {
-                    var kt = new TusAyar { Sutun = 8, Satir = 3 }; Func<string, VmixTus> ok = g => new VmixTus { Tur = "sayfa", Gecis = g };
-                    kt.T["2,0"] = new VmixTus { Tur = "key" }; kt.T["2,5"] = new VmixTus { Tur = "komut" }; kt.T["2,6"] = ok("sayfageri"); kt.T["2,7"] = ok("sayfaileri");
+                    var kt = new TusAyar { Sutun = 8, Satir = 3 }; Func<string, VmixTus> okTus = g => new VmixTus { Tur = "sayfa", Gecis = g };
+                    kt.T["2,0"] = new VmixTus { Tur = "key" }; kt.T["2,5"] = new VmixTus { Tur = "komut" }; kt.T["2,6"] = okTus("sayfageri"); kt.T["2,7"] = okTus("sayfaileri");
                     Func<string, string> ne = y => kt.Al(y) == null ? "" : kt.Al(y).Tur == "sayfa" ? kt.Al(y).Gecis : kt.Al(y).Tur;
                     kt.SutunDegistir(10); bool buyudu = ne("2,8") == "sayfageri" && ne("2,9") == "sayfaileri" && ne("2,6") == "" && ne("2,7") == "" && ne("2,0") == "key" && ne("2,5") == "komut";
                     kt.SatirDegistir(5); buyudu &= ne("4,8") == "sayfageri" && ne("4,9") == "sayfaileri" && ne("2,9") == "" && ne("2,0") == "key";
                     kt.SatirDegistir(3); kt.SutunDegistir(7); bool kuculdu = ne("2,5") == "sayfageri" && ne("2,6") == "sayfaileri" && kt.T.Values.Any(x => x.Tur == "komut");
-                    kt.SutunDegistir(8); kontrol(buyudu && kuculdu && ne("2,5") == "komut" && ne("2,6") == "sayfageri" && ne("2,7") == "sayfaileri" && kt.T.Count == 4, "Sayfa okları sütun / satır değişince kenarda kalır");
+                    kt.SutunDegistir(1); kt.SutunDegistir(8); kontrol(buyudu && kuculdu && ne("2,5") == "komut" && ne("2,6") == "sayfageri" && ne("2,7") == "sayfaileri" && kt.T.Count == 4, "Sayfa okları sütun / satır değişince kenarda kalır");
                 }
                 kontrol(vsB.Sayfalar[2].ContainsKey("1,1"), "Sabitlendikten sonra sayfa sırası değişmez");
                 kontrol(sfB.Sayfalar.Count == 3 && sfB.Sayfa == 2 && sfB.Al("0,0").Yazi == "AKG" && sfB.Sayfalar[0]["0,0"].Tur == "onizle", "Tuş sayfaları kaydedilir");
