@@ -20,7 +20,7 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
 
 namespace Technoscope
@@ -2310,7 +2310,7 @@ namespace Technoscope
             new[] { "sweb", "WEB", "WEB", "WEB", "Web sitesi aç", "Open website", "Webseite öffnen", "web", "" },
             new[] { "skisayol", "KISAYOL", "HOTKEY", "KÜRZEL", "Klavye kısayolu gönder", "Send keyboard shortcut", "Tastenkürzel senden", "klavye", "" },
             new[] { "smetin", "METİN", "TEXT", "TEXT", "Hazır metin yazdır", "Type a text", "Text schreiben", "metin", "" },
-            new[] { "slogo", "LOGO", "LOGO", "LOGO", "Yalnız logo (basılmaz)", "Picture only (not a button)", "Nur Logo (keine Taste)", "", "" },
+            new[] { "slogo", "LOGO", "LOGO", "LOGO", "Logo", "Logo", "Logo", "", "" },
             new[] { "mplay", "OYNAT", "PLAY", "PLAY", "Medya: oynat / duraklat", "Media: play / pause", "Medien: Start / Pause", "oynatdur", "179" },
             new[] { "msonraki", "SONRAKİ", "NEXT", "WEITER", "Medya: sonraki", "Media: next", "Medien: nächster", "sonraki", "176" },
             new[] { "monceki", "ÖNCEKİ", "PREVIOUS", "ZURÜCK", "Medya: önceki", "Media: previous", "Medien: voriger", "onceki", "177" },
@@ -4580,7 +4580,7 @@ namespace Technoscope
             Func<int, ComboBox> kutu = i => { var c = new ComboBox { Location = new Point(x2, 41 + i * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList }; p.Controls.Add(c); return c; };
             etiket(0, Dil.T("Tuş türü", "Button type", "Tastentyp")); var cmbTur = kutu(0);
             string[] turler = { "", "onizle", "yayin", "islev", "panel", "vm", "altyazi", "cihaz", "sayfa", "sistem", "pencere", "logo" };   // Key de Fonksiyon'un içinden seçilir; "pencere" ve "logo" kayıtta "sistem" türüdür
-            cmbTur.Items.AddRange(new object[] { Dil.T("Boş", "Empty", "Leer"), "Preview", "Program", Dil.T("Fonksiyon", "Function", "Funktion"), "Panel", "Voicemeeter", Dil.T("Canlı Altyazı", "Live Subtitles", "Live-Untertitel"), Dil.T("Ses cihazı", "Audio device", "Audiogerät"), Dil.T("Sayfa", "Page", "Seite"), Dil.T("Sistem", "System", "System"), Dil.T("Pencere yerleşimi", "Window placement", "Fensterplatz"), Dil.T("Logo (basılmaz)", "Logo (not a button)", "Logo (keine Taste)") });
+            cmbTur.Items.AddRange(new object[] { Dil.T("Boş", "Empty", "Leer"), "Preview", "Program", Dil.T("Fonksiyon", "Function", "Funktion"), "Panel", "Voicemeeter", Dil.T("Canlı Altyazı", "Live Subtitles", "Live-Untertitel"), Dil.T("Ses cihazı", "Audio device", "Audiogerät"), Dil.T("Sayfa", "Page", "Seite"), Dil.T("Sistem", "System", "System"), Dil.T("Pencere yerleşimi", "Window placement", "Fensterplatz"), "Logo" });
             etiket(1, Dil.T("Fonksiyon", "Function", "Funktion")); var cmbGecis = kutu(1);
             // "Fonksiyon" listesi türe göre dolar: Panel'in tuşları ayrı, vMix işlevleri ayrı. secenekler: (tür, işlev)
             var secenekler = new List<string[]>(); string secenekTuru = null;
