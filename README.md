@@ -10,7 +10,7 @@ Windows 10/11, .NET Framework 4. Türkçe, English, Deutsch.
 - Üstte tuş ızgarasını ve sayfaları düzenleyin; **Tuş penceresini aç** ile yayında kullanın.
 - İlk açılışta tuşlar, varsa Technoscope vMix Panel'deki kontrol panelinden alınır.
 - **Panel** türündeki tuşlar için Technoscope vMix Panel açık olmalıdır.
-- Stream Deck yedeği içe aktarılabilir. DaVinci tuşları, DaVinci Resolve'un varsayılan kısayollarına çevrilir ve Resolve öndeyken çalışır.
+- Stream Deck yedeği içe aktarılabilir. DaVinci ve AutoCAD tuşları, o programların varsayılan kısayollarına çevrilir ve program öndeyken çalışır.
 - vMix için vMix'te Web Controller açık olmalıdır (varsayılan adres 127.0.0.1:8088).
 
 ## English
