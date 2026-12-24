@@ -20,7 +20,7 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
 
 namespace Technoscope
@@ -590,12 +590,29 @@ namespace Technoscope
         public void SayfaSayisi(int n) { while (Sayfalar.Count < Math.Min(EnCokSayfa, n)) Sayfalar.Add(new Dictionary<string, VmixTus>()); }
         public void SayfaSil()
         {
-            if (Sayfalar.Count < 2) return;
+            if (Sayfalar.Count < 2 || Sayfa <= 0) return;   // 1. sayfa vMix sayfasıdır, yeri değişmez
             var acik = Acik;   // eski ortak ses seçimi silmeden önce dağıtılsın
             int no = Math.Max(0, Math.Min(Sayfalar.Count - 1, Sayfa));
             Sayfalar.RemoveAt(no);
             foreach (var t in Sayfalar.SelectMany(x => x.Values)) if (t.Tur == "sayfa" && t.Gecis == "sayfagit" && t.No > no + 1) t.No--;   // numaralar kayınca tuşlar aynı sayfaya gitsin
             Sayfa = Math.Max(0, Math.Min(Sayfalar.Count - 1, Sayfa));
+        }
+
+        // v1.1: vMix sayfası hep 1. sayfadır. 1. sayfada vMix tuşu yoksa en çok vMix tuşu olan sayfa bir kez öne alınır; sonra sıra hiç değişmez.
+        bool vmixSabit;
+        public void VmixSabitle()
+        {
+            if (vmixSabit) return;
+            vmixSabit = true;
+            var vmix = new[] { "onizle", "yayin", "key", "islev", "komut", "video", "ptz", "keyon" };
+            var sayi = Sayfalar.Select(x => x.Values.Count(t => vmix.Contains(t.Tur))).ToList();
+            int no = sayi.IndexOf(sayi.Max());
+            if (sayi[0] > 0 || no == 0) return;
+            var acik = Acik;   // eski ortak ses seçimi taşımadan önce dağıtılsın
+            Func<int, int> yeni = i => i == no ? 0 : i < no ? i + 1 : i;
+            var s = Sayfalar[no]; Sayfalar.RemoveAt(no); Sayfalar.Insert(0, s);
+            foreach (var t in Sayfalar.SelectMany(x => x.Values)) if (t.Tur == "sayfa" && t.Gecis == "sayfagit") t.No = yeni(t.No - 1) + 1;   // tuşlar aynı sayfaya gitsin
+            Sayfa = yeni(Math.Max(0, Math.Min(Sayfalar.Count - 1, Sayfa)));
         }
 
         // Ses çubukları her sayfanın kendisine aittir (v6.40): tuşların altında gösterilen kanallar ve girişler
@@ -621,9 +638,10 @@ namespace Technoscope
             var ortak = new SayfaSesi { Ses = Ses, Girisler = Girisler };
             var eski = Sayfalar.Select(SayfaninSesi).ToList();
             var vmixli = eski.FirstOrDefault(x => x.Ses.Count + x.Girisler.Count > 0);
-            Sayfalar = yeni; Sayfa = 0;
+            Sayfalar = yeni; Sayfa = 0; vmixSabit = false;
             if (!sirayla) SesDagit(ortak.Ses.Count + ortak.Girisler.Count > 0 || vmixli == null ? ortak : vmixli);
             else { sesler.Clear(); for (int i = 0; i < yeni.Count && i < eski.Count; i++) sesler[yeni[i]] = eski[i]; }
+            VmixSabitle();
         }
 
         public static string Yer(int satir, int sutun) { return satir + "," + sutun; }
@@ -637,7 +655,7 @@ namespace Technoscope
             {
                 "T|sutun|" + Sutun, "T|satir|" + Satir, "T|ustte|" + (Ustte ? 1 : 0), "T|konum|" + Konum,
                 "T|tusBoy|" + TusBoy, "T|cerceve|" + (Cerceve ? 1 : 0), "T|cerceveRenk|" + CerceveRenk, "T|kenarRenk|" + KenarRenk, "T|kenarKalin|" + KenarKalin, "T|opaklik|" + Opaklik, "T|kisayol|" + Kisayol,
-                "T|sesSayfali|1", "T|imlecte|" + (Imlecte ? 1 : 0), "T|bosGizle|" + (BosGizle ? 1 : 0), "T|ayrilincaGizle|" + (AyrilincaGizle ? 1 : 0), "T|kullanincaGizle|" + (KullanincaGizle ? 1 : 0), "T|sesAdim|" + SesAdim, "T|gainAdim|" + GainAdim, "T|efektSes|" + EfektSes, "T|efektCikis|" + EfektCikis, "T|vmDosya|" + VmDosya
+                "T|sesSayfali|1", "T|vmixSabit|" + (vmixSabit ? 1 : 0), "T|imlecte|" + (Imlecte ? 1 : 0), "T|bosGizle|" + (BosGizle ? 1 : 0), "T|ayrilincaGizle|" + (AyrilincaGizle ? 1 : 0), "T|kullanincaGizle|" + (KullanincaGizle ? 1 : 0), "T|sesAdim|" + SesAdim, "T|gainAdim|" + GainAdim, "T|efektSes|" + EfektSes, "T|efektCikis|" + EfektCikis, "T|vmDosya|" + VmDosya
             };
             for (int sn = 0; sn < Sayfalar.Count; sn++)
             {
@@ -694,6 +712,7 @@ namespace Technoscope
                 return;
             }
             if (ad == "sesSayfali") sesSayfali = deger == "1";
+            else if (ad == "vmixSabit") vmixSabit = deger == "1";
             else if (ad == "sayfaSayisi" && sayi) SayfaSayisi(n);
             else if (ad == "sayfa" && sayi) Sayfa = Math.Max(0, Math.Min(EnCokSayfa - 1, n));
             else if (ad == "sutun" && sayi) Sutun = Math.Max(1, Math.Min(EnCokSutun, n));
@@ -3244,7 +3263,7 @@ namespace Technoscope
         {
             if (WindowState == FormWindowState.Minimized) return;
             var a = al(); if (TopMost != a.Ustte) TopMost = a.Ustte;
-            uyari = VmixMotor.UyariMetni(VmixMotor.Son.Uyari); opak = (byte)(a.Opaklik * 255 / 100); if (!Katmanli) Opacity = a.Opaklik / 100.0;
+            uyari = a.Sayfa == 0 ? VmixMotor.UyariMetni(VmixMotor.Son.Uyari) : ""; opak = (byte)(a.Opaklik * 255 / 100); if (!Katmanli) Opacity = a.Opaklik / 100.0;
             float boy = a.TusBoy * olcek; int n = ses.Satirlar().Count, kn = (int)Math.Round(boy * TusIzgara.Kenar), sh = n * ses.SatirBoyu;
             int w = (int)Math.Round(boy * (a.Sutun + (a.Sutun - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar)), h = (int)Math.Round(boy * (a.Satir + (a.Satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
             int ust, ib, ek = UstBant(boy, w, out ust, out ib);
@@ -4050,6 +4069,7 @@ namespace Technoscope
             {
                 A = Depo.Yukle(AyarDosyasi);
                 if (ilkKurulum) VmixPaneldenAl(false);
+                A.Tus.VmixSabitle();
             }
 
             var p = new Panel { Location = new Point(12, 126), Size = new Size(956, 432) };
@@ -4086,7 +4106,7 @@ namespace Technoscope
                 var f = PanelBaglanti.VmixPanelDosyasi; if (!File.Exists(f)) return false;
                 var yeni = Ayar.Coz(File.ReadAllLines(f, Encoding.UTF8));
                 if (!yeni.Tus.Sayfalar.Any(x => x.Values.Any(t => t.Tur != ""))) return false;
-                A = yeni; return true;
+                yeni.Tus.VmixSabitle(); A = yeni; return true;
             }
             catch { return false; }
         }
@@ -4134,7 +4154,7 @@ namespace Technoscope
             {
                 int c = A.Tus.Sayfalar.Count;
                 sayfaSirasi.Goster(c, A.Tus.Sayfa);
-                btnSayfaSil.Enabled = A.Tus.Sayfalar.Count > 1; btnSayfaEkle.Enabled = A.Tus.Sayfalar.Count < TusAyar.EnCokSayfa;
+                btnSayfaSil.Enabled = A.Tus.Sayfa > 0; btnSayfaEkle.Enabled = A.Tus.Sayfalar.Count < TusAyar.EnCokSayfa;
             };
             btnSayfaEkle.Click += (o, e) => { A.Tus.SayfaSayisi(A.Tus.Sayfalar.Count + 1); A.Tus.Sayfa = A.Tus.Sayfalar.Count - 1; TuslarYenilendi(); TusDegisti(); };
             btnSayfaSil.Click += (o, e) =>
@@ -4632,7 +4652,7 @@ namespace Technoscope
                 string imza = s.D == null ? "" : string.Join("\n", s.D.Where(g => g.Key.StartsWith("giris:")).Select(g => g.Key + g.Value.No + g.Value.Ad));
                 if (imza != girisler && !cmbGiris.DroppedDown) { girisler = imza; secimYaz(); }
                 girisSesYaz();
-                lblVmix.Text = s.Uyari == "" ? "● " + Dil.T("vMix'e bağlı", "Connected to vMix", "Mit vMix verbunden") : VmixMotor.UyariMetni(s.Uyari);
+                lblVmix.Text = s.Uyari == "" ? "● " + Dil.T("vMix'e bağlı", "Connected to vMix", "Mit vMix verbunden") : A.Tus.Sayfa == 0 ? VmixMotor.UyariMetni(s.Uyari) : "";   // uyarı yalnız vMix sayfasında (1)
                 lblVmix.ForeColor = s.Uyari == "" ? Tema.Yesil : s.Uyari == "bekle" ? Tema.Ikincil : Turuncu;
                 izgara.Invalidate();
             };
@@ -4800,7 +4820,7 @@ namespace Technoscope
                     var yeni = TusPaket.Oku(d.FileName, klasor);
                     yeni.Konum = A.Tus.Konum;   // pencerenin yeri bu bilgisayardaki gibi kalır
                     if (tusAyarPencere != null) tusAyarPencere.Close();
-                    A.Tus = yeni;
+                    yeni.VmixSabitle(); A.Tus = yeni;
                     TuslarYenilendi(); TusDegisti();
                     lblAltDurum.Text = Dil.T("Yedek yüklendi: ", "Restored: ", "Geladen: ") + Path.GetFileName(d.FileName);
                 }
@@ -5342,6 +5362,13 @@ namespace Technoscope
                 kontrol(ssD && ssB.Tus.Ses.Count == 0 && ssV && ssC.Ses.Count == 0, "Ses çubukları sayfaya özel; eski ayar vMix sayfasına geçer");
                 var ssS = new TusAyar(); ssS.SayfaSayisi(3); ssS.Sayfalar[0]["0,0"] = new VmixTus { Tur = "sayfa", Gecis = "sayfagit", No = 3 }; ssS.Sayfa = 1; ssS.SayfaSil();
                 kontrol(ssS.Sayfalar.Count == 2 && ssS.Sayfalar[0]["0,0"].No == 2, "Sayfa silinince sayfa tuşlarının numarası kayar");
+                ssS.Sayfa = 0; ssS.SayfaSil(); kontrol(ssS.Sayfalar.Count == 2, "1. sayfa silinmez");
+                var vsA = new Ayar(); vsA.Tus.SayfaSayisi(3); vsA.Tus.Sayfa = 2; vsA.Tus.Ses = new HashSet<string> { "a" };
+                vsA.Tus.Sayfalar[0]["0,0"] = new VmixTus { Tur = "sayfa", Gecis = "sayfagit", No = 3 }; vsA.Tus.Sayfalar[1]["0,0"] = new VmixTus { Tur = "sayfa", Gecis = "sayfagit", No = 1 };
+                vsA.Tus.Sayfalar[2]["0,0"] = new VmixTus { Tur = "onizle" }; vsA.Tus.VmixSabitle();
+                kontrol(vsA.Tus.Sayfa == 0 && vsA.Tus.Al("0,0").Tur == "onizle" && vsA.Tus.Ses.Contains("a") && vsA.Tus.Sayfalar[1]["0,0"].No == 1 && vsA.Tus.Sayfalar[2]["0,0"].No == 2, "vMix sayfası 1'e alınır, sayfa tuşları aynı sayfaya gider");
+                var vsB = Ayar.Coz(vsA.Satirlar()).Tus; vsB.Sayfalar[0].Clear(); vsB.Sayfalar[2]["1,1"] = new VmixTus { Tur = "yayin" }; vsB.VmixSabitle();
+                kontrol(vsB.Sayfalar[2].ContainsKey("1,1"), "Sabitlendikten sonra sayfa sırası değişmez");
                 kontrol(sfB.Sayfalar.Count == 3 && sfB.Sayfa == 2 && sfB.Al("0,0").Yazi == "AKG" && sfB.Sayfalar[0]["0,0"].Tur == "onizle", "Tuş sayfaları kaydedilir");
                 var tw = new Ayar(); tw.Tus.T["0,0"] = new VmixTus { Tur = "komut", Gecis = "stream" }; tw.Tus.T["0,1"] = new VmixTus { Tur = "video", Gecis = "dongu", Giris = "v-1" };
                 var tx = Ayar.Coz(tw.Satirlar()).Tus;
