@@ -20,7 +20,7 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
 
 namespace Technoscope
@@ -615,6 +615,15 @@ namespace Technoscope
             Sayfa = yeni(Math.Max(0, Math.Min(Sayfalar.Count - 1, Sayfa)));
         }
 
+        // v1.2: sayfanın adı ve bağlı olduğu program (sayfayla birlikte taşınır / silinir)
+        public class SayfaBilgi { public string Ad = "", Program = ""; }
+        readonly Dictionary<Dictionary<string, VmixTus>, SayfaBilgi> bilgiler = new Dictionary<Dictionary<string, VmixTus>, SayfaBilgi>();
+        public SayfaBilgi Bilgi(int i) { SayfaBilgi x; if (!bilgiler.TryGetValue(Sayfalar[i], out x)) bilgiler[Sayfalar[i]] = x = new SayfaBilgi(); return x; }
+        public SayfaBilgi AcikBilgi { get { return Bilgi(Math.Max(0, Math.Min(Sayfalar.Count - 1, Sayfa))); } }
+        // Ad verilmemişse numara; 1. sayfa vMix sayfasıdır
+        public string SayfaAdi(int i) { var ad = Bilgi(i).Ad; return ad != "" ? ad : i == 0 ? "vMix" : (i + 1).ToString(); }
+        public string[] SayfaAdlari() { return Enumerable.Range(0, Sayfalar.Count).Select(SayfaAdi).ToArray(); }
+
         // Ses çubukları her sayfanın kendisine aittir (v6.40): tuşların altında gösterilen kanallar ve girişler
         public class SayfaSesi { public HashSet<string> Ses = new HashSet<string>(); public List<GirisSesi> Girisler = new List<GirisSesi>(); }
         readonly Dictionary<Dictionary<string, VmixTus>, SayfaSesi> sesler = new Dictionary<Dictionary<string, VmixTus>, SayfaSesi>();
@@ -660,6 +669,9 @@ namespace Technoscope
             for (int sn = 0; sn < Sayfalar.Count; sn++)
             {
                 var x = SayfaninSesi(Sayfalar[sn]); var on = sn == 0 ? "T|" : "T|s" + sn + ".";
+                var b = Bilgi(sn);
+                if (b.Ad != "") l.Add(on + "sayfaAd|" + tek(b.Ad));
+                if (b.Program != "") l.Add(on + "sayfaProgram|" + tek(b.Program));
                 l.Add(on + "ses|" + string.Join(",", Kanallar.Where(k => x.Ses.Contains(k))));
                 for (int i = 0; i < x.Girisler.Count; i++) l.Add(on + "giris" + i + "|" + tek(x.Girisler[i].Key) + "|" + tek(x.Girisler[i].Ad));
             }
@@ -700,6 +712,13 @@ namespace Technoscope
             {
                 int hedef = sm.Groups[1].Success ? int.Parse(sm.Groups[1].Value) : 0; if (hedef >= EnCokSayfa) return;
                 SayfaSayisi(hedef + 1); int eski = Sayfa; Sayfa = hedef; TusOku(sm.Groups[2].Value, deger); Sayfa = eski; return;
+            }
+            var bm = Regex.Match(ad, @"^(?:s(\d{1,3})\.)?(sayfaAd|sayfaProgram)$");
+            if (bm.Success)
+            {
+                int hedef = bm.Groups[1].Success ? int.Parse(bm.Groups[1].Value) : 0; if (hedef >= EnCokSayfa) return;
+                SayfaSayisi(hedef + 1); if (bm.Groups[2].Value == "sayfaAd") Bilgi(hedef).Ad = deger; else Bilgi(hedef).Program = deger;
+                return;
             }
             var sesm = Regex.Match(ad, @"^(?:s(\d{1,3})\.)?(ses|girisSes|giris\d+)$");
             if (sesm.Success)
@@ -1763,30 +1782,136 @@ namespace Technoscope
     // Kontrol paneli sekmesindeki sayfa numaraları (tuş penceresinin sol üstündekiler gibi)
     class SayfaNumaralari : Control
     {
-        int adet = 1, secik;
+        string[] adlar = { "1" }; int secik;
         public Action<int> Secildi;
         public SayfaNumaralari() { SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true); TabStop = false; }
-        public void Goster(int sayi, int acik) { adet = Math.Max(1, sayi); secik = acik; Invalidate(); }
-        Rectangle Alan(int i)
+        public void Goster(string[] sayfalar, int acik) { adlar = sayfalar; secik = acik; Invalidate(); }
+
+        public static Font Yazi(int boy) { return new Font("Arial", Math.Max(7f, boy * 0.5f), FontStyle.Bold, GraphicsUnit.Pixel); }
+        // Düğmelerin yerleri: her biri adı kadar geniş; sığmazsa en genişler kısalır
+        public static List<Rectangle> Yerler(string[] adlar, int sol, int ust, int boy, int ara, int yer)
         {
-            int ara = Math.Max(2, Height / 9), en = Math.Min(Height + 4, (Width - (adet - 1) * ara) / adet);
-            return new Rectangle(i * (en + ara), 0, en, Height);
+            var en = new List<int>();
+            using (var f = Yazi(boy)) foreach (var ad in adlar) en.Add(Math.Max(boy, TextRenderer.MeasureText(ad, f, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + boy * 2 / 3));
+            int bos = yer - (adlar.Length - 1) * ara, sinir = en.Max();
+            while (sinir > 8 && en.Sum(x => Math.Min(x, sinir)) > bos) sinir--;
+            var l = new List<Rectangle>();
+            foreach (var x in en) { int w = Math.Min(x, sinir); l.Add(new Rectangle(sol, ust, w, boy)); sol += w + ara; }
+            return l;
         }
+        public static void AdCiz(Graphics g, string ad, Rectangle r)
+        {
+            using (var f = Yazi(ad.Length < 3 ? Math.Min(r.Height, r.Width) : r.Height))
+            using (var o = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap, Trimming = ad.Length < 3 ? StringTrimming.None : StringTrimming.EllipsisCharacter })
+                g.DrawString(ad, f, Brushes.White, (RectangleF)r, o);
+        }
+        List<Rectangle> Alanlar() { return Yerler(adlar, 0, 0, Height, Math.Max(2, Height / 9), Width); }
         protected override void OnPaint(PaintEventArgs e)
         {
             e.Graphics.Clear(Parent == null ? BackColor : Parent.BackColor);
-            for (int i = 0; i < adet; i++)
+            var l = Alanlar();
+            for (int i = 0; i < l.Count; i++)
             {
-                var r = Alan(i);
-                using (var f = new SolidBrush(i == secik ? Color.FromArgb(46, 110, 220) : Color.FromArgb(70, 74, 82))) e.Graphics.FillRectangle(f, r);
-                using (var f = new Font("Arial", Math.Max(7f, Math.Min(r.Height, r.Width) * 0.5f), FontStyle.Bold, GraphicsUnit.Pixel)) using (var o = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
-                    e.Graphics.DrawString((i + 1).ToString(), f, Brushes.White, (RectangleF)r, o);
+                using (var f = new SolidBrush(i == secik ? Color.FromArgb(46, 110, 220) : Color.FromArgb(70, 74, 82))) e.Graphics.FillRectangle(f, l[i]);
+                AdCiz(e.Graphics, adlar[i], l[i]);
             }
         }
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
-            for (int i = 0; i < adet; i++) if (Alan(i).Contains(e.Location)) { if (Secildi != null) Secildi(i); return; }
+            int i = Alanlar().FindIndex(x => x.Contains(e.Location));
+            if (i >= 0 && Secildi != null) Secildi(i);
+        }
+    }
+
+    // v1.2: sayfaya bağlı program — açık mı diye bakar, istenince açar. "" = vMix (1. sayfa), Panel = Technoscope vMix Panel, yoksa exe yolu
+    static class SayfaProgram
+    {
+        public const string Panel = "@vmixpanel";
+        const string PanelExe = "Technoscope_vMix_Panel";
+        static readonly Regex Surumlu = new Regex(@"_v(\d+(?:\.\d+)+)$", RegexOptions.IgnoreCase);
+        // Sürüm numarası olmadan program adı: güncellenen program da tanınsın
+        static string Kok(string ad) { return Surumlu.Replace(ad, ""); }
+        static string ExeAdi(string p) { return p == Panel ? PanelExe : Kok(Path.GetFileNameWithoutExtension(p)); }
+        public static string Ad(string p) { return p == "" ? "vMix" : p == Panel ? "vMix Panel" : ExeAdi(p).Replace('_', ' '); }
+
+        static volatile string izlenen; static volatile bool acik = true; static int bakiyor; static DateTime sonBakis;
+        static string acilan; static DateTime acilisBitis;
+        // Görünen sayfanın programına ~1,5 saniyede bir arka planda bakar
+        public static void Izle(string p)
+        {
+            if (acilan != null && DateTime.UtcNow > acilisBitis) { acilan = null; VmixMotor.Surum++; }
+            if (p == "" || AnaForm.Demo) { izlenen = null; return; }
+            if (p != izlenen) { izlenen = p; acik = true; sonBakis = DateTime.MinValue; }
+            if ((DateTime.UtcNow - sonBakis).TotalSeconds < 1.5 || Interlocked.CompareExchange(ref bakiyor, 1, 0) != 0) return;
+            sonBakis = DateTime.UtcNow;
+            ThreadPool.QueueUserWorkItem(o =>
+            {
+                try { bool x = Calisiyor(p); if (p == izlenen && x != acik) { acik = x; VmixMotor.Surum++; } }
+                catch { }
+                finally { Interlocked.Exchange(ref bakiyor, 0); }
+            });
+        }
+        public static bool Calisiyor(string p)
+        {
+            string ad = ExeAdi(p); bool var_ = false;
+            foreach (var x in Process.GetProcesses()) { try { if (string.Equals(Kok(x.ProcessName), ad, StringComparison.OrdinalIgnoreCase)) var_ = true; } catch { } x.Dispose(); }
+            return var_;
+        }
+        public static bool Kapali(string p) { return p != "" && p == izlenen && !acik; }
+        public static bool Aciliyor(string p) { return acilan == p && DateTime.UtcNow <= acilisBitis; }
+
+        // Aynı klasördeki en yeni sürüm (sürüm numarasız exe olduğu gibi kalır)
+        public static string EnYeni(string yol)
+        {
+            if (!Surumlu.IsMatch(Path.GetFileNameWithoutExtension(yol))) return File.Exists(yol) ? yol : null;
+            var d = Path.GetDirectoryName(yol); if (!Directory.Exists(d)) return null;
+            string kok = Kok(Path.GetFileNameWithoutExtension(yol));
+            return Directory.GetFiles(d, "*.exe").Where(x => Surumlu.IsMatch(Path.GetFileNameWithoutExtension(x)) && string.Equals(Kok(Path.GetFileNameWithoutExtension(x)), kok, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(x => new Version(Surumlu.Match(Path.GetFileNameWithoutExtension(x)).Groups[1].Value)).FirstOrDefault();
+        }
+        static string Bul(string p)
+        {
+            if (p == "")
+            {
+                foreach (var k in new[] { Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.ProgramFiles })
+                    foreach (var ad in new[] { "vMix64.exe", "vMix.exe" }) { var y = Path.Combine(Environment.GetFolderPath(k), "vMix", ad); if (File.Exists(y)) return y; }
+                return null;
+            }
+            if (p != Panel) return EnYeni(p);
+            // vMix Panel: masaüstündeki exe ya da kısayolun gösterdiği klasör
+            var t = Type.GetTypeFromProgID("WScript.Shell"); object kabuk = t == null ? null : Activator.CreateInstance(t);
+            foreach (var d in new[] { Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory) })
+            {
+                if (string.IsNullOrEmpty(d) || !Directory.Exists(d)) continue;
+                foreach (var dosya in Directory.GetFiles(d))
+                    try
+                    {
+                        var hedef = dosya;
+                        if (dosya.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) && kabuk != null)
+                        {
+                            var k = t.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, kabuk, new object[] { dosya });
+                            hedef = k.GetType().InvokeMember("TargetPath", BindingFlags.GetProperty, null, k, null) as string;
+                        }
+                        if (string.IsNullOrEmpty(hedef) || !hedef.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || !string.Equals(Kok(Path.GetFileNameWithoutExtension(hedef)), PanelExe, StringComparison.OrdinalIgnoreCase)) continue;
+                        var y = EnYeni(hedef); if (y != null) return y;
+                    }
+                    catch { }
+            }
+            return null;
+        }
+        // Dönen false: program bulunamadı
+        public static bool Ac(string p)
+        {
+            var yol = Bul(p); if (yol == null) return false;
+            Process.Start(new ProcessStartInfo(yol) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(yol) });
+            return true;
+        }
+        public static void AcildiSay(string p) { acilan = p; acilisBitis = DateTime.UtcNow.AddSeconds(20); VmixMotor.Surum++; }
+        public static string Sec(IWin32Window ust)
+        {
+            using (var d = new OpenFileDialog { Title = Dil.T("Program seçin", "Choose the application", "Programm wählen"), Filter = Dil.T("Program", "Application", "Programm") + "|*.exe", DereferenceLinks = true })
+                return d.ShowDialog(ust) == DialogResult.OK ? d.FileName : null;
         }
     }
 
@@ -3123,7 +3248,8 @@ namespace Technoscope
         // v6.7: sağ üstte simge durumuna küçült ve tam ekran düğmeleri
         bool buyuk; Point eskiYer; Rectangle kucultAlan, buyutAlan, kapatAlan; int uzerinde;   // 1 = küçült, 2 = tam ekran, 3 = kapat
 
-        public Action SureDegisti, BoyutDegisti, SayfaDegisti;
+        public Action SureDegisti, BoyutDegisti, SayfaDegisti, ProgramAc;
+        RectangleF uyariAlan; bool uyariTik;   // uyarıya tıklayınca sayfanın programı açılır
         // Sol üstte sayfa numaraları (birden çok sayfa varken)
         List<Rectangle> sayfaAlanlari = new List<Rectangle>();
         int SayfaUstunde(Point p) { return sayfaAlanlari.FindIndex(x => x.Contains(p)); }
@@ -3209,6 +3335,7 @@ namespace Technoscope
             if (kucultAlan.Contains(e.Location)) { uzerinde = 0; WindowState = FormWindowState.Minimized; return; }
             if (buyutAlan.Contains(e.Location)) { TamEkran(); return; }
             if (kapatAlan.Contains(e.Location)) { uzerinde = 0; Hide(); return; }
+            if (uyariTik && uyariAlan.Contains(e.Location)) { if (ProgramAc != null) ProgramAc(); return; }
             int sy = SayfaUstunde(e.Location);
             if (sy >= 0) { if (sy != al().Sayfa) { al().Sayfa = sy; kaydet(); Yansit(); if (SayfaDegisti != null) SayfaDegisti(); } return; }
             int kenar = Kenarda(e.Location);
@@ -3224,7 +3351,7 @@ namespace Technoscope
             if (tut.HasValue) { Location = new Point(Cursor.Position.X - tut.Value.X, Cursor.Position.Y - tut.Value.Y); return; }
             int u = kucultAlan.Contains(e.Location) ? 1 : buyutAlan.Contains(e.Location) ? 2 : kapatAlan.Contains(e.Location) ? 3 : 0;
             if (u != uzerinde) { uzerinde = u; Yansit(); }
-            if (e.Button == MouseButtons.None && SayfaUstunde(e.Location) >= 0) { izgara.FareCik(); Cursor = Cursors.Hand; return; }
+            if (e.Button == MouseButtons.None && (SayfaUstunde(e.Location) >= 0 || uyariTik && uyariAlan.Contains(e.Location))) { izgara.FareCik(); Cursor = Cursors.Hand; return; }
             if (u != 0 && !ses.Suruklenen) { izgara.FareCik(); Cursor = Cursors.Hand; return; }
             int kn = e.Button == MouseButtons.None ? Kenarda(e.Location) : 0;
             if (kn != 0) { izgara.FareCik(); Cursor = KenarImleci(kn); return; }
@@ -3259,11 +3386,24 @@ namespace Technoscope
             return Math.Max(0, ust + ib + (int)Math.Round(11 * olcek) - (int)(boy * TusIzgara.Kenar));
         }
 
+        // 1. sayfada vMix'in, diğerlerinde sayfaya bağlı programın uyarısı
+        void UyariYaz(TusAyar a)
+        {
+            var p = a.AcikBilgi.Program; bool vmix = a.Sayfa == 0;
+            bool kapali = vmix ? VmixMotor.Son.Uyari == "kapali" : SayfaProgram.Kapali(p);
+            uyariTik = false;
+            if (!kapali) { uyari = vmix ? VmixMotor.UyariMetni(VmixMotor.Son.Uyari) : ""; return; }
+            string ad = vmix ? "vMix" : SayfaProgram.Ad(p);
+            if (SayfaProgram.Aciliyor(p)) { uyari = ad + Dil.T(" açılıyor…", " is starting…", " wird gestartet…"); return; }
+            uyariTik = true;
+            uyari = ad + Dil.T(" açık değil, açmak için tıklayın", " is not running, click to open it", " läuft nicht, zum Öffnen klicken");
+        }
+
         public void Yenile()
         {
             if (WindowState == FormWindowState.Minimized) return;
             var a = al(); if (TopMost != a.Ustte) TopMost = a.Ustte;
-            uyari = a.Sayfa == 0 ? VmixMotor.UyariMetni(VmixMotor.Son.Uyari) : ""; opak = (byte)(a.Opaklik * 255 / 100); if (!Katmanli) Opacity = a.Opaklik / 100.0;
+            UyariYaz(a); opak = (byte)(a.Opaklik * 255 / 100); if (!Katmanli) Opacity = a.Opaklik / 100.0;
             float boy = a.TusBoy * olcek; int n = ses.Satirlar().Count, kn = (int)Math.Round(boy * TusIzgara.Kenar), sh = n * ses.SatirBoyu;
             int w = (int)Math.Round(boy * (a.Sutun + (a.Sutun - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar)), h = (int)Math.Round(boy * (a.Satir + (a.Satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
             int ust, ib, ek = UstBant(boy, w, out ust, out ib);
@@ -3287,8 +3427,7 @@ namespace Technoscope
             {
                 // Sayfa çoksa numaralar sağdaki düğmelere değmeyecek kadar küçülür
                 int sol = (int)(14 * olcek), bosluk = (int)(6 * olcek), yer = sag - 2 * ara - sol - (int)(10 * olcek);
-                int eni = Math.Max(8, Math.Min(ib, (yer - (a.Sayfalar.Count - 1) * bosluk) / a.Sayfalar.Count));
-                for (int i = 0; i < a.Sayfalar.Count; i++) sayfaAlanlari.Add(new Rectangle(sol + i * (eni + bosluk), ust, eni, ib));
+                sayfaAlanlari.AddRange(SayfaNumaralari.Yerler(a.SayfaAdlari(), sol, ust, ib, bosluk, yer));
             }
             kapatAlan = new Rectangle(sag, ust, ib, ib); buyutAlan = new Rectangle(sag - ara, ust, ib, ib); kucultAlan = new Rectangle(sag - 2 * ara, ust, ib, ib);
             Yansit();
@@ -3309,12 +3448,11 @@ namespace Technoscope
             DugmeCiz(g, kucultAlan, 1, !a.Cerceve || zemin.GetBrightness() < 0.5f);
             DugmeCiz(g, buyutAlan, 2, !a.Cerceve || zemin.GetBrightness() < 0.5f);
             DugmeCiz(g, kapatAlan, 3, !a.Cerceve || zemin.GetBrightness() < 0.5f);
-            for (int i = 0; i < sayfaAlanlari.Count; i++)
+            for (int i = 0; i < sayfaAlanlari.Count && i < a.Sayfalar.Count; i++)
             {
                 var sr = sayfaAlanlari[i]; bool secik = i == a.Sayfa;
                 using (var yol = TusIzgara.Yuvarlak(sr, 4 * olcek)) using (var f = new SolidBrush(secik ? Color.FromArgb(46, 110, 220) : Color.FromArgb(200, 70, 74, 82))) g.FillPath(f, yol);
-                using (var f = new Font("Arial", Math.Min(sr.Height, sr.Width) * 0.6f, FontStyle.Bold, GraphicsUnit.Pixel)) using (var o = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                    g.DrawString((i + 1).ToString(), f, Brushes.White, (RectangleF)sr, o);
+                SayfaNumaralari.AdCiz(g, a.SayfaAdi(i), sr);
             }
             if (ses.Height > 0) { var d = g.Save(); g.TranslateTransform(ses.Left, ses.Top); ses.Ciz(g, a.Cerceve ? zemin : Color.Black); g.Restore(d); }
             if (tutKenar != 0)
@@ -3329,8 +3467,8 @@ namespace Technoscope
                 }
                 return;
             }
-            if (uyari == "") return;
-            float uh = Font.Height * 2 + 10; var r = new RectangleF(10 * olcek, izgara.Top + (izgara.Height - uh) / 2, Width - 20 * olcek, uh);
+            uyariAlan = RectangleF.Empty; if (uyari == "") return;
+            float uh = Font.Height * 2 + 10; var r = new RectangleF(10 * olcek, izgara.Top + (izgara.Height - uh) / 2, Width - 20 * olcek, uh); uyariAlan = r;
             using (var yol = TusIzgara.Yuvarlak(r, 8 * olcek)) using (var f = new SolidBrush(Color.FromArgb(150, 60, 10))) g.FillPath(f, yol);
             using (var o = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(uyari, Font, Brushes.White, r, o);
         }
@@ -4134,13 +4272,15 @@ namespace Technoscope
             var btnPenAyar = new Button { Text = Dil.T("Pencere ayarları…", "Window settings…", "Fenstereinstellungen…"), Location = new Point(194, 14), Size = new Size(170, 34), FlatStyle = FlatStyle.System };
             btnPenAyar.Click += (o, e) => TusAyarAc();
             var izgara = new TusIzgara { Al = () => A.Tus, Ayar = true, Location = new Point(14, 90), Size = new Size(530, 286) };
-            var lblSayfa = new Label { Text = Dil.T("Sayfa", "Page", "Seite"), Location = new Point(14, 61), AutoSize = true };
-            var sayfaSirasi = new SayfaNumaralari { Location = new Point(56, 57), Size = new Size(340, 27), Cursor = Cursors.Hand, Tag = "sabit" };
-            var btnSayfaEkle = new Button { Text = "+", Location = new Point(400, 55), Size = new Size(34, 30), FlatStyle = FlatStyle.System };
+            var sayfaSirasi = new SayfaNumaralari { Location = new Point(14, 57), Size = new Size(280, 27), Cursor = Cursors.Hand, Tag = "sabit" };
+            var btnSayfaEkle = new Button { Text = "+", Location = new Point(300, 55), Size = new Size(34, 30), FlatStyle = FlatStyle.System };
             var btnSayfaSil = new Button { Text = Dil.T("Sayfayı sil", "Delete page", "Seite löschen"), Location = new Point(440, 55), Size = new Size(104, 30), FlatStyle = FlatStyle.System };
+            var btnSayfaAyar = new Button { Text = Dil.T("Sayfa ayarı…", "Page…", "Seite…"), Location = new Point(338, 55), Size = new Size(98, 30), FlatStyle = FlatStyle.System };
+            btnSayfaAyar.Click += (o, e) => SayfaAyarAc();
+            ipucu.SetToolTip(btnSayfaAyar, Dil.T("Sayfanın adı ve bağlı olduğu program", "Page name and linked application", "Seitenname und verknüpftes Programm"));
             sayfaSirasi.Secildi = no => { if (A.Tus.Sayfa == no) return; A.Tus.Sayfa = no; TuslarYenilendi(); TusDegisti(); };
             ipucu.SetToolTip(btnSayfaEkle, Dil.T("Sayfa ekle", "Add page", "Seite hinzufügen"));
-            p.Controls.AddRange(new Control[] { lblSayfa, sayfaSirasi, btnSayfaEkle, btnSayfaSil });
+            p.Controls.AddRange(new Control[] { sayfaSirasi, btnSayfaEkle, btnSayfaAyar, btnSayfaSil });
             var lblVmix = new Label { Location = new Point(14, 382), Size = new Size(268, 40), Tag = "sabit" };
             var btnYedek = new Button { Text = Dil.T("Stream Deck'ten al…", "From Stream Deck…", "Aus Stream Deck…"), Location = new Point(374, 14), Size = new Size(170, 34), FlatStyle = FlatStyle.System };
             btnYedek.Click += (o, e) => TusYedekAl();
@@ -4152,8 +4292,7 @@ namespace Technoscope
             p.Controls.AddRange(new Control[] { btnPaketAl, btnPaketYukle });
             sayfaListesiYaz = () =>
             {
-                int c = A.Tus.Sayfalar.Count;
-                sayfaSirasi.Goster(c, A.Tus.Sayfa);
+                sayfaSirasi.Goster(A.Tus.SayfaAdlari(), A.Tus.Sayfa);
                 btnSayfaSil.Enabled = A.Tus.Sayfa > 0; btnSayfaEkle.Enabled = A.Tus.Sayfalar.Count < TusAyar.EnCokSayfa;
             };
             btnSayfaEkle.Click += (o, e) => { A.Tus.SayfaSayisi(A.Tus.Sayfalar.Count + 1); A.Tus.Sayfa = A.Tus.Sayfalar.Count - 1; TuslarYenilendi(); TusDegisti(); };
@@ -4667,6 +4806,7 @@ namespace Technoscope
                 VmixMotor.AtikTemizle();
                 VmixMotor.Kok = VmixApi.Kok(A.VmixAdres);
                 VmixMotor.Calistir(sayfa || pencere);
+                SayfaProgram.Izle(pencere && A.Tus.Sayfa > 0 ? A.Tus.AcikBilgi.Program : "");
                 if (!sayfa && !pencere) return;
                 int yeni = VmixMotor.Surum;
                 bool hataVar = (DateTime.UtcNow - sonHata).TotalSeconds < 2;   // "Gönderilemedi" yazısı süresi dolunca silinsin
@@ -4828,6 +4968,58 @@ namespace Technoscope
             }
         }
 
+        // Sayfanın adı ve bağlı olduğu program
+        void SayfaAyarAc()
+        {
+            var b = A.Tus.AcikBilgi; int no = A.Tus.Sayfa; var yok = Dil.T("Yok", "None", "Keins"); var sec = Dil.T("Program seç…", "Choose application…", "Programm wählen…");
+            using (var f = new Form { Text = Dil.T("Sayfa ", "Page ", "Seite ") + (no + 1), ClientSize = new Size(400, 132), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, AutoScaleMode = AutoScaleMode.Dpi })
+            {
+                var txtAd = new TextBox { Location = new Point(110, 14), Size = new Size(276, 24), MaxLength = 24, Text = no == 0 && b.Ad == "" ? "vMix" : b.Ad };
+                var cmb = new ComboBox { Location = new Point(110, 50), Size = new Size(276, 26), DropDownStyle = ComboBoxStyle.DropDownList };
+                var degerler = new List<string>();
+                Action<string> doldur = p =>
+                {
+                    degerler.Clear(); degerler.Add(""); if (no > 0) degerler.Add(SayfaProgram.Panel);
+                    if (!degerler.Contains(p)) degerler.Add(p);
+                    cmb.Items.Clear(); foreach (var x in degerler) cmb.Items.Add(x == "" ? (no == 0 ? "vMix" : yok) : SayfaProgram.Ad(x));
+                    cmb.Items.Add(sec); cmb.SelectedIndex = degerler.IndexOf(p);
+                };
+                string program = b.Program; doldur(program);
+                cmb.SelectionChangeCommitted += (o, e) =>
+                {
+                    if (cmb.SelectedIndex < degerler.Count) { program = degerler[cmb.SelectedIndex]; return; }
+                    var y = SayfaProgram.Sec(f); if (y != null) program = y;
+                    doldur(program);
+                };
+                var tamam = new Button { Text = Dil.T("Tamam", "OK", "OK"), DialogResult = DialogResult.OK, Location = new Point(200, 92), Size = new Size(90, 30) };
+                var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(296, 92), Size = new Size(90, 30) };
+                f.Controls.AddRange(new Control[] { new Label { Text = Dil.T("Sayfa adı", "Page name", "Seitenname"), Location = new Point(14, 18), AutoSize = true }, txtAd, new Label { Text = Dil.T("Program", "Application", "Programm"), Location = new Point(14, 54), AutoSize = true }, cmb, tamam, vazgec });
+                f.AcceptButton = tamam; f.CancelButton = vazgec; f.Load += (o, e) => Tema.Uygula(f);
+                if (f.ShowDialog(this) != DialogResult.OK) return;
+                b.Ad = txtAd.Text.Trim(); if (no == 0 && b.Ad == "vMix") b.Ad = "";
+                b.Program = program;
+                TuslarYenilendi(); TusDegisti();
+            }
+        }
+
+        // Uyarıya tıklanınca: programı açar; bulunamazsa yerini bir kez sorar
+        void SayfaProgramiAc()
+        {
+            var b = A.Tus.AcikBilgi;
+            try
+            {
+                if (!SayfaProgram.Ac(b.Program))
+                {
+                    MessageBox.Show(tusPencere, SayfaProgram.Ad(b.Program) + Dil.T(" bulunamadı. Programın yerini gösterin.", " was not found. Please show where it is.", " wurde nicht gefunden. Bitte den Speicherort angeben."), Baslik);
+                    var y = SayfaProgram.Sec(tusPencere); if (y == null) return;
+                    b.Program = y; TusDegisti();
+                    if (!SayfaProgram.Ac(y)) return;
+                }
+                SayfaProgram.AcildiSay(b.Program);
+            }
+            catch (Exception ex) { MessageBox.Show(tusPencere, Dil.T("Program açılamadı: ", "Could not open the application: ", "Programm konnte nicht geöffnet werden: ") + ex.Message, Baslik, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        }
+
         // Yedekte vMix tuşu olan birden çok sayfa varsa hangisinin alınacağını sorar
         StreamDeckYedek.Sayfa TusSayfaSec(List<StreamDeckYedek.Sayfa> l)
         {
@@ -4880,6 +5072,7 @@ namespace Technoscope
                 tusPencere.Icon = Icon;
                 tusPencere.SureDegisti = () => tusSayfaYaz(false);
                 tusPencere.SayfaDegisti = TuslarYenilendi;
+                tusPencere.ProgramAc = SayfaProgramiAc;
                 tusPencere.BoyutDegisti = () => { if (tusAyarPencere != null) tusAyarPencere.BoyutYaz(); };
                 tusPencere.FormClosed += (o, e) => tusPencere = null;
             }
@@ -4959,6 +5152,7 @@ namespace Technoscope
             for (int i = 0; i < 4; i++) A.Tus.T["0," + i] = new VmixTus { Tur = i == 3 ? "yayin" : "onizle", Giris = "o" + i, Ad = adlar[i] };
             for (int i = 0; i < 2; i++) A.Tus.T["1," + i] = new VmixTus { Tur = "key", No = i + 1, Giris = "o" + (i + 4), Ad = adlar[i + 4], Yazi = i == 0 ? "Logo" : "Canlı" };
             A.Tus.T["2,0"] = new VmixTus { Tur = "islev", Gecis = "cut", Resim = 0 }; A.Tus.T["2,1"] = new VmixTus { Tur = "islev", Gecis = "fade", Sure = 500, Resim = 0 }; A.Tus.T["2,2"] = new VmixTus { Tur = "islev", Gecis = "merge", Sure = 1000, Resim = 0 };
+            A.Tus.SayfaSayisi(4); A.Tus.Bilgi(1).Ad = "vMix Panel"; A.Tus.Bilgi(2).Ad = "Reaper";
             VmixMotor.Ornek(res, xml.ToString());
             tusSayfaYaz(true);
             if (!pencere) return this;
@@ -5368,6 +5562,15 @@ namespace Technoscope
                 vsA.Tus.Sayfalar[2]["0,0"] = new VmixTus { Tur = "onizle" }; vsA.Tus.VmixSabitle();
                 kontrol(vsA.Tus.Sayfa == 0 && vsA.Tus.Al("0,0").Tur == "onizle" && vsA.Tus.Ses.Contains("a") && vsA.Tus.Sayfalar[1]["0,0"].No == 1 && vsA.Tus.Sayfalar[2]["0,0"].No == 2, "vMix sayfası 1'e alınır, sayfa tuşları aynı sayfaya gider");
                 var vsB = Ayar.Coz(vsA.Satirlar()).Tus; vsB.Sayfalar[0].Clear(); vsB.Sayfalar[2]["1,1"] = new VmixTus { Tur = "yayin" }; vsB.VmixSabitle();
+                var adA = new Ayar(); adA.Tus.SayfaSayisi(4); adA.Tus.Bilgi(1).Ad = "Reaper | ses"; adA.Tus.Bilgi(1).Program = @"C:\x\reaper.exe"; adA.Tus.Bilgi(3).Program = SayfaProgram.Panel; adA.Tus.Sayfa = 2; adA.Tus.SayfaSil();
+                var adB = Ayar.Coz(adA.Satirlar()).Tus;
+                kontrol(adB.SayfaAdlari().SequenceEqual(new[] { "vMix", "Reaper | ses", "3" }) && adB.Bilgi(1).Program == @"C:\x\reaper.exe" && adB.Bilgi(2).Program == SayfaProgram.Panel, "Sayfa adı ve programı kaydedilir, sayfayla taşınır");
+                var yr = SayfaNumaralari.Yerler(new[] { "vMix", "vMix Panel", "Reaper", "4" }, 0, 0, 27, 3, 150);
+                kontrol(yr.Count == 4 && yr[3].Right <= 150 && yr[1].Width >= yr[0].Width, "Sayfa adları yere sığar");
+                var spd = Path.Combine(Path.GetTempPath(), "deck-surum-test"); Directory.CreateDirectory(spd);
+                foreach (var x in new[] { "P_v6.9.exe", "P_v6.44.exe", "Q_v9.0.exe" }) File.WriteAllText(Path.Combine(spd, x), "");
+                kontrol(Path.GetFileName(SayfaProgram.EnYeni(Path.Combine(spd, "P_v6.1.exe"))) == "P_v6.44.exe" && SayfaProgram.EnYeni(Path.Combine(spd, "yok.exe")) == null && SayfaProgram.Ad(@"C:\a\P_v6.1.exe") == "P", "Bağlı programın en yeni sürümü bulunur");
+                using (var kendi = Process.GetCurrentProcess()) kontrol(SayfaProgram.Calisiyor(@"C:\x\" + kendi.ProcessName + ".exe") && !SayfaProgram.Calisiyor(@"C:\x\olmayan-program.exe"), "Bağlı programın açık olduğu anlaşılır");
                 kontrol(vsB.Sayfalar[2].ContainsKey("1,1"), "Sabitlendikten sonra sayfa sırası değişmez");
                 kontrol(sfB.Sayfalar.Count == 3 && sfB.Sayfa == 2 && sfB.Al("0,0").Yazi == "AKG" && sfB.Sayfalar[0]["0,0"].Tur == "onizle", "Tuş sayfaları kaydedilir");
                 var tw = new Ayar(); tw.Tus.T["0,0"] = new VmixTus { Tur = "komut", Gecis = "stream" }; tw.Tus.T["0,1"] = new VmixTus { Tur = "video", Gecis = "dongu", Giris = "v-1" };
