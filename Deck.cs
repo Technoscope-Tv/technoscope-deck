@@ -4206,7 +4206,7 @@ namespace Technoscope
             if (!Demo)
             {
                 A = Depo.Yukle(AyarDosyasi);
-                if (ilkKurulum) VmixPaneldenAl(false);
+                if (ilkKurulum) VmixPaneldenAl();
                 A.Tus.VmixSabitle();
             }
 
@@ -4217,15 +4217,8 @@ namespace Technoscope
             var lblAdres = new Label { Text = Dil.T("vMix adresi", "vMix address", "vMix-Adresse"), Location = new Point(14, 566), AutoSize = true };
             var txtAdres = new TextBox { Location = new Point(110, 562), Size = new Size(160, 24), Text = A.VmixAdres };
             txtAdres.TextChanged += (o, e) => { A.VmixAdres = txtAdres.Text.Trim() == "" ? "127.0.0.1:8088" : txtAdres.Text.Trim(); Kaydet(); };
-            var btnPanelden = new Button { Text = Dil.T("vMix Panel'den al…", "Import from vMix Panel…", "Aus vMix Panel…"), Location = new Point(286, 560), Size = new Size(190, 28), FlatStyle = FlatStyle.System };
-            btnPanelden.Click += (o, e) =>
-            {
-                if (MessageBox.Show(this, Dil.T("vMix Panel'deki kontrol paneli, buradaki bütün sayfaların yerine gelsin mi?", "Replace all pages here with the control panel of vMix Panel?", "Alle Seiten hier durch das Steuerpanel von vMix Panel ersetzen?"), Baslik, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-                if (!VmixPaneldenAl(true)) { MessageBox.Show(this, Dil.T("vMix Panel'de tuş bulunamadı.", "No buttons found in vMix Panel.", "Keine Tasten in vMix Panel gefunden."), Baslik); return; }
-                txtAdres.Text = A.VmixAdres; TuslarYenilendi(); TusDegisti();
-            };
-            lblAltDurum = new Label { Location = new Point(490, 565), Size = new Size(478, 22), TextAlign = ContentAlignment.MiddleRight, Tag = "sabit", ForeColor = Tema.Ikincil };
-            Controls.AddRange(new Control[] { lblAdres, txtAdres, btnPanelden, lblAltDurum });
+            lblAltDurum = new Label { Location = new Point(286, 565), Size = new Size(682, 22), TextAlign = ContentAlignment.MiddleRight, Tag = "sabit", ForeColor = Tema.Ikincil };
+            Controls.AddRange(new Control[] { lblAdres, txtAdres, lblAltDurum });
 
             Shown += (o, e) => OlcekBaslat();
             ResizeEnd += (o, e) => OlcekGuncelle();
@@ -4237,7 +4230,7 @@ namespace Technoscope
 
 
         // vMix Panel'in ayar dosyasındaki tuşları ve vMix adresini alır (o dosyaya dokunmaz)
-        bool VmixPaneldenAl(bool sor)
+        bool VmixPaneldenAl()
         {
             try
             {
