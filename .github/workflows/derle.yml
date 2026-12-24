@@ -60,6 +60,13 @@ jobs:
         run: |
           $h = Join-Path (Join-Path $env:APPDATA "Technoscope") "Deck-hata.txt"
           Remove-Item $h -ErrorAction SilentlyContinue
+          # Sahte Voicemeeter: oturum kapandıktan sonra çağrılırsa program düşer
+          $vk = Join-Path ${env:ProgramFiles(x86)} "VB\Voicemeeter"
+          New-Item -ItemType Directory -Force $vk | Out-Null
+          gcc -shared -o (Join-Path $vk "VoicemeeterRemote64.dll") test/sahte-voicemeeter.c
+          if ($LASTEXITCODE -ne 0) { throw "Sahte Voicemeeter derlenemedi" }
+          $env:SAHTE_VM = Join-Path $env:RUNNER_TEMP "vm.txt"
+          @("T|sutun|3", "T|satir|2", "T|vmixSabit|1", "T|k0,0|vm|1|dugme|0|0||", "T|k0,1|sistem|1|wsol|0|0||") | Set-Content -Encoding utf8 (Join-Path (Split-Path $h) "Deck.txt")
           $p = Start-Process -FilePath ".\$env:EXE" -ArgumentList "--dongu","8" -PassThru
           $null = $p.Handle
           if (-not $p.WaitForExit(90000)) { Stop-Process -Id $p.Id -Force; throw "Döngü bitmedi" }
@@ -69,6 +76,9 @@ jobs:
             Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-3)} -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'Technoscope' } | ForEach-Object { $_.Message }
             throw "Tema değişince program kapandı"
           }
+          Get-Content $env:SAHTE_VM
+          if ((Get-Content $env:SAHTE_VM -Raw) -notmatch "giris") { throw "Voicemeeter denenmedi" }
+          Remove-Item -Recurse -Force $vk
       - name: Ekran görüntüleri
         shell: pwsh
         continue-on-error: true
