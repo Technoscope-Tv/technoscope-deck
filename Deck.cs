@@ -20,7 +20,7 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
 
 namespace Technoscope
@@ -580,7 +580,10 @@ namespace Technoscope
         // Ayrı pencerenin görünüşü ve davranışı (Virtual Stream Deck'teki gibi)
         public int TusBoy = 104, KenarKalin = 1, Opaklik = 100;
         public bool Cerceve = true, Imlecte, BosGizle, AyrilincaGizle, KullanincaGizle;
-        public string CerceveRenk = "#1E1E1E", KenarRenk = "#BFBFBF", Kisayol = "";
+        // Boş renk: pencere programın koyu / açık temasına uyar (v1.3)
+        public static string TemaZemini { get { return Tema.Koyu ? "#1E1E1E" : "#E9EDF2"; } }
+        public string Zemin { get { return CerceveRenk != "" ? CerceveRenk : TemaZemini; } }
+        public string CerceveRenk = "", KenarRenk = "#BFBFBF", Kisayol = "";
         public string Konum = "";   // Konum: ayrı pencerenin yeri "x,y"
         // Sayfalar: her biri "satır,sütun" → tuş; sütun / satır azalınca gizlenen tuş silinmez. T = açık sayfa.
         public const int EnCokSayfa = 20;
@@ -663,7 +666,7 @@ namespace Technoscope
             var l = new List<string>
             {
                 "T|sutun|" + Sutun, "T|satir|" + Satir, "T|ustte|" + (Ustte ? 1 : 0), "T|konum|" + Konum,
-                "T|tusBoy|" + TusBoy, "T|cerceve|" + (Cerceve ? 1 : 0), "T|cerceveRenk|" + CerceveRenk, "T|kenarRenk|" + KenarRenk, "T|kenarKalin|" + KenarKalin, "T|opaklik|" + Opaklik, "T|kisayol|" + Kisayol,
+                "T|tusBoy|" + TusBoy, "T|cerceve|" + (Cerceve ? 1 : 0), "T|zeminRenk|" + CerceveRenk, "T|kenarRenk|" + KenarRenk, "T|kenarKalin|" + KenarKalin, "T|opaklik|" + Opaklik, "T|kisayol|" + Kisayol,
                 "T|sesSayfali|1", "T|vmixSabit|" + (vmixSabit ? 1 : 0), "T|imlecte|" + (Imlecte ? 1 : 0), "T|bosGizle|" + (BosGizle ? 1 : 0), "T|ayrilincaGizle|" + (AyrilincaGizle ? 1 : 0), "T|kullanincaGizle|" + (KullanincaGizle ? 1 : 0), "T|sesAdim|" + SesAdim, "T|gainAdim|" + GainAdim, "T|efektSes|" + EfektSes, "T|efektCikis|" + EfektCikis, "T|vmDosya|" + VmDosya
             };
             for (int sn = 0; sn < Sayfalar.Count; sn++)
@@ -740,7 +743,8 @@ namespace Technoscope
             else if (ad == "konum") Konum = deger;
             else if (ad == "tusBoy" && sayi) TusBoy = Math.Max(40, Math.Min(200, n));
             else if (ad == "cerceve") Cerceve = deger == "1";
-            else if (ad == "cerceveRenk") CerceveRenk = Cikti.Hex(deger, "#1E1E1E");
+            else if (ad == "cerceveRenk") { CerceveRenk = Cikti.Hex(deger, "#1E1E1E"); if (CerceveRenk == "#1E1E1E") CerceveRenk = ""; }   // v1.2 ve öncesi: seçilmemişse #1E1E1E yazılıydı
+            else if (ad == "zeminRenk") CerceveRenk = Cikti.Hex(deger, "");
             else if (ad == "kenarRenk") KenarRenk = Cikti.Hex(deger, "#BFBFBF");
             else if (ad == "kenarKalin" && sayi) KenarKalin = Math.Max(0, Math.Min(10, n));
             else if (ad == "opaklik" && sayi) Opaklik = Math.Max(20, Math.Min(100, n));
@@ -2843,7 +2847,7 @@ namespace Technoscope
             return s.D == null ? null : s.D.Where(g => g.Value.Onizlemede && g.Value.Goruntu && g.Key.StartsWith("giris:")).Select(g => g.Key).FirstOrDefault();
         }
 
-        protected override void OnPaint(PaintEventArgs e) { e.Graphics.Clear(ColorTranslator.FromHtml(Al().CerceveRenk)); Ciz(e.Graphics); }
+        protected override void OnPaint(PaintEventArgs e) { e.Graphics.Clear(ColorTranslator.FromHtml(Al().Zemin)); Ciz(e.Graphics); }
 
         public void Ciz(Graphics g)
         {
@@ -2868,7 +2872,7 @@ namespace Technoscope
             var dis = r; float h = Math.Max(1f, r.Width * Halka); r.Inflate(-h, -h);   // halka tuşun içinde
             float k = r.Width / 144f; Color serit = Color.FromArgb(90, 90, 96), kirmizi = Color.FromArgb(214, 32, 24);
             string ust = "", isim = "", simge = "", buyukYazi = ""; bool cizgili = false; Color isimRenk = Color.White; Image resim = null; bool ikon = false, buyuk = false, logoResim = false; Image kapak = null;
-            Color zemin = Color.Black;
+            Color zemin = bos && a.Cerceve && ColorTranslator.FromHtml(a.Zemin).GetBrightness() > 0.5f ? Color.FromArgb(205, 211, 219) : Color.Black;   // açık pencerede boş tuş da açık
             if (!bos && t.GirisIster)
             {
                 bool birden; string b = VmixMotor.Bul(s, t.Giris, t.Ad, false, out birden); var v = b == null ? null : s.D[b];
@@ -3435,7 +3439,7 @@ namespace Technoscope
 
         public void Ciz(Graphics g)
         {
-            var a = al(); var zemin = ColorTranslator.FromHtml(a.CerceveRenk); float kal = a.KenarKalin * olcek, kose = 24 * olcek;
+            var a = al(); var zemin = ColorTranslator.FromHtml(a.Zemin); float kal = a.KenarKalin * olcek, kose = 24 * olcek;
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             if (!a.Cerceve) g.Clear(Color.FromArgb(1, 0, 0, 0));   // görünmez ama fareyle tutulup taşınabilir
             else
@@ -3561,7 +3565,7 @@ namespace Technoscope
             BoyutYaz = () => { if (nBoy.Value != a.TusBoy) nBoy.Value = a.TusBoy; };
             baslik(Dil.T("Çerçeve", "Frame", "Rahmen"));
             kutu(Dil.T("Çerçeve ve arka plan", "Frame and background", "Rahmen und Hintergrund"), a.Cerceve, v => a.Cerceve = v);
-            renk(Dil.T("Renk", "Color", "Farbe"), a.CerceveRenk, "#1E1E1E", v => a.CerceveRenk = v);
+            renk(Dil.T("Renk", "Color", "Farbe"), a.Zemin, TusAyar.TemaZemini, v => a.CerceveRenk = v == TusAyar.TemaZemini ? "" : v);
             renk(Dil.T("Kenar rengi", "Border color", "Randfarbe"), a.KenarRenk, "#BFBFBF", v => a.KenarRenk = v);
             etiket(Dil.T("Kenar kalınlığı (px)", "Border thickness (px)", "Randstärke (px)")); sayi(190, 0, 10, a.KenarKalin, v => a.KenarKalin = v); y += 32;
             etiket(Dil.T("Opaklık (%)", "Opacity (%)", "Deckkraft (%)")); sayi(190, 20, 100, a.Opaklik, v => a.Opaklik = v).Increment = 5; y += 40;
@@ -4217,8 +4221,18 @@ namespace Technoscope
             var lblAdres = new Label { Text = Dil.T("vMix adresi", "vMix address", "vMix-Adresse"), Location = new Point(14, 566), AutoSize = true };
             var txtAdres = new TextBox { Location = new Point(110, 562), Size = new Size(160, 24), Text = A.VmixAdres };
             txtAdres.TextChanged += (o, e) => { A.VmixAdres = txtAdres.Text.Trim() == "" ? "127.0.0.1:8088" : txtAdres.Text.Trim(); Kaydet(); };
-            lblAltDurum = new Label { Location = new Point(286, 565), Size = new Size(682, 22), TextAlign = ContentAlignment.MiddleRight, Tag = "sabit", ForeColor = Tema.Ikincil };
-            Controls.AddRange(new Control[] { lblAdres, txtAdres, lblAltDurum });
+            lblAltDurum = new Label { Location = new Point(500, 565), Size = new Size(468, 22), TextAlign = ContentAlignment.MiddleRight, Tag = "sabit", ForeColor = Tema.Ikincil };
+            var btnKisayol = new Button { Text = Dil.T("Masaüstüne kısayol oluştur", "Create desktop shortcut", "Desktop-Verknüpfung"), Location = new Point(286, 560), Size = new Size(200, 28), FlatStyle = FlatStyle.System };
+            ipucu.SetToolTip(btnKisayol, Dil.T("Masaüstüne \"Technoscope Deck\" adlı kısayol koy. Güncellemeden sonra kısayol kendiliğinden yeni sürümü açar.",
+                                               "Put a \"Technoscope Deck\" shortcut on the desktop. After an update it opens the new version by itself.",
+                                               "Verknüpfung \"Technoscope Deck\" auf den Desktop legen. Nach einem Update öffnet sie von selbst die neue Version."));
+            btnKisayol.Click += (o, e) =>
+            {
+                try { Guncelleme.MasaustuKisayolu(); lblAltDurum.Text = Dil.T("Masaüstüne \"Technoscope Deck\" kısayolu kondu.", "\"Technoscope Deck\" shortcut placed on the desktop.", "Verknüpfung \"Technoscope Deck\" auf dem Desktop angelegt."); }
+                catch (Exception ex) { lblAltDurum.Text = Dil.T("Kısayol oluşturulamadı: ", "Could not create the shortcut: ", "Verknüpfung konnte nicht angelegt werden: ") + ex.Message; }
+            };
+            Controls.AddRange(new Control[] { lblAdres, txtAdres, btnKisayol, lblAltDurum });
+            Shown += (o, e) => { if (Program.Dongu > 0) DonguTesti(); };
 
             Shown += (o, e) => OlcekBaslat();
             ResizeEnd += (o, e) => OlcekGuncelle();
@@ -5222,6 +5236,21 @@ namespace Technoscope
         }
 
 
+        // --dongu: tuş penceresi ve ayar penceresi açıkken temayı arka arkaya değiştirir (CI'da açılış döngüsü testi)
+        void DonguTesti()
+        {
+            int adim = 0; var z = new System.Windows.Forms.Timer { Interval = 500 };
+            z.Tick += (o, e) =>
+            {
+                adim++;
+                if (adim == 1) TusPencereAc();
+                else if (adim == 2) TusAyarAc();
+                else if (adim == 4) { if (Program.Dongu % 2 == 0 && tusAyarPencere != null) tusAyarPencere.Close(); }
+                else if (adim == 5) { z.Dispose(); Program.Dongu--; Program.Donen++; if (Program.Dongu == 0) { Close(); return; } Tema.Koyu = !Tema.Koyu; YenidenAc(); }
+            };
+            z.Start();
+        }
+
         void YenidenAc()
         {
             Kaydet();
@@ -5351,6 +5380,7 @@ namespace Technoscope
     static class Program
     {
         public static bool Yeniden;
+        public static int Dongu, Donen;
         public static Point? SonKonum;
         public static bool TusAcik;   // dil / tema değişirken tuş penceresi açıktı
         [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
@@ -5360,6 +5390,8 @@ namespace Technoscope
         {
             if (args.Length > 0 && args[0] == "--selftest") return Sinama.Calis(args.Length > 1 ? args[1] : "selftest.txt");
             if (args.Length > 0 && args[0] == "--ekran") return EkranGoruntusu(args);
+            if (args.Length > 1 && args[0] == "--dongu") Dongu = int.Parse(args[1]);
+            int istenen = Dongu;
             Dil.Yukle(AnaForm.AyarDosyasi);
             try { if (Environment.OSVersion.Version.Major >= 6) SetProcessDPIAware(); } catch { }
             Application.EnableVisualStyles();
@@ -5372,13 +5404,14 @@ namespace Technoscope
             AppDomain.CurrentDomain.UnhandledException += (o, e) => HataGoster(e.ExceptionObject as Exception);
             try { do { Yeniden = false; Application.Run(new AnaForm()); } while (Yeniden); }
             catch (Exception ex) { HataGoster(ex); return 1; }
-            return 0;
+            return Donen == istenen ? 0 : 100 + Donen;
         }
 
         static void HataGoster(Exception ex)
         {
             string metin = ex == null ? "?" : ex.ToString();
             try { File.WriteAllText(Path.Combine(Path.GetDirectoryName(AnaForm.AyarDosyasi), "Deck-hata.txt"), DateTime.Now + "\r\n" + metin, Encoding.UTF8); } catch { }
+            if (Donen + Dongu > 0) Environment.Exit(1);
             try { Clipboard.SetText(metin); } catch { }
             MessageBox.Show(Dil.T("Beklenmeyen bir hata oldu. Hata metni panoya kopyalandı; lütfen bize gönderin.\r\n\r\n", "An unexpected error occurred. The error text was copied to the clipboard; please send it to us.\r\n\r\n", "Ein unerwarteter Fehler ist aufgetreten. Der Fehlertext wurde in die Zwischenablage kopiert; bitte senden Sie ihn uns.\r\n\r\n") + metin,
                 AnaForm.Baslik, MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -5564,6 +5597,8 @@ namespace Technoscope
                 foreach (var x in new[] { "P_v6.9.exe", "P_v6.44.exe", "Q_v9.0.exe" }) File.WriteAllText(Path.Combine(spd, x), "");
                 kontrol(Path.GetFileName(SayfaProgram.EnYeni(Path.Combine(spd, "P_v6.1.exe"))) == "P_v6.44.exe" && SayfaProgram.EnYeni(Path.Combine(spd, "yok.exe")) == null && SayfaProgram.Ad(@"C:\a\P_v6.1.exe") == "P", "Bağlı programın en yeni sürümü bulunur");
                 using (var kendi = Process.GetCurrentProcess()) kontrol(SayfaProgram.Calisiyor(@"C:\x\" + kendi.ProcessName + ".exe") && !SayfaProgram.Calisiyor(@"C:\x\olmayan-program.exe"), "Bağlı programın açık olduğu anlaşılır");
+                Tema.Koyu = true; var rk = Ayar.Coz(new[] { "T|cerceveRenk|#1E1E1E" }).Tus; var rk2 = Ayar.Coz(new[] { "T|cerceveRenk|#102030" }).Tus; var koyuZ = rk.Zemin; Tema.Koyu = false;
+                kontrol(koyuZ == "#1E1E1E" && rk.Zemin == TusAyar.TemaZemini && rk.Zemin != koyuZ && Ayar.Coz(rk2.Satirlar()).Tus.Zemin == "#102030", "Tuş penceresi temaya uyar, elle seçilen renk kalır");
                 kontrol(vsB.Sayfalar[2].ContainsKey("1,1"), "Sabitlendikten sonra sayfa sırası değişmez");
                 kontrol(sfB.Sayfalar.Count == 3 && sfB.Sayfa == 2 && sfB.Al("0,0").Yazi == "AKG" && sfB.Sayfalar[0]["0,0"].Tur == "onizle", "Tuş sayfaları kaydedilir");
                 var tw = new Ayar(); tw.Tus.T["0,0"] = new VmixTus { Tur = "komut", Gecis = "stream" }; tw.Tus.T["0,1"] = new VmixTus { Tur = "video", Gecis = "dongu", Giris = "v-1" };

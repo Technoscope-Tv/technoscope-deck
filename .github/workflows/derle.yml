@@ -55,6 +55,20 @@ jobs:
           if ($p.HasExited) { throw "Program kendiliğinden kapandı: $($p.ExitCode)" }
           "Açık, hata yok"
           Stop-Process -Id $p.Id -Force
+      - name: Tema değiştirme döngüsü
+        shell: pwsh
+        run: |
+          $h = Join-Path (Join-Path $env:APPDATA "Technoscope") "Deck-hata.txt"
+          Remove-Item $h -ErrorAction SilentlyContinue
+          $p = Start-Process -FilePath ".\$env:EXE" -ArgumentList "--dongu","8" -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(90000)) { Stop-Process -Id $p.Id -Force; throw "Döngü bitmedi" }
+          "Çıkış kodu: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) {
+            if (Test-Path $h) { Get-Content $h }
+            Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-3)} -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'Technoscope' } | ForEach-Object { $_.Message }
+            throw "Tema değişince program kapandı"
+          }
       - name: Ekran görüntüleri
         shell: pwsh
         continue-on-error: true
