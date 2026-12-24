@@ -20,7 +20,7 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
 
 namespace Technoscope
@@ -1513,6 +1513,120 @@ namespace Technoscope
             string hedef = Path.Combine(klasor, Path.GetFileNameWithoutExtension(kaynak) + "-" + bayt.Length + Path.GetExtension(kaynak));
             File.WriteAllBytes(hedef, bayt); onbellek.Remove(hedef);
             return hedef;
+        }
+    }
+
+    // Tuş ayarındaki "Logo" düğmesi: seçili logonun küçük resmi ve adı; tıklanınca LogoSec açılır
+    class LogoDugmesi : Button
+    {
+        Bitmap logo; bool tekRenk;
+        public LogoDugmesi() { FlatStyle = FlatStyle.Flat; Tag = "sabit"; Cursor = Cursors.Hand; TextAlign = ContentAlignment.MiddleLeft; AutoEllipsis = true; UseMnemonic = false; }
+        public void Goster(string yol, bool yalniz)
+        {
+            BackColor = Tema.Giris; ForeColor = Tema.Metin; FlatAppearance.BorderColor = Tema.Kenar;
+            logo = TusLogo.Al(yol); tekRenk = TusLogo.TekRenk(yol);
+            var h = TusLogo.Hazir.FirstOrDefault(x => x[0] == yol);
+            Text = logo == null ? yalniz ? Dil.T("Logo seç…", "Choose logo…", "Logo wählen…") : Dil.T("Varsayılan · logo seç…", "Default · choose logo…", "Standard · Logo wählen…") : h != null ? TusLogo.HazirAd(h) : Dil.T("Kendi resmim", "My picture", "Eigenes Bild");
+            Padding = new Padding(logo == null ? 4 : Height * 2, 0, 0, 0); Invalidate();
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            if (logo != null) LogoSec.Sigdir(e.Graphics, logo, tekRenk, new RectangleF(5, 4, Height * 2 - 8, Height - 8));
+        }
+    }
+
+    // v1.5: logo seçme penceresi. Solda klasörler, sağda o klasörün logoları; logoya tek tık seçer ve kapatır.
+    class LogoSec : Form
+    {
+        // Klasör adı (TR/EN/DE) ve ilk logosu; klasör sonraki klasörün ilk logosuna kadar sürer
+        static readonly string[][] Klasorler =
+        {
+            new[] { "Platformlar", "Platforms", "Plattformen", "@youtube" }, new[] { "Monitör", "Monitor", "Monitor", "@ik-msol" }, new[] { "Yayın", "Broadcast", "Sendung", "@ik-yayin" },
+            new[] { "Müzik", "Music", "Musik", "@ik-muzik" }, new[] { "Kulaklık", "Headphones", "Kopfhörer", "@ik-kulaklik" }
+        };
+        public static List<string[]> Icindekiler(int k)
+        {
+            Func<int, int> bas = i => i < Klasorler.Length ? Array.FindIndex(TusLogo.Hazir, h => h[0] == Klasorler[i][3]) : TusLogo.Hazir.Length;
+            return TusLogo.Hazir.Skip(bas(k)).Take(bas(k + 1) - bas(k)).ToList();
+        }
+        public static int KlasorSayisi { get { return Klasorler.Length; } }
+        public static void Sigdir(Graphics g, Bitmap b, bool tekRenk, RectangleF alan)
+        {
+            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+            float o = Math.Min(alan.Width / b.Width, alan.Height / b.Height); var yer = new RectangleF(alan.X + (alan.Width - b.Width * o) / 2, alan.Y + (alan.Height - b.Height * o) / 2, b.Width * o, b.Height * o);
+            if (tekRenk) TusIzgara.RenkliCiz(g, b, yer, Tema.Metin); else g.DrawImage(b, yer);
+        }
+
+        // Klasörler ve logolar tek yüzeye çizilir; ölçüler yüzeyin boyutundan gelir
+        class Raf : Control
+        {
+            const int Sutun = 4, Satir = 4; const float SolOran = 0.27f;
+            public int Klasor; public string Secili = ""; public Action<string> Secildi, Uzerinde;
+            int ustundeK = -1, ustundeL = -1;
+            public Raf() { SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true); TabStop = false; Tag = "sabit"; }
+            RectangleF KYer(int i) { float h = Height / 9f; return new RectangleF(0, i * h, Width * SolOran, h - 3); }
+            RectangleF LYer(int i) { float x0 = Width * (SolOran + 0.03f), w = (Width - x0) / Sutun, h = Height / (float)Satir; return new RectangleF(x0 + i % Sutun * w + 2, i / Sutun * h + 2, w - 4, h - 4); }
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                var g = e.Graphics; g.Clear(Tema.Zemin); g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                for (int i = 0; i < Klasorler.Length; i++)
+                {
+                    var y = KYer(i); bool acik = i == Klasor;
+                    if (acik || i == ustundeK) using (var f = new SolidBrush(acik ? Color.FromArgb(46, 110, 220) : Tema.Kenar)) g.FillRectangle(f, y);
+                    TextRenderer.DrawText(g, Dil.T(Klasorler[i][0], Klasorler[i][1], Klasorler[i][2]), Font, Rectangle.Round(RectangleF.Inflate(y, -8, 0)), acik ? Color.White : Tema.Metin, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+                }
+                var l = Icindekiler(Klasor);
+                for (int i = 0; i < l.Count; i++)
+                {
+                    var y = LYer(i); bool sec = l[i][0] == Secili;
+                    using (var f = new SolidBrush(Tema.Giris)) g.FillRectangle(f, y);
+                    using (var p = new Pen(sec || i == ustundeL ? Tema.Mavi : Tema.Kenar, sec ? 3 : 1)) g.DrawRectangle(p, y.X, y.Y, y.Width, y.Height);
+                    var b = TusLogo.Al(l[i][0]); if (b != null) Sigdir(g, b, TusLogo.TekRenk(l[i][0]), RectangleF.Inflate(y, -y.Width * 0.16f, -y.Height * 0.2f));
+                }
+            }
+            int Bul(int n, Func<int, RectangleF> yer, Point p) { for (int i = 0; i < n; i++) if (yer(i).Contains(p)) return i; return -1; }
+            void Bak(Point p)
+            {
+                int k = Bul(Klasorler.Length, KYer, p), l = Bul(Icindekiler(Klasor).Count, LYer, p); if (k == ustundeK && l == ustundeL) return;
+                ustundeK = k; ustundeL = l; Cursor = k >= 0 || l >= 0 ? Cursors.Hand : Cursors.Default; Invalidate();
+                if (Uzerinde != null) Uzerinde(l >= 0 ? TusLogo.HazirAd(Icindekiler(Klasor)[l]) : "");
+            }
+            protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); Bak(e.Location); }
+            protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); Bak(new Point(-1, -1)); }
+            protected override void OnMouseDown(MouseEventArgs e)
+            {
+                base.OnMouseDown(e); if (e.Button != MouseButtons.Left) return; Bak(e.Location);
+                if (ustundeK >= 0) { Klasor = ustundeK; Invalidate(); }
+                else if (ustundeL >= 0 && Secildi != null) Secildi(Icindekiler(Klasor)[ustundeL][0]);
+            }
+        }
+
+        public string Secilen;
+        public LogoSec(string simdiki)
+        {
+            Text = Dil.T("Logo seç", "Choose logo", "Logo wählen"); Font = new Font("Segoe UI", 9.5f);
+            AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new SizeF(96f, 96f);
+            FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(440, 312);
+            Secilen = simdiki;
+            Action<string> bitir = yol => { Secilen = yol; DialogResult = DialogResult.OK; };
+            var ad = new Label { Location = new Point(12, 246), Size = new Size(416, 20), TextAlign = ContentAlignment.MiddleRight };
+            var raf = new Raf { Location = new Point(12, 12), Size = new Size(416, 232), Secili = simdiki, Secildi = bitir, Uzerinde = t => ad.Text = t };
+            raf.Klasor = Math.Max(0, Enumerable.Range(0, Klasorler.Length).FirstOrDefault(i => Icindekiler(i).Any(h => h[0] == simdiki)));
+            if (!TusLogo.Hazir.Any(h => h[0] == simdiki)) raf.Klasor = 1;
+            var kendi = new Button { Text = Dil.T("Kendi resmim…", "My own picture…", "Eigenes Bild…"), Location = new Point(12, 272), Size = new Size(136, 30), FlatStyle = FlatStyle.System };
+            var kaldir = new Button { Text = Dil.T("Logoyu kaldır", "Remove logo", "Logo entfernen"), Location = new Point(156, 272), Size = new Size(124, 30), FlatStyle = FlatStyle.System, Enabled = TusLogo.Al(simdiki) != null };
+            var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), Location = new Point(328, 272), Size = new Size(100, 30), FlatStyle = FlatStyle.System, DialogResult = DialogResult.Cancel };
+            kaldir.Click += (o, e) => bitir("");
+            kendi.Click += (o, e) =>
+            {
+                using (var d = new OpenFileDialog { Filter = Dil.T("Resim", "Image", "Bild") + "|*.png;*.jpg;*.jpeg;*.gif;*.bmp" })
+                    if (d.ShowDialog(this) == DialogResult.OK)
+                        try { bitir(TusLogo.Kopyala(d.FileName)); }
+                        catch (Exception ex) { MessageBox.Show(this, ex.Message, "Logo", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            };
+            Controls.AddRange(new Control[] { raf, ad, kendi, kaldir, vazgec }); CancelButton = vazgec;
+            Load += (o, e) => Tema.Uygula(this);
         }
     }
 
@@ -4465,8 +4579,8 @@ namespace Technoscope
             Func<int, string, Label> etiket = (i, t) => { var l = new Label { Text = t, Location = new Point(x1, 45 + i * 28), AutoSize = true }; p.Controls.Add(l); etiketler[i] = l; return l; };
             Func<int, ComboBox> kutu = i => { var c = new ComboBox { Location = new Point(x2, 41 + i * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList }; p.Controls.Add(c); return c; };
             etiket(0, Dil.T("Tuş türü", "Button type", "Tastentyp")); var cmbTur = kutu(0);
-            string[] turler = { "", "onizle", "yayin", "islev", "panel", "vm", "altyazi", "cihaz", "sayfa", "sistem", "pencere" };   // Key de Fonksiyon'un içinden seçilir; "pencere" kayıtta "sistem" türüdür
-            cmbTur.Items.AddRange(new object[] { Dil.T("Boş", "Empty", "Leer"), "Preview", "Program", Dil.T("Fonksiyon", "Function", "Funktion"), "Panel", "Voicemeeter", Dil.T("Canlı Altyazı", "Live Subtitles", "Live-Untertitel"), Dil.T("Ses cihazı", "Audio device", "Audiogerät"), Dil.T("Sayfa", "Page", "Seite"), Dil.T("Sistem", "System", "System"), Dil.T("Pencere yerleşimi", "Window placement", "Fensterplatz") });
+            string[] turler = { "", "onizle", "yayin", "islev", "panel", "vm", "altyazi", "cihaz", "sayfa", "sistem", "pencere", "logo" };   // Key de Fonksiyon'un içinden seçilir; "pencere" ve "logo" kayıtta "sistem" türüdür
+            cmbTur.Items.AddRange(new object[] { Dil.T("Boş", "Empty", "Leer"), "Preview", "Program", Dil.T("Fonksiyon", "Function", "Funktion"), "Panel", "Voicemeeter", Dil.T("Canlı Altyazı", "Live Subtitles", "Live-Untertitel"), Dil.T("Ses cihazı", "Audio device", "Audiogerät"), Dil.T("Sayfa", "Page", "Seite"), Dil.T("Sistem", "System", "System"), Dil.T("Pencere yerleşimi", "Window placement", "Fensterplatz"), Dil.T("Logo (basılmaz)", "Logo (not a button)", "Logo (keine Taste)") });
             etiket(1, Dil.T("Fonksiyon", "Function", "Funktion")); var cmbGecis = kutu(1);
             // "Fonksiyon" listesi türe göre dolar: Panel'in tuşları ayrı, vMix işlevleri ayrı. secenekler: (tür, işlev)
             var secenekler = new List<string[]>(); string secenekTuru = null;
@@ -4477,7 +4591,7 @@ namespace Technoscope
                 Action<string, string, string> ekle = (tur, id, ad) => { secenekler.Add(new[] { tur, id }); cmbGecis.Items.Add(ad); };
                 if (kategori == "panel") foreach (var g in VmixMotor.Ekler.Where(x => x[0] == "panel")) ekle(g[0], g[1], PanelTus.UzunAd(g[1]));
                 else if (kategori == "altyazi" || kategori == "cihaz" || kategori == "sayfa") foreach (var g in VmixMotor.Ekler.Where(x => x[0] == kategori)) ekle(g[0], g[1], VmixMotor.EkAdi(g[1]));
-                else if (kategori == "sistem" || kategori == "pencere") foreach (var g in VmixMotor.Ekler.Where(x => x[0] == "sistem" && Sistem.PencereMi(x[1]) == (kategori == "pencere"))) ekle(g[0], g[1], VmixMotor.EkAdi(g[1]).Replace(Dil.T("Pencere: ", "Window: ", "Fenster: "), ""));
+                else if (kategori == "sistem" || kategori == "pencere") foreach (var g in VmixMotor.Ekler.Where(x => x[0] == "sistem" && x[1] != "slogo" && Sistem.PencereMi(x[1]) == (kategori == "pencere"))) ekle(g[0], g[1], VmixMotor.EkAdi(g[1]).Replace(Dil.T("Pencere: ", "Window: ", "Fenster: "), ""));
                 else
                 {
                     ekle("key", "", "Key");
@@ -4497,27 +4611,8 @@ namespace Technoscope
             var nudSure2 = new NumericUpDown { Location = new Point(x2, 41 + 5 * 28), Size = new Size(80, 26), Minimum = 0, Maximum = 60000, Increment = 100 };
             var lblSure = Gri(Dil.T("0 = vMix'teki süre", "0 = as set in vMix", "0 = wie in vMix"), x2 + 90, 45 + 5 * 28);
             p.Controls.Add(nudSure2); p.Controls.Add(lblSure);
-            var cmbLogo = new ComboBox { Location = new Point(x2, 41 + 5 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, MaxDropDownItems = 14, DropDownWidth = 300, DrawMode = DrawMode.OwnerDrawFixed };
-            cmbLogo.Items.Add(Dil.T("Varsayılan", "Default", "Standard"));
-            foreach (var h in TusLogo.Hazir) cmbLogo.Items.Add(TusLogo.HazirAd(h));
-            cmbLogo.Items.Add(Dil.T("Kendi resmim…", "My own picture…", "Eigenes Bild…"));
-            cmbLogo.DrawItem += (o, e) =>   // hazır logolar küçük resmiyle listelenir
-            {
-                if (e.Index < 0) return;
-                bool isaretli = (e.State & DrawItemState.Selected) != 0; var zemin = isaretli ? SystemColors.Highlight : cmbLogo.BackColor; var yazi = isaretli ? SystemColors.HighlightText : cmbLogo.ForeColor;
-                using (var f = new SolidBrush(zemin)) e.Graphics.FillRectangle(f, e.Bounds);
-                int kutuG = e.Bounds.Height * 2, sol = e.Bounds.X + 2; var logo = e.Index >= 1 && e.Index <= TusLogo.Hazir.Length ? TusLogo.Al(TusLogo.Hazir[e.Index - 1][0]) : null;
-                if (logo != null)
-                {
-                    e.Graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                    float o4 = Math.Min((kutuG - 4f) / logo.Width, (e.Bounds.Height - 3f) / logo.Height), g4 = logo.Width * o4, y4 = logo.Height * o4;
-                    var yer = new RectangleF(sol + (kutuG - g4) / 2, e.Bounds.Y + (e.Bounds.Height - y4) / 2, g4, y4);
-                    if (TusLogo.TekRenk(TusLogo.Hazir[e.Index - 1][0])) TusIzgara.RenkliCiz(e.Graphics, logo, yer, yazi); else e.Graphics.DrawImage(logo, yer);
-                    sol += kutuG + 4;
-                }
-                TextRenderer.DrawText(e.Graphics, cmbLogo.Items[e.Index].ToString(), cmbLogo.Font, Rectangle.FromLTRB(sol, e.Bounds.Y, e.Bounds.Right, e.Bounds.Bottom), yazi, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
-            };
-            p.Controls.Add(cmbLogo);
+            var btnLogo = new LogoDugmesi { Location = new Point(x2, 40 + 5 * 28), Size = new Size(w2, 27), Visible = false };
+            p.Controls.Add(btnLogo);
             var btnEfekt = new Button { Location = new Point(x2, 40 + 2 * 28), Size = new Size(w2, 27), FlatStyle = FlatStyle.System, Visible = false };
             var cmbCikis = new ComboBox { Location = new Point(x2, 41 + 3 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, DropDownWidth = 320 };
             var nudEfektSes = new NumericUpDown { Location = new Point(x2, 41 + 6 * 28), Size = new Size(80, 26), Maximum = 100, Value = 100, Increment = 5, Visible = false };
@@ -4624,32 +4719,32 @@ namespace Technoscope
                 var t = secili() ?? new VmixTus(); var yer = izgara.Secili.Split(',');
                 lblSecili.Text = Dil.T("Seçili tuş: ", "Selected button: ", "Gewählte Taste: ") + (int.Parse(yer[0]) + 1) + Dil.T(". satır, ", ". row, ", ". Zeile, ") + (int.Parse(yer[1]) + 1) + Dil.T(". sütun", ". column", ". Spalte");
                 bool stinger = t.Tur == "islev" && t.Gecis == "stinger";
-                string tur_ = fonk(t.Tur) ? "islev" : t.Tur == "sistem" && Sistem.PencereMi(t.Gecis) ? "pencere" : t.Tur;
+                string tur_ = fonk(t.Tur) ? "islev" : t.Tur == "sistem" && Sistem.PencereMi(t.Gecis) ? "pencere" : t.Tur == "sistem" && t.Gecis == "slogo" ? "logo" : t.Tur;
                 cmbTur.SelectedIndex = Math.Max(0, Array.IndexOf(turler, tur_));
                 bool stream = t.Tur == "komut" && t.Gecis == "stream";
                 cmbNo.Items.Clear(); if (stream) cmbNo.Items.Add(Dil.T("Hepsi", "All", "Alle"));
                 for (int i = 1; i <= (stream ? VmixMotor.EnCokStream : stinger ? 4 : 8); i++) cmbNo.Items.Add(stream ? "Stream " + i : i.ToString());
                 cmbNo.SelectedIndex = stream ? VmixMotor.StreamNo(t) : Math.Min(cmbNo.Items.Count, t.No) - 1;
-                gecisDoldur(t.Tur == "panel" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem" ? tur_ : "islev");
+                bool yalnizLogo = tur_ == "logo";
+                gecisDoldur(yalnizLogo ? "sistem" : t.Tur == "panel" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem" ? tur_ : "islev");
                 cmbGecis.SelectedIndex = !islevli(t.Tur) ? -1 : secenekler.FindIndex(x => x[0] == t.Tur && (t.Tur == "key" || x[1] == t.Gecis));
                 if (txtYazi.Text != t.Yazi) txtYazi.Text = t.Yazi; txtYazi.Enabled = t.Tur == "key" || t.Tur == "keyon" || t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm" || t.Tur == "ses" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem";
                 nudSure2.Value = t.Tur == "cihaz" ? 0 : t.Sure;
                 int r = Array.IndexOf(sureler, t.Resim); cmbResim.SelectedIndex = r < 0 ? 2 : r;
                 cmbGiris.Enabled = t.GirisIster; cmbNo.Enabled = t.Tur == "key" || t.Tur == "keyon" || stinger || stream; cmbGecis.Enabled = islevli(t.Tur);
-                cmbGecis.Visible = etiketler[1].Visible = t.Tur != "vm";
+                cmbGecis.Visible = t.Tur != "vm" && !yalnizLogo; etiketler[1].Visible = t.Tur != "vm"; etiketler[1].Text = yalnizLogo ? "Logo" : Dil.T("Fonksiyon", "Function", "Funktion");
                 nudSure2.Enabled = t.Tur == "islev" && !stinger && t.Gecis != "cut"; cmbResim.Enabled = t.Tur != "";
                 if (t.Tur == "islev") { cmbGiris.Items.Clear(); cmbGiris.Items.Add("Preview"); cmbGiris.SelectedIndex = 0; }   // geçişler her zaman Preview'deki girişi yayına alır
                 else if (t.Tur != "ptz") girisYaz(cmbGiris, t.Giris, t.Ad, false);
                 ptzYaz(t);
                 if (t.Tur != "ptz") etiketler[3].Text = stream ? "Stream" : adlar[0][1];
                 bool efekt = t.Tur == "efekt", komut = t.Tur == "komut" || t.Tur == "panel" || efekt || t.Tur == "vm" || t.Tur == "ses" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem", gecis = t.Tur == "islev";   // komut tuşunda logo süre satırında, geçiş tuşunda ad satırında durur
-                cmbLogo.Top = gecis ? txtYazi.Top : nudSure2.Top; txtYazi.Visible = !gecis;
-                etiketler[4].Text = gecis ? "Logo" : adIsim;
-                cmbLogo.Visible = komut || gecis;
-                int hazir = Array.FindIndex(TusLogo.Hazir, h => h[0] == t.Ad);
-                cmbLogo.SelectedIndex = hazir >= 0 ? hazir + 1 : TusLogo.Al(t.Ad) != null ? cmbLogo.Items.Count - 1 : 0;
+                btnLogo.Top = (yalnizLogo ? cmbGecis.Top : gecis ? txtYazi.Top : nudSure2.Top) - 1; txtYazi.Visible = !gecis && !yalnizLogo;
+                etiketler[4].Text = gecis ? "Logo" : yalnizLogo ? "" : adIsim;
+                btnLogo.Visible = komut || gecis;
+                btnLogo.Goster(t.Ad, yalnizLogo);
                 if (komut) nudSure2.Visible = lblSure.Visible = false;
-                if (t.Tur != "ptz") etiketler[5].Text = komut ? "Logo" : adlar[0][2];
+                if (t.Tur != "ptz") etiketler[5].Text = yalnizLogo ? "" : komut ? "Logo" : adlar[0][2];
                 // Ses efektinde: dosya, çıkış cihazı ve ses düzeyi satırları
                 btnEfekt.Visible = cmbCikis.Visible = nudEfektSes.Visible = lblEfektSes.Visible = efekt;
                 if (efekt)
@@ -4797,8 +4892,10 @@ namespace Technoscope
             {
                 string yeni = turler[cmbTur.SelectedIndex]; if (yeni == "islev" && fonk(t.Tur)) return;
                 bool pencereydi = t.Tur == "sistem" && Sistem.PencereMi(t.Gecis);
+                bool logoydu = t.Tur == "sistem" && t.Gecis == "slogo";
+                if (yeni == "logo") { if (!logoydu) { string logo = TusLogo.Al(t.Ad) != null ? t.Ad : ""; turYaz(t, "sistem"); t.Gecis = "slogo"; t.Giris = t.Yazi = ""; t.Ad = logo; } return; }
                 if (yeni == "pencere") { if (!pencereydi) { turYaz(t, "sistem"); t.Gecis = "wsol"; t.Giris = ""; t.Ad = ""; } return; }
-                if (yeni == "sistem" && pencereydi) { t.Gecis = "sprogram"; t.Giris = ""; t.Ad = ""; return; }
+                if (yeni == "sistem" && (pencereydi || logoydu)) { t.Gecis = "sprogram"; t.Giris = ""; t.Ad = ""; return; }
                 if (yeni == t.Tur) return;
                 turYaz(t, yeni);
                 if (yeni == "islev" && !VmixMotor.Gecisler.Any(g => g[0] == t.Gecis)) t.Gecis = "cut";
@@ -4898,7 +4995,7 @@ namespace Technoscope
                 if (t.Tur != yeni) turYaz(t, yeni);
                 if (yeni == "key") return;
                 t.Gecis = islev;
-                if (yeni == "komut" || yeni == "panel" || yeni == "altyazi" || yeni == "cihaz" || yeni == "sayfa" || yeni == "sistem" || yeni == "efekt" && t.Giris != "" && !File.Exists(t.Giris)) { t.Giris = ""; if (islev != "slogo") t.Ad = ""; }
+                if (yeni == "komut" || yeni == "panel" || yeni == "altyazi" || yeni == "cihaz" || yeni == "sayfa" || yeni == "sistem" || yeni == "efekt" && t.Giris != "" && !File.Exists(t.Giris)) { t.Giris = ""; t.Ad = ""; }
             });
             nudSure2.ValueChanged += (o, e) => degistir(t => t.Sure = (int)nudSure2.Value);
             cmbResim.SelectedIndexChanged += (o, e) => degistir(t => t.Resim = sureler[cmbResim.SelectedIndex]);
@@ -4916,17 +5013,10 @@ namespace Technoscope
                     if (d.ShowDialog(this) == DialogResult.OK) { A.Tus.VmDosya = d.FileName; TusDegisti(); secimYaz(); }
             };
             cmbDavranis.SelectedIndexChanged += (o, e) => degistir(t => t.Sure = cmbDavranis.SelectedIndex);
-            cmbLogo.SelectionChangeCommitted += (o, e) =>
+            btnLogo.Click += (o, e) =>
             {
-                int i = cmbLogo.SelectedIndex;
-                if (i < cmbLogo.Items.Count - 1) { degistir(t => t.Ad = i == 0 ? "" : TusLogo.Hazir[i - 1][0]); return; }
-                using (var d = new OpenFileDialog { Filter = Dil.T("Resim", "Image", "Bild") + "|*.png;*.jpg;*.jpeg;*.gif;*.bmp" })
-                {
-                    if (d.ShowDialog(this) == DialogResult.OK)
-                        try { string yol = TusLogo.Kopyala(d.FileName); degistir(t => t.Ad = yol); return; }
-                        catch (Exception ex) { MessageBox.Show(this, ex.Message, "Logo", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
-                }
-                secimYaz();   // vazgeçildi: liste eski haline döner
+                var t = secili(); if (t == null) return;
+                using (var d = new LogoSec(t.Ad)) if (d.ShowDialog(this) == DialogResult.OK) degistir(x => x.Ad = d.Secilen);
             };
             // PTZ alanları yazarken yeniden doldurulmaz (imleç kaymasın)
             Action ptzKaydet = () =>
@@ -5766,6 +5856,7 @@ namespace Technoscope
                 kontrol(koyuZ == "#1E1E1E" && rk.Zemin == TusAyar.TemaZemini && rk.Zemin != koyuZ && Ayar.Coz(rk2.Satirlar()).Tus.Zemin == "#102030", "Tuş penceresi temaya uyar, elle seçilen renk kalır");
                 kontrol(Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "slogo" }) && !Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "sprogram" }) && !Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "wsol" }) && !Sistem.YalnizLogo(null), "Yalnız logo tuşu basılmaz");
                 kontrol(TusLogo.Hazir.All(h => TusLogo.Al(h[0]) != null) && TusLogo.Hazir.Select(h => h[0]).Distinct().Count() == TusLogo.Hazir.Length && TusLogo.Al("@ik-msol").Width > TusLogo.Al("@ik-msol").Height * 2, "Hazır logoların hepsi açılıyor");
+                kontrol(Enumerable.Range(0, LogoSec.KlasorSayisi).SelectMany(LogoSec.Icindekiler).Select(h => h[0]).SequenceEqual(TusLogo.Hazir.Select(h => h[0])) && Enumerable.Range(0, LogoSec.KlasorSayisi).All(i => LogoSec.Icindekiler(i).Count > 0 && LogoSec.Icindekiler(i).Count <= 16), "Logo klasörleri bütün hazır logoları gösterir");
                 {
                     var st = new TusAyar(); st.SayfaSayisi(4); st.Bilgi(3).Ad = "SES"; st.Sayfa = 3; st.Sayfalar[3]["0,0"] = new VmixTus { Tur = "ses" }; st.Sayfalar[0]["0,0"] = new VmixTus { Tur = "sayfa", Gecis = "sayfagit", No = 4 }; st.Sayfalar[0]["0,1"] = new VmixTus { Tur = "sayfa", Gecis = "sayfagit", No = 2 };
                     var ilk = st.Sayfalar[0]; st.SayfaTasi(3, 1); bool tasindi = st.SayfaAdi(1) == "SES" && st.Sayfa == 1 && st.Sayfalar[1].ContainsKey("0,0") && ilk["0,0"].No == 2 && ilk["0,1"].No == 3;
