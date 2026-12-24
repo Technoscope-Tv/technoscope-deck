@@ -601,6 +601,18 @@ namespace Technoscope
             Sayfa = Math.Max(0, Math.Min(Sayfalar.Count - 1, Sayfa));
         }
 
+        // v1.4: sayfayı başka sıraya taşır. 1. sayfa vMix sayfasıdır: ne o taşınır ne yerine başkası geçer.
+        public void SayfaTasi(int nereden, int nereye)
+        {
+            nereye = Math.Max(1, Math.Min(Sayfalar.Count - 1, nereye));
+            if (nereden < 1 || nereden >= Sayfalar.Count || nereden == nereye) return;
+            var acik = Acik;   // eski ortak ses seçimi taşımadan önce dağıtılsın
+            var sira = Enumerable.Range(0, Sayfalar.Count).ToList(); sira.RemoveAt(nereden); sira.Insert(nereye, nereden);
+            var yeni = sira.Select(i => Sayfalar[i]).ToList(); int gorunen = Math.Max(0, Math.Min(Sayfalar.Count - 1, Sayfa));
+            foreach (var t in Sayfalar.SelectMany(x => x.Values)) if (t.Tur == "sayfa" && t.Gecis == "sayfagit" && t.No >= 1 && t.No <= sira.Count) t.No = sira.IndexOf(t.No - 1) + 1;   // tuşlar aynı sayfaya gitsin
+            Sayfalar = yeni; Sayfa = sira.IndexOf(gorunen);
+        }
+
         // v1.1: vMix sayfası hep 1. sayfadır. 1. sayfada vMix tuşu yoksa en çok vMix tuşu olan sayfa bir kez öne alınır; sonra sıra hiç değişmez.
         bool vmixSabit;
         public void VmixSabitle()
@@ -1861,6 +1873,8 @@ namespace Technoscope
     {
         string[] adlar = { "1" }; int secik;
         public Action<int> Secildi;
+        public Action<int, int> Tasindi;   // sürüklenen sayfa, yeni sırası
+        int tutulan = -1, hedef = -1, basX;
         public SayfaNumaralari() { SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true); TabStop = false; }
         public void Goster(string[] sayfalar, int acik) { adlar = sayfalar; secik = acik; Invalidate(); }
 
@@ -1908,13 +1922,34 @@ namespace Technoscope
                 using (var f = new SolidBrush(i == secik ? Color.FromArgb(46, 110, 220) : Color.FromArgb(70, 74, 82))) e.Graphics.FillRectangle(f, l[i]);
                 AdCiz(e.Graphics, adlar[i], l[i]);
             }
+            if (hedef < 0 || tutulan < 0 || tutulan >= l.Count) return;
+            using (var f = new SolidBrush(Color.FromArgb(110, Parent == null ? BackColor : Parent.BackColor))) e.Graphics.FillRectangle(f, l[tutulan]);   // taşınan soluk
+            var kalan = l.Where((x, i) => i != tutulan).ToList();
+            int cx = hedef < kalan.Count ? kalan[hedef].Left - 3 : kalan[kalan.Count - 1].Right;
+            using (var f = new SolidBrush(Color.FromArgb(255, 170, 40))) e.Graphics.FillRectangle(f, Math.Min(cx, Width - 4), 0, 4, Height);   // bırakılacağı yer
         }
+        // Bırakılan noktaya göre yeni sıra; 1. sayfanın önüne geçilmez
+        public static int BirakmaYeri(List<Rectangle> l, int tutulan, int x) { return Math.Max(1, l.Where((a, i) => i != tutulan && a.Left + a.Width / 2 < x).Count()); }
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
             int i = Alanlar().FindIndex(x => x.Contains(e.Location));
             if (i >= 0 && Secildi != null) Secildi(i);
+            tutulan = e.Button == MouseButtons.Left && i > 0 && Tasindi != null ? i : -1; hedef = -1; basX = e.X;
         }
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (tutulan < 0 || hedef < 0 && Math.Abs(e.X - basX) < 6) return;
+            int h = BirakmaYeri(Alanlar(), tutulan, e.X); if (h != hedef) { hedef = h; Invalidate(); }
+        }
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            int n = tutulan, h = hedef; tutulan = hedef = -1; Invalidate();
+            if (n > 0 && h > 0 && h != n) Tasindi(n, h);
+        }
+        protected override void OnMouseCaptureChanged(EventArgs e) { base.OnMouseCaptureChanged(e); if (!Capture && hedef >= 0 && MouseButtons == MouseButtons.None) { tutulan = hedef = -1; Invalidate(); } }
     }
 
     // v1.2: sayfaya bağlı program — açık mı diye bakar, istenince açar. "" = vMix (1. sayfa), Panel = Technoscope vMix Panel, yoksa exe yolu
@@ -4397,6 +4432,7 @@ namespace Technoscope
             ipucu.SetToolTip(btnSayfaAyar, Dil.T("Sayfanın adı ve bağlı olduğu program", "Page name and linked application", "Seitenname und verknüpftes Programm"));
             sayfaSirasi.Secildi = no => { if (A.Tus.Sayfa == no) return; A.Tus.Sayfa = no; TuslarYenilendi(); TusDegisti(); };
             ipucu.SetToolTip(btnSayfaEkle, Dil.T("Sayfa ekle", "Add page", "Seite hinzufügen"));
+            sayfaSirasi.Tasindi = (n, h) => { A.Tus.SayfaTasi(n, h); TuslarYenilendi(); TusDegisti(); };
             p.Controls.AddRange(new Control[] { sayfaSirasi, btnSayfaEkle, btnSayfaAyar, btnSayfaSil });
             var lblVmix = new Label { Location = new Point(14, 382), Size = new Size(268, 40), Tag = "sabit" };
             var btnYedek = new Button { Text = Dil.T("Stream Deck'ten al…", "From Stream Deck…", "Aus Stream Deck…"), Location = new Point(374, 14), Size = new Size(170, 34), FlatStyle = FlatStyle.System };
@@ -5730,6 +5766,11 @@ namespace Technoscope
                 kontrol(koyuZ == "#1E1E1E" && rk.Zemin == TusAyar.TemaZemini && rk.Zemin != koyuZ && Ayar.Coz(rk2.Satirlar()).Tus.Zemin == "#102030", "Tuş penceresi temaya uyar, elle seçilen renk kalır");
                 kontrol(Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "slogo" }) && !Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "sprogram" }) && !Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "wsol" }) && !Sistem.YalnizLogo(null), "Yalnız logo tuşu basılmaz");
                 kontrol(TusLogo.Hazir.All(h => TusLogo.Al(h[0]) != null) && TusLogo.Hazir.Select(h => h[0]).Distinct().Count() == TusLogo.Hazir.Length && TusLogo.Al("@ik-msol").Width > TusLogo.Al("@ik-msol").Height * 2, "Hazır logoların hepsi açılıyor");
+                {
+                    var st = new TusAyar(); st.SayfaSayisi(4); st.Bilgi(3).Ad = "SES"; st.Sayfa = 3; st.Sayfalar[3]["0,0"] = new VmixTus { Tur = "ses" }; st.Sayfalar[0]["0,0"] = new VmixTus { Tur = "sayfa", Gecis = "sayfagit", No = 4 }; st.Sayfalar[0]["0,1"] = new VmixTus { Tur = "sayfa", Gecis = "sayfagit", No = 2 };
+                    var ilk = st.Sayfalar[0]; st.SayfaTasi(3, 1); bool tasindi = st.SayfaAdi(1) == "SES" && st.Sayfa == 1 && st.Sayfalar[1].ContainsKey("0,0") && ilk["0,0"].No == 2 && ilk["0,1"].No == 3;
+                    st.SayfaTasi(0, 2); st.SayfaTasi(2, 0); kontrol(tasindi && st.Sayfalar[0] == ilk && st.SayfaAdi(2) == "SES", "Sayfa taşınır, vMix sayfası 1. sırada kalır");
+                }
                 {
                     var kt = new TusAyar { Sutun = 8, Satir = 3 }; Func<string, VmixTus> okTus = g => new VmixTus { Tur = "sayfa", Gecis = g };
                     kt.T["2,0"] = new VmixTus { Tur = "key" }; kt.T["2,5"] = new VmixTus { Tur = "komut" }; kt.T["2,6"] = okTus("sayfageri"); kt.T["2,7"] = okTus("sayfaileri");
