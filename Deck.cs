@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.22.0.0")]
-[assembly: AssemblyFileVersion("1.22.0.0")]
+[assembly: AssemblyVersion("1.23.0.0")]
+[assembly: AssemblyFileVersion("1.23.0.0")]
 
 namespace Technoscope
 {
@@ -4594,13 +4594,15 @@ namespace Technoscope
                 kameraAlan = new Rectangle(gen, ek + kn, rw, rh);
                 boyut = new Size(gen + kw, Math.Max(boyut.Height, ek + rh + 2 * kn));
             }
-            // Ekranın sağından taşacaksa pencere sola kayar; yeniden sığınca (kamera kapanınca, dar sayfada) yerine döner
-            if (!buyuk && Visible)
+            // Ekranın sağından taşacaksa pencere sola kayar; yeniden daralınca yerine döner.
+            // Yalnız genişlik değişince: her yenilemede oynatılırsa pencere zıplar, kenara sürüklenemez
+            if (!buyuk && Visible && boyut.Width != Width)
             {
-                if (eskiSol.HasValue && Left == kayanSol) Left = eskiSol.Value;
-                eskiSol = null;
                 var alan = Screen.FromControl(this).WorkingArea;
-                if (Left + boyut.Width > alan.Right && Left > alan.Left) { eskiSol = Left; Left = kayanSol = Math.Max(alan.Left, alan.Right - boyut.Width); }
+                int sol = eskiSol.HasValue && Left == kayanSol ? eskiSol.Value : Left; eskiSol = null;
+                if (boyut.Width > Width || sol != Left)
+                    if (sol + boyut.Width > alan.Right && sol > alan.Left) { eskiSol = sol; sol = kayanSol = Math.Max(alan.Left, alan.Right - boyut.Width); }
+                if (Left != sol) Left = sol;
             }
             if (buyuk)
             {
