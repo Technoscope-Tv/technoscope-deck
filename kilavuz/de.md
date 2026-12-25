@@ -73,6 +73,8 @@ Die Logo-Schaltfläche einer Taste öffnet das Logofenster.
 
 ## Tastenfenster {#pencere}
 
+Das Tastenfenster erscheint nicht in der Taskleiste, sondern als Symbol neben der Uhr. **–** legt es dorthin; ein Klick auf das Symbol holt es zurück.
+
 ![Tastenfenster](../ekran/tus-penceresi-tr.png)
 
 Ein Klick in dieses Fenster nimmt dem Programm, in dem Sie arbeiten, nicht die Tastatur weg.

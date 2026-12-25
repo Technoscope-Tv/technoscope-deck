@@ -73,6 +73,8 @@ The logo button of a key opens the logo window.
 
 ## Button window {#pencere}
 
+The button window does not appear on the taskbar; it lives in the icon next to the clock. **–** sends it there; click the icon to bring it back.
+
 ![Button window](../ekran/tus-penceresi-tr.png)
 
 Clicking this window does not take the keyboard away from the program you are working in.

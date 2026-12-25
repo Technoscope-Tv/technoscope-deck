@@ -73,6 +73,8 @@ Tuşun logo düğmesine basınca logo penceresi açılır.
 
 ## Tuş penceresi {#pencere}
 
+Tuş penceresi görev çubuğunda görünmez, saatin yanındaki simgede durur. **–** ile oraya alınır; simgeye tıklayınca geri gelir.
+
 ![Tuş penceresi](../ekran/tus-penceresi-tr.png)
 
 Bu pencereye tıklamak klavyeyi elinizdeki programdan almaz.

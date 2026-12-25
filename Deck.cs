@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.8.0.0")]
-[assembly: AssemblyFileVersion("3.8.0.0")]
+[assembly: AssemblyVersion("3.9.0.0")]
+[assembly: AssemblyFileVersion("3.9.0.0")]
 
 namespace Technoscope
 {
@@ -5363,7 +5363,8 @@ namespace Technoscope
             Yenile(); KonumOku();
         }
 
-        protected override CreateParams CreateParams { get { var c = base.CreateParams; c.ExStyle |= 0x08000000 | 0x40000 | (Katmanli ? 0x80000 : 0); c.Style |= 0x20000; return c; } }   // WS_EX_NOACTIVATE, WS_EX_APPWINDOW, WS_EX_LAYERED, WS_MINIMIZEBOX
+        protected override CreateParams CreateParams { get { var c = base.CreateParams; c.ExStyle |= 0x08000000 | 0x80 | (Katmanli ? 0x80000 : 0); return c; } }   // WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW (görev çubuğunda görünmez), WS_EX_LAYERED
+        public bool Kucultuldu;   // "–" ile saatin yanına alındı: simgeye tıklayınca geri gelir
         protected override bool ShowWithoutActivation { get { return true; } }
 
         void KonumOku()
@@ -5378,7 +5379,7 @@ namespace Technoscope
 
         public void Ac(bool imlecte)
         {
-            icerdeydi = false; if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Yenile();
+            icerdeydi = false; Kucultuldu = false; if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Yenile();
             if (imlecte && !buyuk)
             {
                 var f = Cursor.Position; var a = Screen.FromPoint(f).WorkingArea;
@@ -5401,7 +5402,7 @@ namespace Technoscope
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e); if (e.Button != MouseButtons.Left) return;
-            if (kucultAlan.Contains(e.Location)) { uzerinde = 0; WindowState = FormWindowState.Minimized; return; }
+            if (kucultAlan.Contains(e.Location)) { uzerinde = 0; Kucultuldu = true; Hide(); return; }
             if (buyutAlan.Contains(e.Location)) { TamEkran(); return; }
             if (kapatAlan.Contains(e.Location)) { uzerinde = 0; Hide(); return; }
             if (kameraKapat.Contains(e.Location)) { KameraKapat(); return; }
@@ -6853,7 +6854,7 @@ namespace Technoscope
                 Tema.TusAcikti = tusPencere != null && tusPencere.Visible; Kaydet();
                 if (TepsiyeGider(e.CloseReason, Tema.Tepsi, Program.Yeniden || Program.Dongu > 0, cikiliyor)) { e.Cancel = true; TepsiyeKucult(); }
             };
-            FormClosed += (o, e) => { if (Etkin == this) Etkin = null; Voicemeeter.IzlemeyiBirak(); SesCihazi.IzlemeyiBirak(); };
+            FormClosed += (o, e) => { cikiliyor = true; TepsiKaldir(); if (Etkin == this) Etkin = null; Voicemeeter.IzlemeyiBirak(); SesCihazi.IzlemeyiBirak(); };
             Shown += (o, e) => { ayarKutulariniYaz(); if (ilkKurulum) Kaydet(); };
         }
 
@@ -8077,6 +8078,7 @@ namespace Technoscope
                 tusPencere.FormClosed += (o, e) => tusPencere = null;
             }
             tusPencere.Ac(imlecte);
+            TepsiSimgesi();
         }
 
         TusPencereAyar tusAyarPencere;
@@ -8247,7 +8249,7 @@ namespace Technoscope
             z.Start();
         }
 
-        // v1.15: saatin yanındaki simge. Yalnız ana pencere gizliyken durur.
+        // v1.15: saatin yanındaki simge. Ana pencere gizliyken ya da tuş penceresi varken (v3.9) durur.
         NotifyIcon tepsi; EventWaitHandle goster; System.Windows.Forms.Timer gosterSaat; bool cikiliyor;
         const string GosterAdi = "TechnoscopeDeck.Goster";
         // Yalnız kullanıcının çarpısı küçültür: güncelleme, Windows'un kapanması ve dil / tema yenilemesi kapatır
@@ -8255,24 +8257,33 @@ namespace Technoscope
         void TepsiyeKucult()
         {
             Hide();
-            if (tepsi != null) return;
-            var menu = new ContextMenuStrip();
-            menu.Items.Add(Dil.T("Programı aç", "Open", "Öffnen"), null, (o, e) => AnaGoster());
-            menu.Items.Add(Dil.T("Tuş penceresi aç / kapat", "Button window on / off", "Tastenfenster ein / aus"), null, (o, e) => TusPencereAcKapat(false));
-            menu.Items.Add(Dil.T("Çıkış", "Exit", "Beenden"), null, (o, e) => { cikiliyor = true; Close(); });
-            tepsi = new NotifyIcon { Icon = Icon ?? SystemIcons.Application, Text = Baslik.Length < 64 ? Baslik : "Technoscope Deck", ContextMenuStrip = menu, Visible = true };
-            tepsi.MouseClick += (o, e) => { if (e.Button == MouseButtons.Left) AnaGoster(); };
+            TepsiSimgesi();
+            if (goster != null) return;
             // Kısayol yeniden tıklanırsa ikinci bir program açılmaz, bu pencere gelir
             goster = new EventWaitHandle(false, EventResetMode.AutoReset, GosterAdi);
             gosterSaat = new System.Windows.Forms.Timer { Interval = 300 };
             gosterSaat.Tick += (o, e) => { if (goster != null && goster.WaitOne(0)) AnaGoster(); };
             gosterSaat.Start();
         }
+        void TepsiSimgesi()
+        {
+            if (tepsi != null) return;
+            var menu = new ContextMenuStrip();
+            menu.Items.Add(Dil.T("Programı aç", "Open", "Öffnen"), null, (o, e) => AnaGoster());
+            menu.Items.Add(Dil.T("Tuş penceresi aç / kapat", "Button window on / off", "Tastenfenster ein / aus"), null, (o, e) => TusPencereAcKapat(false));
+            menu.Items.Add(Dil.T("Çıkış", "Exit", "Beenden"), null, (o, e) => { cikiliyor = true; Close(); });
+            tepsi = new NotifyIcon { Icon = Icon ?? SystemIcons.Application, Text = Baslik.Length < 64 ? Baslik : "Technoscope Deck", ContextMenuStrip = menu, Visible = true };
+            tepsi.MouseClick += (o, e) =>
+            {
+                if (e.Button != MouseButtons.Left) return;
+                if (tusPencere != null && tusPencere.Kucultuldu) TusPencereAc(); else AnaGoster();
+            };
+        }
         void TepsiKaldir()
         {
             if (gosterSaat != null) { gosterSaat.Dispose(); gosterSaat = null; }
             if (goster != null) { goster.Close(); goster = null; }
-            if (tepsi != null) { var menu = tepsi.ContextMenuStrip; tepsi.Visible = false; tepsi.Dispose(); tepsi = null; if (menu != null) BeginInvokeGuvenli(menu.Dispose); }
+            if (tepsi != null && (tusPencere == null || cikiliyor)) { var menu = tepsi.ContextMenuStrip; tepsi.Visible = false; tepsi.Dispose(); tepsi = null; if (menu != null) BeginInvokeGuvenli(menu.Dispose); }
         }
         void BeginInvokeGuvenli(Action a) { if (IsHandleCreated && !IsDisposed) BeginInvoke(a); }   // menü kendi tıklaması bitmeden atılmasın
         void AnaGoster()
