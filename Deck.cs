@@ -20,8 +20,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.11.0.0")]
-[assembly: AssemblyFileVersion("1.11.0.0")]
+[assembly: AssemblyVersion("1.12.0.0")]
+[assembly: AssemblyFileVersion("1.12.0.0")]
 
 namespace Technoscope
 {
@@ -5331,9 +5331,9 @@ namespace Technoscope
         void TusSayfasi(Panel p)
         {
             bool yaziyor = false;
-            var btnAc = new Button { Text = Dil.T("Tuş penceresini aç", "Open button window", "Tastenfenster öffnen"), Location = new Point(14, 14), Size = new Size(170, 34), Tag = "sabit", FlatStyle = FlatStyle.Flat, BackColor = Mavi, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 9.5f), Cursor = Cursors.Hand };
+            var btnAc = new Button { Text = Dil.T("Tuş penceresi aç / kapat", "Button window on / off", "Tastenfenster ein / aus"), Location = new Point(14, 14), Size = new Size(170, 34), Tag = "sabit", FlatStyle = FlatStyle.Flat, BackColor = Mavi, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 9.5f), Cursor = Cursors.Hand };
             btnAc.FlatAppearance.BorderSize = 0;
-            btnAc.Click += (o, e) => TusPencereAc();
+            btnAc.Click += (o, e) => TusPencereAcKapat(false);
             var btnPenAyar = new Button { Text = Dil.T("Pencere ayarları…", "Window settings…", "Fenstereinstellungen…"), Location = new Point(194, 14), Size = new Size(170, 34), FlatStyle = FlatStyle.System };
             btnPenAyar.Click += (o, e) => TusAyarAc();
             var izgara = new TusIzgara { Al = () => A.Tus, Ayar = true, Location = new Point(14, 90), Size = new Size(530, 286) };
@@ -6194,6 +6194,12 @@ namespace Technoscope
             if (yazildi) Kaydet();
         }
 
+        // Düğme ve kısayol: pencere görünüyorsa kapatır, değilse (kapalı ya da simge durumunda) açar
+        void TusPencereAcKapat(bool imlecte)
+        {
+            if (tusPencere != null && tusPencere.Visible && tusPencere.WindowState != FormWindowState.Minimized) tusPencere.Hide(); else TusPencereAc(imlecte);
+        }
+
         void TusPencereAc(bool imlecte = false)
         {
             if (tusPencere == null)
@@ -6254,7 +6260,7 @@ namespace Technoscope
         }
         protected override void WndProc(ref Message m)
         {
-            if (m.Msg == 0x0312 && m.WParam.ToInt32() == KisayolNo) { if (tusPencere != null && tusPencere.Visible && tusPencere.WindowState != FormWindowState.Minimized) tusPencere.Hide(); else TusPencereAc(A.Tus.Imlecte); return; }
+            if (m.Msg == 0x0312 && m.WParam.ToInt32() == KisayolNo) { TusPencereAcKapat(A.Tus.Imlecte); return; }
             base.WndProc(ref m);
         }
 

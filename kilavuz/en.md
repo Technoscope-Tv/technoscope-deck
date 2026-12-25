@@ -13,7 +13,7 @@ Controls vMix, applications, audio and windows with on-screen buttons; no Stream
 1. Unzip and run the exe. If Windows warns about an unknown publisher: **More info → Run anyway**.
 2. For vMix, **Settings → Web Controller** must be on in vMix. If vMix runs on another computer, enter its address in **vMix address** at the bottom of the vMix page (default `127.0.0.1:8088`).
 3. Click a button in the grid, then choose the **Button type** and its settings on the right.
-4. Click **Open button window**.
+4. Click **Button window on / off**; the same button closes the window.
 
 On first start the buttons are taken from the control panel of Technoscope vMix Panel, if it has one on this computer.
 
