@@ -99,14 +99,14 @@ Columns × rows, key size, frame and colors, opacity, **show / hide hotkey**, al
 
 ## Home Assistant {#evotomasyonu}
 
-Home Assistant has its own page: the **Home Assistant** tab. Home Assistant buttons and cameras live only there, and no other button types go on it (except page arrows and logo). If you delete the tab, open **Page…** on any page and choose **Application: Home Assistant**.
+Home Assistant has its own page: the **Home Assistant** tab. Home Assistant buttons live only there, and no other button types go on it (except page arrows and logo). If you delete the tab, open **Page…** on any page and choose **Application: Home Assistant**.
 
 On that tab, click an empty button and choose **Button type: Home Assistant**.
 
 1. **Connection…**: enter your Home Assistant address and access token. Token: in Home Assistant click your name at the bottom left → **Security** → **Long-lived access tokens** → **Create token**. Check it with **Test**.
 2. Pick a light, switch, scene, script, cover, lock and so on from the **Device** list. Its name is put on the button; you can change it.
 
-The button is **green** when the device is on and **red** when it is off, and shows the state on top. Locks and covers / garage doors must be **held**, so they are not opened by accident. If you pick a **camera**, pressing the button shows its picture to the right in the button window (refreshed every second). Click the picture to open it in a larger window; close it with the ✕ on the picture or by pressing the button again. It is a series of stills, not smooth video.
+The button is **green** when the device is on and **red** when it is off, and shows the state on top. Locks and covers / garage doors must be **held**, so they are not opened by accident.
 
 The token is stored encrypted on this computer and is not part of backups; enter it again on another computer.
 
