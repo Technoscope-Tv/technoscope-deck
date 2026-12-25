@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.23.0.0")]
-[assembly: AssemblyFileVersion("1.23.0.0")]
+[assembly: AssemblyVersion("1.24.0.0")]
+[assembly: AssemblyFileVersion("1.24.0.0")]
 
 namespace Technoscope
 {
@@ -5862,8 +5862,8 @@ namespace Technoscope
             var lblAdres = new Label { Text = Dil.T("vMix adresi", "vMix address", "vMix-Adresse"), Location = new Point(14, 566), AutoSize = true };
             var txtAdres = new TextBox { Location = new Point(110, 562), Size = new Size(160, 24), Text = A.VmixAdres };
             txtAdres.TextChanged += (o, e) => { A.VmixAdres = txtAdres.Text.Trim() == "" ? "127.0.0.1:8088" : txtAdres.Text.Trim(); Kaydet(); };
-            lblAltDurum = new Label { Location = new Point(500, 565), Size = new Size(468, 22), TextAlign = ContentAlignment.MiddleRight, Tag = "sabit", ForeColor = Tema.Ikincil };
-            var btnKisayol = new Button { Text = Dil.T("Masaüstüne kısayol oluştur", "Create desktop shortcut", "Desktop-Verknüpfung"), Location = new Point(286, 560), Size = new Size(200, 28), FlatStyle = FlatStyle.System };
+            lblAltDurum = new Label { Location = new Point(562, 565), Size = new Size(406, 22), TextAlign = ContentAlignment.MiddleRight, Tag = "sabit", ForeColor = Tema.Ikincil };
+            var btnKisayol = new Button { Text = Dil.T("Masaüstüne kısayol oluştur", "Create desktop shortcut", "Desktop-Verknüpfung"), Location = new Point(299, 560), Size = new Size(258, 28), FlatStyle = FlatStyle.System };
             ipucu.SetToolTip(btnKisayol, Dil.T("Masaüstüne \"Technoscope Deck\" adlı kısayol koy. Güncellemeden sonra kısayol kendiliğinden yeni sürümü açar.",
                                                "Put a \"Technoscope Deck\" shortcut on the desktop. After an update it opens the new version by itself.",
                                                "Verknüpfung \"Technoscope Deck\" auf den Desktop legen. Nach einem Update öffnet sie von selbst die neue Version."));
