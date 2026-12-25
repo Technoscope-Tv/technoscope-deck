@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("2.1.0.0")]
-[assembly: AssemblyFileVersion("2.1.0.0")]
+[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyFileVersion("2.2.0.0")]
 
 namespace Technoscope
 {
@@ -1621,8 +1621,28 @@ namespace Technoscope
         public static Bitmap Kirp(string anahtar, Bitmap b)
         {
             Bitmap k; if (kirpilanlar.TryGetValue(anahtar, out k)) return k;
-            var dolu = DoluAlan(b, new Rectangle(0, 0, b.Width, b.Height));
+            var dolu = SimgeAlani(b);
             return kirpilanlar[anahtar] = dolu.Width > 0 && dolu.Height > 0 ? b.Clone(dolu, b.PixelFormat) : b;
+        }
+        // v2.2: Windows küçük simgeyi büyük karenin ortasında verir; çevresinde silik bir çerçeve ya da düz siyah zemin olabilir
+        public static Rectangle SimgeAlani(Bitmap b)
+        {
+            var tum = new Rectangle(0, 0, b.Width, b.Height);
+            var dolu = DoluAlan(b, tum);
+            var ic = Rectangle.Inflate(tum, -Math.Max(2, b.Width / 16), -Math.Max(2, b.Height / 16));
+            var kose = b.GetPixel(b.Width / 2, ic.Top);
+            bool siyah = kose.A == 255 && kose.R + kose.G + kose.B == 0;
+            int sol = ic.Right, sag = ic.Left - 1, ust = ic.Bottom, alt = ic.Top - 1; bool silik = true;
+            for (int y = 0; y < b.Height; y++)
+                for (int x = 0; x < b.Width; x++)
+                {
+                    var c = b.GetPixel(x, y);
+                    if (c.A <= 8 || siyah && c.R + c.G + c.B == 0) continue;
+                    if (ic.Contains(x, y)) { sol = Math.Min(sol, x); sag = Math.Max(sag, x); ust = Math.Min(ust, y); alt = Math.Max(alt, y); }
+                    else if (c.A > 140 && c.R + c.G + c.B > 0) silik = false;   // kenarda gerçek çizim var: dokunma
+                }
+            bool kucuk = sag >= sol && sag - sol + 1 < b.Width * 0.6f && alt - ust + 1 < b.Height * 0.6f;
+            return silik && kucuk ? Rectangle.FromLTRB(sol, ust, sag + 1, alt + 1) : dolu;
         }
         public static void KapakCiz(Graphics g, string yol, RectangleF r) { var k = Kapak(yol); g.DrawImage(k.Key, KapakYeri(k.Key.Size, k.Value, r)); }
         const int PlatformSayisi = 8;
@@ -3317,13 +3337,44 @@ namespace Technoscope
         [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
         static readonly Dictionary<string, Bitmap> simgeler = new Dictionary<string, Bitmap>();
         // Programın / dosyanın kendi simgesi (bulunamazsa null)
+        // İnternet kısayolunun (.url; Steam ve diğer oyunlar) kendi simge dosyası
+        static Bitmap UrlSimgesi(string url)
+        {
+            var satirlar = File.ReadAllLines(url);
+            Func<string, string> al = ad => satirlar.Where(x => x.StartsWith(ad + "=", StringComparison.OrdinalIgnoreCase)).Select(x => x.Substring(ad.Length + 1).Trim()).FirstOrDefault() ?? "";
+            var dosya = Environment.ExpandEnvironmentVariables(al("IconFile")); int no; int.TryParse(al("IconIndex"), out no);
+            return dosya != "" && File.Exists(dosya) ? Cikar(dosya, no) : null;
+        }
+        // Dosyanın içindeki simge, büyük karede (küçük simge de kareyi doldurur)
+        static Bitmap Cikar(string dosya, int sira)
+        {
+            var h = new IntPtr[1]; var no = new int[1];
+            if (PrivateExtractIcons(dosya, sira, 256, 256, h, no, 1, 0) != 1 || h[0] == IntPtr.Zero) return null;
+            try { using (var i = Icon.FromHandle(h[0])) return i.ToBitmap(); } finally { DestroyIcon(h[0]); }
+        }
+        // Uygulama listesinden seçilen oyun "steam://..." adresidir: simgesi Başlat menüsündeki ya da masaüstündeki kısayolundan alınır
+        static string OyunKisayolu(string yol)
+        {
+            var adres = yol.StartsWith(Uygulamalar.Onek) ? yol.Substring(Uygulamalar.Onek.Length) : yol;
+            if (adres.IndexOf("://") < 0) return null;
+            foreach (var klasor in new[] { Environment.SpecialFolder.Programs, Environment.SpecialFolder.CommonPrograms, Environment.SpecialFolder.DesktopDirectory })
+                try
+                {
+                    foreach (var f in Directory.GetFiles(Environment.GetFolderPath(klasor), "*.url", SearchOption.AllDirectories))
+                        if (File.ReadAllLines(f).Any(x => x.Trim().Equals("URL=" + adres, StringComparison.OrdinalIgnoreCase))) return f;
+                }
+                catch { }
+            return null;
+        }
         public static Bitmap Simge(string yol)
         {
             yol = (yol ?? "").Trim().Trim('"');
             Bitmap b; if (simgeler.TryGetValue(yol, out b)) return b;
             try
             {
-                if (Path.DirectorySeparatorChar == '\\' && Uygulamalar.Mi(yol)) b = Uygulamalar.Simge(yol);
+                var url = Path.DirectorySeparatorChar != '\\' ? null : yol.EndsWith(".url", StringComparison.OrdinalIgnoreCase) && File.Exists(yol) ? yol : OyunKisayolu(yol);
+                if (url != null && (b = UrlSimgesi(url)) != null) { }
+                else if (Path.DirectorySeparatorChar == '\\' && Uygulamalar.Mi(yol)) b = Uygulamalar.Simge(yol);
                 else if (Path.DirectorySeparatorChar == '\\' && File.Exists(yol) && !yol.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && (b = Uygulamalar.Simge(yol)) != null) { }
                 else if (Path.DirectorySeparatorChar == '\\' && File.Exists(yol))
                 {
@@ -7722,6 +7773,28 @@ namespace Technoscope
                     float px; Point arti;
                     var sar = SayfaNumaralari.Sar(new[] { "V Mix", "Mix", "Ses", "Oyunlar", "Programlar", "Pencereler", "Ev", "TECHNOSCOPE" }, 27, 3, 400, 30, out px, out arti);
                     kontrol(sar.All(r => r.Right <= 400) && sar.Last().Top > 0 && arti.X + 30 <= 400 && SayfaNumaralari.BirakmaYeri(sar, 1, sar.Last().Right, sar.Last().Top + 5) == sar.Count - 1, "Sığmayan sayfa sekmesi alt satıra geçer");
+                    Func<Action<Graphics>, Rectangle> alan = ciz => { using (var b = new Bitmap(256, 256)) { using (var g = Graphics.FromImage(b)) ciz(g); return TusLogo.SimgeAlani(b); } };
+                    var cerceveli = alan(g => { using (var p = new Pen(Color.FromArgb(60, 128, 128, 128), 2)) g.DrawRectangle(p, 1, 1, 253, 253); g.FillRectangle(Brushes.Orange, 112, 112, 32, 32); });
+                    var siyahZemin = alan(g => { g.Clear(Color.Black); g.FillRectangle(Brushes.Orange, 112, 112, 32, 32); });
+                    var doluKare = alan(g => { g.Clear(Color.Blue); g.FillRectangle(Brushes.White, 100, 100, 56, 56); });
+                    kontrol(cerceveli.Width == 32 && siyahZemin.Width == 32 && doluKare.Width == 256, "Ortada küçük kalan simge büyütülür, dolu simgeye dokunulmaz");
+                    if (Path.DirectorySeparatorChar == '\\')
+                    {
+                        var klasor = Path.Combine(Path.GetTempPath(), "deck-simge-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(klasor);
+                        var ico = Path.Combine(klasor, "oyun.ico"); var url = Path.Combine(klasor, "oyun.url");
+                        using (var k = new Bitmap(32, 32))
+                        {
+                            using (var g = Graphics.FromImage(k)) g.Clear(Color.Orange);
+                            using (var i = Icon.FromHandle(k.GetHicon())) using (var f = File.Create(ico)) i.Save(f);
+                        }
+                        File.WriteAllLines(url, new[] { "[InternetShortcut]", "URL=steam://rungameid/1", "IconFile=" + ico, "IconIndex=0" });
+                        var sim = Sistem.Simge(url);
+                        var dolan = sim == null ? Rectangle.Empty : TusLogo.SimgeAlani(sim);
+                        kontrol(sim != null && dolan.Width >= sim.Width * 0.9f, "32 piksellik oyun simgesi tuşu doldurur (" + (sim == null ? "yok" : dolan.Width + "/" + sim.Width) + ")");
+                        var kabuk = Uygulamalar.Simge(ico);
+                        kontrol(kabuk == null || TusLogo.SimgeAlani(kabuk).Width >= 24, "Windows'un verdiği küçük simgenin alanı (" + (kabuk == null ? "yok" : TusLogo.SimgeAlani(kabuk).Width + "/" + kabuk.Width + ", köşe " + kabuk.GetPixel(2, 2)) + ")");
+                        try { Directory.Delete(klasor, true); } catch { }
+                    }
                     if (Path.DirectorySeparatorChar == '\\')
                     {
                         Func<string, string, string, string> kisayol = (ad, hedef, deger) =>
