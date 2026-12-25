@@ -34,6 +34,7 @@ Seite 1 ist die vMix-Seite: sie kann nicht verschoben oder gelöscht werden.
 | Funktion | Key, Übergänge (Cut, Fade, Stinger, Merge…), Aufnahme, Stream, Vollbild, Video Start / Anfang / Schleife, PTZ-Kamera, Mikrofon Ton ein / aus, Soundeffekt (Datei, Ausgabegerät und Lautstärke wählbar). |
 | Panel | Tasten von Technoscope vMix Panel (Fragekarte, Laufschrift, LIVE-Badge, Namenseinblendung, Vorlagen…). Das Panel muss laufen. |
 | Voicemeeter | Drückt eine Taste aus Ihrer Voicemeeter-Tastendatei. |
+| Live-Untertitel | Steuert Technoscope Live-Untertitel (Start, Sprache, Aufnahme, Untertitelleiste…). Das Programm muss installiert sein. |
 | Seite | Wechselt zu einer anderen Tastenseite oder zeigt die Seitennummer. |
 | Logo | Ein Bild, das sich nicht drücken lässt. |
 
@@ -41,7 +42,6 @@ Seite 1 ist die vMix-Seite: sie kann nicht verschoben oder gelöscht werden.
 
 | Typ | Funktion |
 |---|---|
-| Live-Untertitel | Steuert Technoscope Live-Untertitel (Start, Sprache, Aufnahme, Untertitelleiste…). Das Programm muss installiert sein. |
 | Audiogerät | Wechselt das Windows-Mikrofon bzw. Lautsprecher / Kopfhörer. |
 | Seite | Wechselt zu einer anderen Tastenseite. |
 | System | Öffnet Programm, Datei, Ordner oder Webseite; sendet ein Tastenkürzel; schreibt einen Text; Medientasten. |
