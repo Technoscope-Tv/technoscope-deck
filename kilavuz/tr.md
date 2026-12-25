@@ -33,6 +33,7 @@ Fiziksel Stream Deck olmadan, ekrandaki tuşlarla vMix'i, programları, sesleri 
 | Preview / Program | Seçtiğiniz girişi Preview'e ya da yayına alır. Küçük görüntü yalnız vMix bu bilgisayardaysa gelir. |
 | Fonksiyon | Key, geçişler (Cut, Fade, Stinger, Merge…), kayıt, stream, tam ekran, video oynat / başa al / döngü, PTZ kamera, mikrofon ses aç / kapat, ses efekti (dosya, ses çıkışı ve ses düzeyi seçilir). |
 | Panel | Technoscope vMix Panel'in tuşları (soru kartı, kayan yazı, CANLI rozeti, isimlik, hazır ayarlar…). Panel açık olmalıdır. |
+| Voicemeeter | Voicemeeter düğme dosyanızdaki bir düğmeye basar. |
 | Sayfa | Başka tuş sayfasına gider ya da sayfa numarasını gösterir. |
 | Logo | Basılmayan resim. |
 
@@ -40,7 +41,6 @@ Fiziksel Stream Deck olmadan, ekrandaki tuşlarla vMix'i, programları, sesleri 
 
 | Tür | Ne yapar |
 |---|---|
-| Voicemeeter | Voicemeeter düğme dosyanızdaki bir düğmeye basar. |
 | Canlı Altyazı | Technoscope Canlı Altyazı'yı yönetir (başlat, dil, kayıt, şerit…). O program kurulu olmalıdır. |
 | Ses cihazı | Windows'un mikrofonunu ya da hoparlörünü / kulaklığını değiştirir. |
 | Sayfa | Başka tuş sayfasına gider. |
