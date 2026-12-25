@@ -104,7 +104,7 @@ Home Assistant has its own page: the **Home Assistant** tab. Home Assistant butt
 On that tab, click an empty button and choose **Button type: Home Assistant**.
 
 1. **Connection…**: enter your Home Assistant address and access token. Token: in Home Assistant click your name at the bottom left → **Security** → **Long-lived access tokens** → **Create token**. Check it with **Test**.
-2. Pick a light, switch, scene, script, cover, lock and so on from the **Device** list. Its name is put on the button; you can change it.
+2. Pick a light, switch, scene, script, cover, lock and so on from the **Device** list. Its name is put on the button; you can change it. The devices' own setting switches (such as auto update) are not listed.
 
 The button is **green** when the device is on and **red** when it is off, and shows the state on top. Locks and covers / garage doors must be **held**, so they are not opened by accident. If you pick a **camera**, pressing the button shows its picture to the right in the button window (refreshed every second). Click the picture to open it in a larger window; close it with the ✕ on the picture or by pressing the button again. It is a series of stills, not smooth video.
 

@@ -9,6 +9,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
+using System.Net.WebSockets;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -21,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.18.0.0")]
-[assembly: AssemblyFileVersion("1.18.0.0")]
+[assembly: AssemblyVersion("1.19.0.0")]
+[assembly: AssemblyFileVersion("1.19.0.0")]
 
 namespace Technoscope
 {
@@ -4988,10 +4989,51 @@ namespace Technoscope
             var oz = Json.Al(o, "attributes") as Dictionary<string, object>; object ad = null; if (oz != null) oz.TryGetValue("friendly_name", out ad);
             return new Varlik { Id = Json.Yazi(o, "entity_id") ?? "", Ad = Convert.ToString(ad) ?? "", Durum = Json.Yazi(o, "state") ?? "" };
         }
+        // Cihazların kendi ayar / bilgi anahtarları (otomatik güncelleme, otomatik kapanma…) ve gizlenenler listede çıkmaz.
+        // Bu bilgi yalnız websocket'teki varlık kaydında var; alınamazsa liste süzülmeden gösterilir.
+        public static HashSet<string> AyarVarliklari(string json)
+        {
+            var l = new HashSet<string>();
+            foreach (var x in Json.Dizi(Json.Coz(json), "result.entities"))
+                if (Json.Al(x, "ec") != null || Json.Yazi(x, "hb") == "True") l.Add(Json.Yazi(x, "ei") ?? "");
+            return l;
+        }
+        static HashSet<string> Gizlenecekler(string adres, string anahtar)
+        {
+            try
+            {
+                using (var ws = new ClientWebSocket())
+                using (var sure = new CancellationTokenSource(5000))
+                {
+                    var kok = Kok(adres);
+                    ws.ConnectAsync(new Uri("ws" + kok.Substring(4) + "/api/websocket"), sure.Token).GetAwaiter().GetResult();
+                    Func<string> al = () =>
+                    {
+                        var m = new MemoryStream(); var parca = new byte[65536]; WebSocketReceiveResult r;
+                        do
+                        {
+                            r = ws.ReceiveAsync(new ArraySegment<byte>(parca), sure.Token).GetAwaiter().GetResult();
+                            m.Write(parca, 0, r.Count);
+                            if (r.MessageType == WebSocketMessageType.Close || m.Length > 20000000) throw new IOException("websocket");
+                        } while (!r.EndOfMessage);
+                        return Encoding.UTF8.GetString(m.ToArray());
+                    };
+                    Action<string> ver = yazi => ws.SendAsync(new ArraySegment<byte>(Encoding.UTF8.GetBytes(yazi)), WebSocketMessageType.Text, true, sure.Token).GetAwaiter().GetResult();
+                    al();
+                    ver("{\"type\":\"auth\",\"access_token\":\"" + anahtar.Replace("\\", "").Replace("\"", "") + "\"}");
+                    if (Json.Yazi(Json.Coz(al()), "type") != "auth_ok") return new HashSet<string>();
+                    ver("{\"id\":1,\"type\":\"config/entity_registry/list_for_display\"}");
+                    return AyarVarliklari(al());
+                }
+            }
+            catch { return new HashSet<string>(); }
+        }
+
         public static List<Varlik> Listele(string adres, string anahtar)
         {
             var l = Json.Coz(Istek(adres, anahtar, "/api/states", null)) as List<object> ?? new List<object>();
-            return l.Select(Oku).Where(v => Alanlar.Contains(Alan(v.Id))).OrderBy(v => Array.IndexOf(Alanlar, Alan(v.Id))).ThenBy(v => v.Ad == "" ? v.Id : v.Ad, StringComparer.CurrentCultureIgnoreCase).ToList();
+            var gizli = Gizlenecekler(adres, anahtar);
+            return l.Select(Oku).Where(v => Alanlar.Contains(Alan(v.Id)) && !gizli.Contains(v.Id)).OrderBy(v => Array.IndexOf(Alanlar, Alan(v.Id))).ThenBy(v => v.Ad == "" ? v.Id : v.Ad, StringComparer.CurrentCultureIgnoreCase).ToList();
         }
 
         // Cihaz listesi: ayar sekmesindeki kutu için arka planda alınır
@@ -7292,6 +7334,7 @@ namespace Technoscope
                     evB.Sayfa = 1; iz.Sec("0,1", Keys.None); iz.Kopyala(false); evB.Sayfa = 3; iz.Sec("1,1", Keys.None);
                     kontrol(olmadi && !iz.Yapistir() && evB.T.Count == 1, "Home Assistant sayfasına yapıştırma ayrılır");
                 }
+                kontrol(HomeAssistant.AyarVarliklari("{\"id\":1,\"success\":true,\"result\":{\"entities\":[{\"ei\":\"switch.a\"},{\"ei\":\"switch.a_auto_update_enabled\",\"ec\":0},{\"ei\":\"switch.gizli\",\"hb\":true}]}}").SetEquals(new[] { "switch.a_auto_update_enabled", "switch.gizli" }), "Cihaz ayar anahtarları listeden ayrılır");
                 var tcok = new Ayar(); tcok.Tus.SayfaSayisi(3); tcok.Tus.Sayfa = 1;
                 tcok.Tus.T["0,0"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "I" }; tcok.Tus.T["0,1"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "O" }; tcok.Tus.T["1,1"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "B" };
                 using (var iz = new TusIzgara { Al = () => tcok.Tus, Ayar = true })
