@@ -45,7 +45,7 @@ Fiziksel Stream Deck olmadan, ekrandaki tuşlarla vMix'i, programları, sesleri 
 |---|---|
 | Ses cihazı | Windows'un mikrofonunu ya da hoparlörünü / kulaklığını değiştirir. |
 | Sayfa | Başka tuş sayfasına gider. |
-| Sistem | Program, dosya, klasör ya da web sitesi açar; klavye kısayolu gönderir; hazır metin yazar; medya tuşları. Program kutusuna adını yazmaya başlayın: kurulu uygulamalar listelenir. |
+| Sistem | Program, dosya, klasör ya da web sitesi açar; klavye kısayolu gönderir; hazır metin yazar; medya tuşları. Program kutusuna adını yazmaya başlayın: kurulu uygulamalar listelenir. Masaüstünden bir program, dosya, klasör ya da kısayolu tuşun üstüne sürükleyip bırakabilirsiniz. |
 | Pencere yerleşimi | Öndeki pencereyi yarıma, üçte bire, tam ekrana ya da kaydettiğiniz yere koyar; ekran seçilebilir. |
 | Logo | Basılmayan resim. |
 

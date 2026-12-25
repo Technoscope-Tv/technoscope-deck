@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.30.0.0")]
-[assembly: AssemblyFileVersion("1.30.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyFileVersion("2.0.0.0")]
 
 namespace Technoscope
 {
@@ -3067,6 +3067,80 @@ namespace Technoscope
         }
     }
 
+    // v2.0: masaüstünden tuşun üstüne bırakılan program, dosya, klasör ya da kısayol tuş olur
+    static class Birakma
+    {
+        public static string Klasor = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Technoscope", "kisayollar");
+        public static string Ad(string yol)
+        {
+            var ad = Directory.Exists(yol) ? Path.GetFileName(yol.TrimEnd('\\', '/')) : Path.GetFileNameWithoutExtension(yol);
+            ad = Regex.Replace(ad ?? "", @"\s*-\s*(Kısayol|Shortcut|Verknüpfung)(\s*\(\d+\))?$", "");
+            if (ad == "") ad = yol;
+            return ad.Length > 30 ? ad.Substring(0, 30) : ad;
+        }
+        static void Coz(string kisayol, out string hedef, out string deger)
+        {
+            hedef = deger = "";
+            try
+            {
+                var kabuk = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+                var k = kabuk.GetType().InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, kabuk, new object[] { kisayol });
+                hedef = k.GetType().InvokeMember("TargetPath", System.Reflection.BindingFlags.GetProperty, null, k, null) as string ?? "";
+                deger = k.GetType().InvokeMember("Arguments", System.Reflection.BindingFlags.GetProperty, null, k, null) as string ?? "";
+            }
+            catch { }
+        }
+        // Kısayol masaüstünden silinse de tuş çalışsın diye kopyası saklanır
+        static string Sakla(string yol)
+        {
+            Directory.CreateDirectory(Klasor);
+            var veri = File.ReadAllBytes(yol);
+            for (int i = 1; ; i++)
+            {
+                var yeni = Path.Combine(Klasor, Path.GetFileNameWithoutExtension(yol) + (i == 1 ? "" : " (" + i + ")") + Path.GetExtension(yol));
+                if (!File.Exists(yeni)) { File.WriteAllBytes(yeni, veri); return yeni; }
+                if (File.ReadAllBytes(yeni).SequenceEqual(veri)) return yeni;
+            }
+        }
+        static bool Exe(string yol) { return yol.EndsWith(".exe", StringComparison.OrdinalIgnoreCase); }
+        public static VmixTus Tus(string yol)
+        {
+            var t = new VmixTus { Tur = "sistem", Resim = 0, Yazi = Ad(yol), Giris = yol };
+            bool program = Exe(yol);
+            if (yol.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
+            {
+                string hedef, deger; Coz(yol, out hedef, out deger);
+                program = Exe(hedef);
+                // Ek parametresiz kısayolda doğrudan hedef kullanılır; öbürlerinde (mağaza uygulaması, parametreli) kısayolun kopyası
+                if (deger == "" && hedef != "" && (File.Exists(hedef) || Directory.Exists(hedef))) t.Giris = hedef;
+                else t.Giris = Sakla(yol);
+            }
+            else if (yol.EndsWith(".url", StringComparison.OrdinalIgnoreCase)) t.Giris = Sakla(yol);
+            t.Gecis = program ? "sprogram" : "sdosya";
+            return t;
+        }
+        // Tuşa denk gelmeyen yere bırakılan, sayfadaki ilk boş yere gider
+        public static string IlkBos(TusAyar a)
+        {
+            for (int r = 0; r < a.Satir; r++) for (int c = 0; c < a.Sutun; c++) { var t = a.Al(TusAyar.Yer(r, c)); if (t == null || t.Tur == "") return TusAyar.Yer(r, c); }
+            return "";
+        }
+        // Denetimi bırakmaya açar; "birak" dosyanın yolunu ve bırakıldığı noktayı alır
+        public static void Ac(Control c, Action<string, Point> birak)
+        {
+            c.AllowDrop = true;
+            DragEventHandler uyar = (o, e) => e.Effect = !e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.None
+                : (e.AllowedEffect & DragDropEffects.Link) != 0 ? DragDropEffects.Link : DragDropEffects.Copy;   // "taşı" değil: dosya yerinde kalır
+            c.DragEnter += uyar; c.DragOver += uyar;
+            c.DragDrop += (o, e) =>
+            {
+                var l = e.Data.GetData(DataFormats.FileDrop) as string[]; if (l == null || l.Length == 0) return;
+                var nokta = c.PointToClient(new Point(e.X, e.Y)); var yol = l[0];
+                c.BeginInvoke((Action)(() => birak(yol, nokta)));   // sürükleyen pencere beklemesin
+            };
+        }
+    }
+
     static class Sistem
     {
         // id, tuştaki ad (TR/EN/DE), listedeki ad (TR/EN/DE), simge, medya tuş kodu
@@ -3221,6 +3295,7 @@ namespace Technoscope
             try
             {
                 if (Path.DirectorySeparatorChar == '\\' && Uygulamalar.Mi(yol)) b = Uygulamalar.Simge(yol);
+                else if (Path.DirectorySeparatorChar == '\\' && File.Exists(yol) && !yol.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && (b = Uygulamalar.Simge(yol)) != null) { }
                 else if (Path.DirectorySeparatorChar == '\\' && File.Exists(yol))
                 {
                     var h = new IntPtr[1]; var no = new int[1];
@@ -4514,6 +4589,7 @@ namespace Technoscope
         bool buyuk; Point eskiYer; Rectangle kucultAlan, buyutAlan, kapatAlan; int uzerinde;   // 1 = küçült, 2 = tam ekran, 3 = kapat
 
         public Action SureDegisti, BoyutDegisti, SayfaDegisti, ProgramAc;
+        public Action<string, string> Birakildi;   // dosya yolu, tuşun yeri (tuşa denk gelmediyse "")
         RectangleF uyariAlan; bool uyariTik;   // uyarıya tıklayınca sayfanın programı açılır
         // Sol üstte sayfa numaraları (birden çok sayfa varken)
         List<Rectangle> sayfaAlanlari = new List<Rectangle>(); float sayfaPx = 12;
@@ -4551,6 +4627,7 @@ namespace Technoscope
             FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual;   // görev çubuğunda durur: küçültülünce oradan geri açılır
             using (var g = Graphics.FromHwnd(IntPtr.Zero)) olcek = g.DpiX / 96f;
             izgara = new TusIzgara { Al = al, Yansit = Yansit }; ses = new SesCubuklari { Al = al, Font = Font };
+            Birakma.Ac(this, (yol, p) => { if (Birakildi != null) Birakildi(yol, izgara.Neresi(new Point(p.X - izgara.Left, p.Y - izgara.Top))); });
             var menu = new ContextMenuStrip();
             menu.Items.Add(Dil.T("Pencere ayarları…", "Window settings…", "Fenstereinstellungen…"), null, (s, e) => ayarlar());
             menu.Items.Add(Dil.T("Tuşları ayarla…", "Set up buttons…", "Tasten einrichten…"), null, (s, e) => tuslar());
@@ -6049,6 +6126,7 @@ namespace Technoscope
             var btnPenAyar = new Button { Text = Dil.T("Pencere ayarları…", "Window settings…", "Fenstereinstellungen…"), Location = new Point(194, 14), Size = new Size(170, 34), FlatStyle = FlatStyle.System };
             btnPenAyar.Click += (o, e) => TusAyarAc();
             var izgara = new TusIzgara { Al = () => A.Tus, Ayar = true, Location = new Point(14, 90), Size = new Size(530, 286) };
+            Birakma.Ac(izgara, (yol, nokta) => TusBirak(yol, izgara.Neresi(nokta)));
             var sayfaSirasi = new SayfaNumaralari { Location = new Point(14, 57), Size = new Size(280, 27), Cursor = Cursors.Hand, Tag = "sabit" };
             var btnSayfaEkle = new Button { Text = "+", Location = new Point(300, 55), Size = new Size(34, 30), FlatStyle = FlatStyle.System };
             var btnSayfaSil = new Button { Text = Dil.T("Sayfayı sil", "Delete page", "Seite löschen"), Location = new Point(440, 55), Size = new Size(104, 30), FlatStyle = FlatStyle.System };
@@ -6758,6 +6836,19 @@ namespace Technoscope
             if (tusPencere != null) tusPencere.Yenile();
         }
 
+        void TusBirak(string yol, string yer)
+        {
+            var baslik = "Technoscope Deck";
+            if (A.Tus.EvSayfasi) { MessageBox.Show(this.Visible ? this : null, Dil.T("Home Assistant sayfasına yalnız Home Assistant tuşu konur.", "Only Home Assistant buttons go on the Home Assistant page.", "Auf die Home-Assistant-Seite kommen nur Home-Assistant-Tasten."), baslik); return; }
+            if (yer == "") yer = Birakma.IlkBos(A.Tus);
+            if (yer == "") { MessageBox.Show(Dil.T("Bu sayfada boş tuş yok.", "There is no empty button on this page.", "Auf dieser Seite ist keine Taste frei."), baslik); return; }
+            var eski = A.Tus.Al(yer);
+            if (eski != null && eski.Tur != "" && MessageBox.Show(Dil.T("Bu tuşun üstüne yazılsın mı?", "Replace this button?", "Diese Taste ersetzen?"), baslik, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2, MessageBoxOptions.DefaultDesktopOnly) != DialogResult.Yes) return;
+            try { A.Tus.T[yer] = Birakma.Tus(yol); }
+            catch (Exception ex) { MessageBox.Show(Dil.T("Eklenemedi: ", "Could not add: ", "Nicht hinzugefügt: ") + ex.Message, baslik); return; }
+            TuslarYenilendi(); TusDegisti();
+        }
+
         static string Kisalt(string ad) { return ad.Length > 30 ? ad.Substring(0, 30) : ad; }   // ad kutusu 30 harf alır
 
         // Home Assistant adresi ve erişim anahtarı; "Dene" bağlanıp cihazları sayar
@@ -7066,6 +7157,7 @@ namespace Technoscope
                 tusPencere.SayfaDegisti = TuslarYenilendi;
                 tusPencere.ProgramAc = SayfaProgramiAc;
                 tusPencere.KameraBuyut = KameraBuyut;
+                tusPencere.Birakildi = TusBirak;
                 tusPencere.BoyutDegisti = () => { if (tusAyarPencere != null) tusAyarPencere.BoyutYaz(); };
                 tusPencere.UstteDegisti = () => { if (tusAyarPencere != null) tusAyarPencere.UstteYaz(); };
                 tusPencere.FormClosed += (o, e) => tusPencere = null;
@@ -7575,6 +7667,32 @@ namespace Technoscope
                 var adli = new VmixTus { Tur = "sistem", Gecis = "sprogram", Giris = "c.exe" };
                 bool adGorundu = Sistem.KutuAdi(adli) == "c"; adli.Yazi = Sistem.YazilanAd(adli, "");
                 kontrol(adGorundu && Sistem.KutuAdi(adli) == "" && adli.Yazi == Sistem.AdYok && adli.Yazi.Trim() != "", "Program tuşunda silinen ad geri gelmez");
+                {
+                    var gecici = Path.Combine(Path.GetTempPath(), "deck-birak-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(gecici);
+                    var eskiKlasor = Birakma.Klasor; Birakma.Klasor = Path.Combine(gecici, "kisayollar");
+                    var belge = Path.Combine(gecici, "Notlar - Kısayol.txt"); File.WriteAllText(belge, "x");
+                    var bt = Birakma.Tus(belge); var bk = Birakma.Tus(gecici);
+                    var dolu = new TusAyar { Sutun = 2, Satir = 1 }; dolu.T["0,0"] = bt;
+                    kontrol(bt.Gecis == "sdosya" && bt.Giris == belge && bt.Yazi == "Notlar" && bk.Gecis == "sdosya" && Birakma.IlkBos(dolu) == "0,1", "Bırakılan dosya ve klasör tuş olur");
+                    if (Path.DirectorySeparatorChar == '\\')
+                    {
+                        Func<string, string, string, string> kisayol = (ad, hedef, deger) =>
+                        {
+                            var yol = Path.Combine(gecici, ad + ".lnk");
+                            var kabuk = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+                            var k = kabuk.GetType().InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, kabuk, new object[] { yol });
+                            k.GetType().InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, k, new object[] { hedef });
+                            k.GetType().InvokeMember("Arguments", System.Reflection.BindingFlags.SetProperty, null, k, new object[] { deger });
+                            k.GetType().InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, k, null);
+                            return yol;
+                        };
+                        var not = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "notepad.exe");
+                        var a1 = Birakma.Tus(kisayol("Not Defteri", not, "")); var a2 = Birakma.Tus(kisayol("Parametreli", not, "/x"));
+                        kontrol(a1.Gecis == "sprogram" && string.Equals(a1.Giris, not, StringComparison.OrdinalIgnoreCase) && a1.Yazi == "Not Defteri", "Bırakılan kısayol programı açar (" + a1.Giris + ")");
+                        kontrol(a2.Gecis == "sprogram" && a2.Giris.StartsWith(Birakma.Klasor) && File.Exists(a2.Giris) && Sistem.Simge(a2.Giris) != null && Sistem.Simge(belge) != null, "Parametreli kısayolun kopyası saklanır, simgesi okunur");
+                    }
+                    Birakma.Klasor = eskiKlasor; try { Directory.Delete(gecici, true); } catch { }
+                }
                 if (Path.DirectorySeparatorChar == '\\')
                 {
                     var kurulu = Uygulamalar.Oku(); int simgeli = kurulu.Take(15).Count(x => Sistem.Simge(Uygulamalar.Onek + x.Kimlik) != null);
