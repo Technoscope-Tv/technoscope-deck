@@ -134,7 +134,7 @@ Anahtar bu bilgisayarda şifreli saklanır, yedeğe girmez; başka bilgisayarda 
 | Kısayol (aç / gizle) çalışmıyor | Başka bir program aynı kısayolu kullanıyor olabilir; başka bir tane seçin. |
 | Yeni sürüm indirilemiyor | Exe'yi yazılabilen bir klasöre taşıyın ya da zip'i sürüm sayfasından indirin. |
 
-**Logo boyu:** logo düğmesinin yanındaki **−** ve **+** ile tuştaki resmi küçültüp büyütebilirsiniz (%30–%150).
+**Logo ve ikon boyu:** logo düğmesinin yanındaki **−** ve **+** ile tuştaki logoyu ya da ikonu küçültüp büyütebilirsiniz (%30–%150).
 
 ## Sensör tuşu
 

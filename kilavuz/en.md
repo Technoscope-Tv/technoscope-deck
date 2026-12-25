@@ -134,7 +134,7 @@ The token is stored encrypted on this computer and is not part of backups; enter
 | Show / hide hotkey does not work | Another program may use the same hotkey; choose another. |
 | New version cannot be downloaded | Move the exe to a writable folder or download the zip from the release page. |
 
-**Logo size:** use **−** and **+** next to the logo button to make the picture on the button smaller or larger (30–150%).
+**Logo and icon size:** use **−** and **+** next to the logo button to make the logo or icon on the button smaller or larger (30–150%).
 
 ## Sensor button
 

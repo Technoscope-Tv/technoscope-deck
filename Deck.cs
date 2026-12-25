@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.5.0.0")]
-[assembly: AssemblyFileVersion("3.5.0.0")]
+[assembly: AssemblyVersion("3.6.0.0")]
+[assembly: AssemblyFileVersion("3.6.0.0")]
 
 namespace Technoscope
 {
@@ -5013,6 +5013,14 @@ namespace Technoscope
                 if (!bos)
                 {
                     var eski = g.Save(); g.SetClip(yol, System.Drawing.Drawing2D.CombineMode.Intersect);
+                    bool logoDali = (t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm" || t.Tur == "ses" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sistem" || t.Tur == "ha") && TusLogo.Al(t.Ad) != null;
+                    // v3.6: hazır ikonlar da logo boyuyla küçülüp büyür (vMix'in canlı küçük görüntüsü değişmez)
+                    System.Drawing.Drawing2D.GraphicsState boyOncesi = null;
+                    if (t.Boy != 100 && kapak == null && !logoDali && (resim == null || logoResim))
+                    {
+                        boyOncesi = g.Save(); float ox = r.X + r.Width / 2, oy = r.Y + 71 * k, oran = t.Boy / 100f;
+                        g.TranslateTransform(ox, oy); g.ScaleTransform(oran, oran); g.TranslateTransform(-ox, -oy);
+                    }
                     if (kapak != null)
                     {
                         float ortaY = t.Boy < 100 && isim != "" ? r.Y + 56 * k : float.NaN;   // küçülen resim yazının üstünde ortalanır
@@ -5024,7 +5032,7 @@ namespace Technoscope
                     else if (t.Tur == "ptz")
                         using (var f = new Font("Arial", 56 * k, FontStyle.Bold, GraphicsUnit.Pixel)) using (var of2 = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                             g.DrawString(t.No.ToString(), f, Brushes.White, new RectangleF(r.X, r.Y + 28 * k, r.Width, 82 * k), of2);
-                    else if ((t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm" || t.Tur == "ses" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sistem" || t.Tur == "ha") && TusLogo.Al(t.Ad) != null)
+                    else if (logoDali)
                     {
                         var logo = haSimge ? TusLogo.Kirpik(t.Ad) : TusLogo.Al(t.Ad); var alan = new RectangleF(r.X + 14 * k, r.Y + 34 * k, r.Width - 28 * k, 74 * k);
                         float o2 = Math.Min(alan.Width / logo.Width, alan.Height / logo.Height);
@@ -5057,8 +5065,9 @@ namespace Technoscope
                         var alan = new RectangleF(r.X, r.Y + 26 * k, r.Width, (buyuk ? 118 : 81) * k); float pay = buyuk && (t.Tur == "key" || t.Tur == "keyon") ? 4 * k : 0; alan.Inflate(-pay, -pay);
                         float o = Math.Min(alan.Width / resim.Width, alan.Height / resim.Height);
                         var yer3 = new RectangleF(alan.X + (alan.Width - resim.Width * o) / 2, alan.Y + (alan.Height - resim.Height * o) / 2, resim.Width * o, resim.Height * o);
-                        g.DrawImage(resim, logoResim ? TusLogo.Boyla(yer3, t.Boy) : yer3);
+                        g.DrawImage(resim, yer3);
                     }
+                    if (boyOncesi != null) g.Restore(boyOncesi);
                     using (var of = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
                     {
                         if (ust != "")
@@ -7090,8 +7099,8 @@ namespace Technoscope
                 btnLogo.Top = (yalnizLogo ? cmbGecis.Top : gecis ? txtYazi.Top : nudSure2.Top) - 1; txtYazi.Visible = !gecis && !yalnizLogo;
                 etiketler[4].Text = gecis ? "Logo" : yalnizLogo ? "" : adIsim;
                 btnLogo.Visible = komut || gecis;
-                // Küçült / büyüt yalnız tuşta bir resim varsa görünür
-                bool resimli = btnLogo.Visible && (TusLogo.Al(t.Ad) != null || t.Tur == "vm" && t.Ad == "" || t.Tur == "sistem" && (t.Gecis == "sprogram" || t.Gecis == "sdosya") && t.Giris.Trim() != "");
+                // Küçült / büyüt ikonu ya da logosu olan her tuşta görünür
+                bool resimli = btnLogo.Visible && (!yalnizLogo || TusLogo.Al(t.Ad) != null);
                 // "Logo" yazısının yanında durur; yer, ekran ölçeğine göre büyümüş düğmelerden hesaplanır
                 btnBuyut.Location = new Point(btnLogo.Left - btnBuyut.Width - 6, btnLogo.Top); btnKucult.Location = new Point(btnBuyut.Left - btnKucult.Width - 2, btnLogo.Top);
                 if (resimli) { btnKucult.BringToFront(); btnBuyut.BringToFront(); }
