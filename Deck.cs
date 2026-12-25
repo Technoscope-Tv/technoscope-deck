@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.19.0.0")]
-[assembly: AssemblyFileVersion("1.19.0.0")]
+[assembly: AssemblyVersion("1.20.0.0")]
+[assembly: AssemblyFileVersion("1.20.0.0")]
 
 namespace Technoscope
 {
@@ -4372,7 +4372,7 @@ namespace Technoscope
                     if (HomeAssistant.Kare(kameraId) != kameraCizilen) Yenile();
                 };
             }
-            kameraSaat.Start(); HomeAssistant.KareIste(id, 0); Yenile();
+            kameraSaat.Start(); HomeAssistant.TazeleIste(id); HomeAssistant.KareIste(id, 0); Yenile();
         }
         void KameraKapat()
         {
@@ -4952,6 +4952,25 @@ namespace Technoscope
                 using (var b = new Bitmap(m)) { int en = Math.Min(960, b.Width); return new Bitmap(b, en, Math.Max(1, b.Height * en / b.Width)); }
             }
         }
+        // Kamera açılırken yeni görüntü istenir. Blink kameraları son çektiği resmi verir: önce yeni resim çektirilir.
+        public static void Tazele(string adres, string anahtar, string id, int bekle)
+        {
+            string govde = "{\"entity_id\":\"" + id.Replace("\\", "").Replace("\"", "") + "\"}";
+            var durum = Json.Coz(Istek(adres, anahtar, "/api/states/" + Uri.EscapeDataString(id), null));
+            if (Json.Yazi(durum, "attributes.brand") == "Blink")
+            {
+                try { Istek(adres, anahtar, "/api/services/blink/trigger_camera", govde); } catch (WebException) { }
+                Thread.Sleep(bekle);
+            }
+            Istek(adres, anahtar, "/api/services/homeassistant/update_entity", govde);
+        }
+        public static void TazeleIste(string id)
+        {
+            if (!Ayarli) return;
+            string a = Adres, k = Anahtar;
+            ThreadPool.QueueUserWorkItem(o => { try { Tazele(a, k, id, 5000); } catch { } });
+        }
+
         // Yeni kare arka planda gelir; eskisi yalnız çizen (arayüz) iş parçacığında atılır
         class Goruntu { public Bitmap Simdiki, Yeni; public DateTime Son; public bool Aliniyor; }
         static readonly Dictionary<string, Goruntu> goruntuler = new Dictionary<string, Goruntu>();
@@ -4994,8 +5013,11 @@ namespace Technoscope
         public static HashSet<string> AyarVarliklari(string json)
         {
             var l = new HashSet<string>();
-            foreach (var x in Json.Dizi(Json.Coz(json), "result.entities"))
-                if (Json.Al(x, "ec") != null || Json.Yazi(x, "hb") == "True") l.Add(Json.Yazi(x, "ei") ?? "");
+            var hepsi = Json.Dizi(Json.Coz(json), "result.entities").ToList();
+            // Süpürge cihazının düğmeleri de (Find me, Go home…) süpürgeyle birlikte çıkar
+            var supurge = new HashSet<string>(hepsi.Where(x => (Json.Yazi(x, "ei") ?? "").StartsWith("vacuum.")).Select(x => Json.Yazi(x, "di")).Where(d => !string.IsNullOrEmpty(d)));
+            foreach (var x in hepsi)
+                if (Json.Al(x, "ec") != null || Json.Yazi(x, "hb") == "True" || supurge.Contains(Json.Yazi(x, "di") ?? "")) l.Add(Json.Yazi(x, "ei") ?? "");
             return l;
         }
         static HashSet<string> Gizlenecekler(string adres, string anahtar)
@@ -5033,7 +5055,7 @@ namespace Technoscope
         {
             var l = Json.Coz(Istek(adres, anahtar, "/api/states", null)) as List<object> ?? new List<object>();
             var gizli = Gizlenecekler(adres, anahtar);
-            return l.Select(Oku).Where(v => Alanlar.Contains(Alan(v.Id)) && !gizli.Contains(v.Id)).OrderBy(v => Array.IndexOf(Alanlar, Alan(v.Id))).ThenBy(v => v.Ad == "" ? v.Id : v.Ad, StringComparer.CurrentCultureIgnoreCase).ToList();
+            return l.Select(Oku).Where(v => Alanlar.Contains(Alan(v.Id)) && Alan(v.Id) != "vacuum" && !gizli.Contains(v.Id)).OrderBy(v => Array.IndexOf(Alanlar, Alan(v.Id))).ThenBy(v => v.Ad == "" ? v.Id : v.Ad, StringComparer.CurrentCultureIgnoreCase).ToList();
         }
 
         // Cihaz listesi: ayar sekmesindeki kutu için arka planda alınır
@@ -7335,6 +7357,7 @@ namespace Technoscope
                     kontrol(olmadi && !iz.Yapistir() && evB.T.Count == 1, "Home Assistant sayfasına yapıştırma ayrılır");
                 }
                 kontrol(HomeAssistant.AyarVarliklari("{\"id\":1,\"success\":true,\"result\":{\"entities\":[{\"ei\":\"switch.a\"},{\"ei\":\"switch.a_auto_update_enabled\",\"ec\":0},{\"ei\":\"switch.gizli\",\"hb\":true}]}}").SetEquals(new[] { "switch.a_auto_update_enabled", "switch.gizli" }), "Cihaz ayar anahtarları listeden ayrılır");
+                kontrol(HomeAssistant.AyarVarliklari("{\"result\":{\"entities\":[{\"ei\":\"vacuum.d\",\"di\":\"d1\"},{\"ei\":\"button.d_go_home\",\"di\":\"d1\"},{\"ei\":\"switch.a\",\"di\":\"d2\"}]}}").SetEquals(new[] { "vacuum.d", "button.d_go_home" }), "Süpürgenin satırları listeden ayrılır");
                 var tcok = new Ayar(); tcok.Tus.SayfaSayisi(3); tcok.Tus.Sayfa = 1;
                 tcok.Tus.T["0,0"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "I" }; tcok.Tus.T["0,1"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "O" }; tcok.Tus.T["1,1"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "B" };
                 using (var iz = new TusIzgara { Al = () => tcok.Tus, Ayar = true })
