@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.1.0.0")]
-[assembly: AssemblyFileVersion("3.1.0.0")]
+[assembly: AssemblyVersion("3.2.0.0")]
+[assembly: AssemblyFileVersion("3.2.0.0")]
 
 namespace Technoscope
 {
@@ -3229,7 +3229,7 @@ namespace Technoscope
         }
     }
 
-    // v3.0: sıcaklık ve fanlar. Bunlar için Windows'ta yönetici izni ve sürücü gerekir; Deck yönetici olarak çalışmasın diye
+    // v3.0: sıcaklıklar. Bunlar için Windows'ta yönetici izni ve sürücü gerekir; Deck yönetici olarak çalışmasın diye
     // Program Files'a küçük bir okuyucu (sensor/Sensor.cs) kurulur. Deck istedikçe çalışır, değerleri adlandırılmış borudan verir.
     static class SensorServis
     {
@@ -3397,16 +3397,17 @@ namespace Technoscope
             var g = new[] { "GpuNvidia", "GpuAmd", "GpuIntel" }.FirstOrDefault(t => l.Any(x => x.Tip == t && x.Tur == "Temperature")) ?? "Gpu.*";
             ekle("S:gpu:t", kart + sic, bul(g, "Temperature", true, new[] { "^GPU Core$" }));
             ekle("S:gpu:l", kart + Dil.T(" yükü", " load", "-Last"), bul(g, "Load", true, new[] { "^GPU Core$" }));
-            ekle("S:mb:t", Dil.T("Anakart", "Motherboard", "Mainboard") + sic, bul(mb, "Temperature", false, new[] { "motherboard|mainboard", "^system", "system", "pch|chipset" }));
-            ekle("S:cpu:f", "CPU fan", bul(mb, "Fan", false, new[] { "cpu" }));
+            // Bazı anakartlar (ör. NCT6701D) adsız verir: "Temperature #1". Adlı değer yoksa o alınır.
+            ekle("S:mb:t", Dil.T("Anakart", "Motherboard", "Mainboard") + sic, bul(mb, "Temperature", false, new[] { "motherboard|mainboard", "^system", "system", "pch|chipset", "^Temperature #1$" }));
             foreach (var d in l.Where(x => x.Tip == "Storage").GroupBy(x => Regex.Replace(x.Id, "/[^/]+/[^/]+$", "")))
             {
                 var x = d.FirstOrDefault(y => Regex.IsMatch(y.Ad, "^(Composite )?Temperature$", RegexOptions.IgnoreCase)) ?? d.First();
                 ekle("S:" + x.Id, (Regex.IsMatch(x.Id, "nvme|ssd", RegexOptions.IgnoreCase) ? "SSD" : x.Id.IndexOf("hdd", StringComparison.OrdinalIgnoreCase) >= 0 ? "HDD" : "Disk") + sic, x);
             }
-            var sira = new[] { "Temperature", "Fan", "Load", "Power", "Clock", "Voltage", "Control", "Current", "SmallData" };
+            var sira = new[] { "Temperature", "Load", "Power", "Clock", "Voltage", "Current", "SmallData" };
+            // v3.2: yongaların geri kalan ham değerleri seçim listesinde görünmez (Eski); önceden seçilmiş olanlar çalışmayı sürdürür
             foreach (var x in l.Where(x => !kullanilan.Contains(x) && Array.IndexOf(sira, x.Tur) >= 0).OrderBy(x => Array.IndexOf(sira, x.Tur)))
-                diger.Add(new Sensorler.Deger { Id = "S:" + x.Id, Ad = x.Ad, Kart = x.Donanim, Yazi = Yazi(x), Birim = Birimi(x.Tur) });
+                diger.Add(new Sensorler.Deger { Eski = true, Id = "S:" + x.Id, Ad = x.Ad, Kart = x.Donanim, Yazi = Yazi(x), Birim = Birimi(x.Tur) });
         }
         static string Yazi(Satir x) { return x.V.ToString(x.Tur == "Voltage" ? "0.00" : x.Tur == "Current" ? "0.0" : "0", System.Globalization.CultureInfo.InvariantCulture); }
         static string Birimi(string tur) { return tur == "Temperature" ? "°C" : tur == "Fan" ? "RPM" : tur == "Load" || tur == "Control" ? "%" : tur == "Power" ? "W" : tur == "Clock" ? "MHz" : tur == "Voltage" ? "V" : tur == "Current" ? "A" : tur == "SmallData" ? "MB" : ""; }
@@ -7159,7 +7160,7 @@ namespace Technoscope
                     etiketler[1].Text = Dil.T("Görünüş", "View", "Ansicht");
                     etiketler[2].Text = sListe ? Dil.T("Değerler", "Values", "Werte") : Dil.T("Değer", "Value", "Wert");
                     etiketler[3].Text = sListe ? Dil.T("Genişlik (tuş)", "Width (buttons)", "Breite (Tasten)") : "";
-                    etiketler[5].Text = sListe ? Dil.T("Yükseklik (tuş)", "Height (buttons)", "Höhe (Tasten)") : ""; etiketler[6].Text = btnSurucu.Visible ? Dil.T("Sıcaklık, fan", "Temp., fans", "Temp., Lüfter") : "";
+                    etiketler[5].Text = sListe ? Dil.T("Yükseklik (tuş)", "Height (buttons)", "Höhe (Tasten)") : ""; etiketler[6].Text = btnSurucu.Visible ? Dil.T("Sıcaklık", "Temperature", "Temperatur") : "";
                     if (!sListe) etiketler[3].Text = Dil.T("Renk", "Color", "Farbe");
                     btnSurucu.Text = SensorServis.Kuruluyor ? Dil.T("Kuruluyor…", "Installing…", "Wird installiert…") : Dil.T("Sıcaklıkları aç", "Turn on temperatures", "Temperaturen aktivieren");
                     lblSensor.Text = SensorServis.Sessiz ? Dil.T("Sıcaklıklar okunamadı.", "Temperatures could not be read.", "Temperaturen konnten nicht gelesen werden.") : "";
@@ -7423,7 +7424,7 @@ namespace Technoscope
                     t.Giris = v.Id;
                 });
             };
-            // Sıcaklık ve fanlar: sürücü ve okuyucu bir kez kurulur (Windows izin sorar)
+            // Sıcaklıklar: sürücü ve okuyucu bir kez kurulur (Windows izin sorar)
             Action sensorTazele = () => { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)(() => { VmixMotor.Surum++; var t = secili(); if (t != null && t.Tur == "sensor" && !cmbSensor.DroppedDown) secimYaz(); })); };
             if (!Demo) SensorServis.Geldi = sensorTazele;
             Action surucuKur = () =>
@@ -7440,9 +7441,9 @@ namespace Technoscope
             Action surucuSor = () =>
             {
                 if (surucuSoruldu || !SensorServis.Olur || SensorServis.Kurulu || SensorServis.Kuruluyor) return; surucuSoruldu = true;
-                if (MessageBox.Show(this, Dil.T("Sıcaklık ve fan değerleri için PawnIO sürücüsü ve küçük bir okuyucu kurulacak. Windows bir kez izin isteyecek. Kurulsun mu?",
-                    "Temperature and fan values need the PawnIO driver and a small reader. Windows will ask for permission once. Install now?",
-                    "Für Temperatur- und Lüfterwerte werden der PawnIO-Treiber und ein kleines Leseprogramm installiert. Windows fragt einmal nach Erlaubnis. Jetzt installieren?"), Baslik, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) surucuKur();
+                if (MessageBox.Show(this, Dil.T("Sıcaklık değerleri için PawnIO sürücüsü ve küçük bir okuyucu kurulacak. Windows bir kez izin isteyecek. Kurulsun mu?",
+                    "Temperature values need the PawnIO driver and a small reader. Windows will ask for permission once. Install now?",
+                    "Für Temperaturwerte werden der PawnIO-Treiber und ein kleines Leseprogramm installiert. Windows fragt einmal nach Erlaubnis. Jetzt installieren?"), Baslik, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) surucuKur();
             };
             cmbSensor.SelectedIndexChanged += (o, e) => { int i = cmbSensor.SelectedIndex; if (i >= 0 && i < sensorIdler.Count) { degistir(t => { if (t.Tur == "sensor") t.Giris = Sensorler.Renkli(sensorIdler[i], btnSensorRenk.BackColor); }); if (!yaziyor && Sensorler.Servisten(sensorIdler[i])) surucuSor(); } };
             btnSensorRenk.Click += (o, e) => { var c = RenkSor(btnSensorRenk.BackColor); if (c != null) degistir(t => { var i = Sensorler.Idler(t); if (t.Tur == "sensor" && i.Length > 0) t.Giris = Sensorler.Renkli(i[0], c.Value); }); };
@@ -8507,7 +8508,9 @@ namespace Technoscope
                             var bas = new List<Sensorler.Deger>(); var diger = new List<Sensorler.Deger>();
                             SensorServis.Coz("#1\n/amdcpu/0/temperature/2\tCpu\tAMD Ryzen\tTemperature\tCore (Tctl/Tdie)\t61.4\n/lpc/nct/0/temperature/1\tSuperIO\tNuvoton\tTemperature\tSystem\t38\n/lpc/nct/0/fan/1\tSuperIO\tNuvoton\tFan\tCPU Fan\t812.4\n/gpu-nvidia/0/temperature/0\tGpuNvidia\tRTX\tTemperature\tGPU Core\t44\n/nvme/0/temperature/3\tStorage\tDisk A\tTemperature\tWarning Temperature\t80\n/nvme/0/temperature/0\tStorage\tDisk A\tTemperature\tComposite Temperature\t47\n/lpc/nct/0/voltage/0\tSuperIO\tNuvoton\tVoltage\tVcore\t1.234\n", bas, diger);
                             Func<string, string> tam = id => bas.Where(x => x.Id == id).Select(x => x.Tam).FirstOrDefault();
-                            kontrol(tam("S:cpu:t") == "61°C" && tam("S:mb:t") == "38°C" && tam("S:cpu:f") == "812 RPM" && tam("S:gpu:t") == "44°C" && tam("S:/nvme/0/temperature/0") == "47°C" && tam("S:gpu:l") == "—" && diger.Count == 1 && diger[0].Tam == "1.23 V", "Okuyucunun sıcaklık ve fan satırları çözülür");
+                            kontrol(tam("S:cpu:t") == "61°C" && tam("S:mb:t") == "38°C" && !bas.Concat(diger).Any(x => x.Tam.EndsWith("RPM")) && diger.All(x => x.Eski) && tam("S:gpu:t") == "44°C" && tam("S:/nvme/0/temperature/0") == "47°C" && tam("S:gpu:l") == "—" && diger.Count == 1 && diger[0].Tam == "1.23 V", "Okuyucunun sıcaklık satırları çözülür");
+                            var b2 = new List<Sensorler.Deger>(); SensorServis.Coz("#1\n/lpc/n/0/temperature/0\tSuperIO\tNuvoton\tTemperature\tCPU Core\t46\n/lpc/n/0/temperature/1\tSuperIO\tNuvoton\tTemperature\tTemperature #1\t35\n", b2, new List<Sensorler.Deger>());
+                            kontrol(b2.First(x => x.Id == "S:mb:t").Tam == "35°C", "Adsız anakart sıcaklığı Temperature #1'den okunur");
                             var rt = new VmixTus { Tur = "sensor", Giris = Sensorler.Renkli("S:cpu:t", Color.FromArgb(255, 0, 16)) + ";" + Sensorler.Renkli("D:saat", Color.White) };
                             kontrol(rt.Giris == "S:cpu:t~FF0010;D:saat" && Sensorler.Idler(rt).SequenceEqual(new[] { "S:cpu:t", "D:saat" }) && Sensorler.Renk(Sensorler.Ham(rt)[0]).ToArgb() == Color.FromArgb(255, 0, 16).ToArgb() && Sensorler.Renk("D:saat") == Color.White, "Sensör değerinin rengi tuşta saklanır");
                             var kt = Sensorler.Ag(new List<Sensorler.Kart> { new Sensorler.Kart { Id = "x", Ad = "Kart 1", Ip = "10.0.0.5" }, new Sensorler.Kart { Id = "y", Ad = "Kart 2", Kapali = true } }, DateTime.UtcNow);
