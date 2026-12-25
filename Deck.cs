@@ -3404,7 +3404,7 @@ namespace Technoscope
     static class Sensorler
     {
         public class Deger { public bool Eski; public string Id = "", Ad = "", Yazi = "", Birim = "", Kart = "";   // Kart: seçim listesinde yazan ağ kartı
-            public string Uzun { get { return Kart == "" ? Ad : Ad + " (" + Kart + ")"; } } public string Tam { get { return Birim == "" ? Yazi : Yazi + (Birim == "°C" || Birim == "%" ? "" : " ") + Birim; } } }
+            public string Uzun { get { return Kart == "" ? Ad : Ad + " (" + Kart + ")"; } } public string Tam { get { return Birim == "" || Yazi == "—" ? Yazi : Yazi + (Birim == "°C" || Birim == "%" ? "" : " ") + Birim; } } }
         static List<Deger> son = new List<Deger>(); static DateTime zaman;
 
         public static List<Deger> Coz(string metin)
