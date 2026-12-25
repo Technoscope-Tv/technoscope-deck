@@ -134,6 +134,8 @@ The token is stored encrypted on this computer and is not part of backups; enter
 | Show / hide hotkey does not work | Another program may use the same hotkey; choose another. |
 | New version cannot be downloaded | Move the exe to a writable folder or download the zip from the release page. |
 
+**Logo size:** use **−** and **+** next to the logo button to make the picture on the button smaller or larger (30–150%).
+
 ## Sensor button
 
 **Button type: Sensor** shows values of the computer. **View: Single value** shows one value large; **List** shows the chosen values one below the other (width and height are given in buttons; it covers only empty places). Each value can have its own color: the **Color** box for a single value; in a list select the row and press **Color**.

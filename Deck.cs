@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.0.0.0")]
-[assembly: AssemblyFileVersion("3.0.0.0")]
+[assembly: AssemblyVersion("3.1.0.0")]
+[assembly: AssemblyFileVersion("3.1.0.0")]
 
 namespace Technoscope
 {
@@ -274,6 +274,8 @@ namespace Technoscope
         public string Gecis = "cut";
         public int Sure;                     // geçiş süresi (ms); 0 = vMix'teki aynı geçiş düğmesinin süresi
         public int Resim = 2;                // küçük görüntü kaç saniyede bir yenilensin; 0 kapalı
+        public const int EnKucukBoy = 30, EnBuyukBoy = 150;
+        public int Boy = 100;                // logonun boyu (%): 100 her zamanki hali
         public VmixTus Kopya() { return (VmixTus)MemberwiseClone(); }
         public bool GirisIster { get { return Tur == "onizle" || Tur == "yayin" || Tur == "key" || Tur == "keyon" || Tur == "video"; } }
     }
@@ -840,6 +842,7 @@ namespace Technoscope
                 {
                     l.Add("T|" + on + "k" + kv.Key + "|" + string.Join("|", kv.Value.Tur, kv.Value.No, kv.Value.Gecis, kv.Value.Sure, kv.Value.Resim, kv.Value.Tur == "sistem" ? Uri.EscapeDataString(kv.Value.Giris ?? "") : tek(kv.Value.Giris), tek(kv.Value.Ad)));
                     if (kv.Value.Yazi.Trim() != "") l.Add("T|" + on + "y" + kv.Key + "|" + tek(kv.Value.Yazi.Trim()));
+                    if (kv.Value.Boy != 100) l.Add("T|" + on + "b" + kv.Key + "|" + kv.Value.Boy);
                 }
             }
             return l;
@@ -848,6 +851,7 @@ namespace Technoscope
         void TusOku(string ad, string deger)
         {
             if (Regex.IsMatch(ad, @"^y\d+,\d+$")) { var t = Al(ad.Substring(1)); if (t != null) t.Yazi = deger; }   // tuşun kendi satırından sonra gelir
+            else if (Regex.IsMatch(ad, @"^b\d+,\d+$")) { var t = Al(ad.Substring(1)); int boy; if (t != null && int.TryParse(deger, out boy)) t.Boy = Math.Max(VmixTus.EnKucukBoy, Math.Min(VmixTus.EnBuyukBoy, boy)); }
             else if (Regex.IsMatch(ad, @"^k\d+,\d+$"))
             {
                 var p = deger.Split(new[] { '|' }, 7); int no, sure, resim;
@@ -864,7 +868,7 @@ namespace Technoscope
         {
             int n; bool sayi = int.TryParse(deger, out n);
             // Tuş satırı: "k r,c" ilk sayfaya, "sN.k r,c" N numaralı sayfaya gider (açık sayfa değişmez)
-            var sm = Regex.Match(ad, @"^(?:s(\d{1,3})\.)?([ky]\d+,\d+)$");
+            var sm = Regex.Match(ad, @"^(?:s(\d{1,3})\.)?([kyb]\d+,\d+)$");
             if (sm.Success)
             {
                 int hedef = sm.Groups[1].Success ? int.Parse(sm.Groups[1].Value) : 0; if (hedef >= EnCokSayfa) return;
@@ -1671,6 +1675,14 @@ namespace Technoscope
             return silik && kucuk ? Rectangle.FromLTRB(sol, ust, sag + 1, alt + 1) : dolu;
         }
         public static void KapakCiz(Graphics g, string yol, RectangleF r) { var k = Kapak(yol); g.DrawImage(k.Key, KapakYeri(k.Key.Size, k.Value, r)); }
+        // v3.1: tuşun logo boyu; resim kendi ortasından büyür ya da küçülür (ortaY verilirse o yüksekliğe ortalanır)
+        public static RectangleF Boyla(RectangleF d, int boy, float ortaY = float.NaN)
+        {
+            if (boy == 100) return d;
+            float w = d.Width * boy / 100f, h = d.Height * boy / 100f, y = float.IsNaN(ortaY) ? d.Y + d.Height / 2 : ortaY;
+            return new RectangleF(d.X + (d.Width - w) / 2, y - h / 2, w, h);
+        }
+        public static void KapakCiz(Graphics g, string yol, RectangleF r, int boy, float ortaY = float.NaN) { var k = Kapak(yol); g.DrawImage(k.Key, Boyla(KapakYeri(k.Key.Size, k.Value, r), boy, ortaY)); }
         const int PlatformSayisi = 8;
         public static string HazirAd(string[] h) { return h.Length < 4 ? h[1] : Dil.T(h[1], h[2], h[3]); }
         public static bool TekRenk(string yol) { return yol != null && yol.StartsWith("@ik-"); }
@@ -4761,14 +4773,15 @@ namespace Technoscope
                 if (TusLogo.Kaplar(t.Ad))
                 {
                     var es = g.Save(); using (var yl = Yuvarlak(r, r.Width * Kose)) g.SetClip(yl, System.Drawing.Drawing2D.CombineMode.Intersect);
-                    TusLogo.KapakCiz(g, t.Ad, r); g.Restore(es); return;
+                    TusLogo.KapakCiz(g, t.Ad, r, t.Boy); g.Restore(es); return;
                 }
-                bool tek = TusLogo.TekRenk(t.Ad); if (tek) r.Inflate(-r.Width * 0.06f, -r.Height * 0.06f);
+                var dis0 = r; bool tek = TusLogo.TekRenk(t.Ad); if (tek) r.Inflate(-r.Width * 0.06f, -r.Height * 0.06f);
                 float lo = Math.Min(r.Width / lg.Width, r.Height / lg.Height);
                 var ly = new RectangleF(r.X + (r.Width - lg.Width * lo) / 2, r.Y + (r.Height - lg.Height * lo) / 2, lg.Width * lo, lg.Height * lo);
+                ly = TusLogo.Boyla(ly, t.Boy); var el = g.Save(); g.SetClip(dis0, System.Drawing.Drawing2D.CombineMode.Intersect);
                 if (tek && a.Cerceve && ColorTranslator.FromHtml(a.Zemin).GetBrightness() > 0.5f) RenkliCiz(g, lg, ly, Color.FromArgb(45, 52, 62));
                 else g.DrawImage(lg, ly);
-                return;
+                g.Restore(el); return;
             }
             if (!bos && t.Tur == "sensor") { int sen = 1, sboy = 1; if (TusAyar.ListeMi(t)) { var p = yer.Split(','); a.Alan(int.Parse(p[0]), int.Parse(p[1]), out sen, out sboy); } SensorCiz(g, t, r, r.Width / (sen + Ara * (sen - 1)), secili); return; }
             var dis = r; float h = Math.Max(1f, r.Width * Halka); r.Inflate(-h, -h);   // halka tuşun içinde
@@ -4962,7 +4975,8 @@ namespace Technoscope
                     var eski = g.Save(); g.SetClip(yol, System.Drawing.Drawing2D.CombineMode.Intersect);
                     if (kapak != null)
                     {
-                        if (kendiResim) TusLogo.KapakCiz(g, t.Ad, r); else if (programSimge) g.DrawImage(kapak, TusLogo.KapakYeri(kapak.Size, true, r)); else g.DrawImage(kapak, r);
+                        float ortaY = t.Boy < 100 && isim != "" ? r.Y + 56 * k : float.NaN;   // küçülen resim yazının üstünde ortalanır
+                        if (kendiResim) TusLogo.KapakCiz(g, t.Ad, r, t.Boy, ortaY); else g.DrawImage(kapak, TusLogo.Boyla(programSimge ? TusLogo.KapakYeri(kapak.Size, true, r) : r, t.Boy, ortaY));
                         if (kendiResim && zemin != Color.Black) using (var p = new Pen(zemin, 16 * k)) g.DrawPath(p, yol);
                         if (isim != "") using (var f = new SolidBrush(Color.FromArgb(170, 0, 0, 0))) g.FillRectangle(f, r.X, r.Y + 112 * k, r.Width, r.Height - 112 * k);
                         if (Efekt.Caliyor(t.Giris)) using (var p = new Pen(Color.FromArgb(255, 214, 0), 16 * k)) g.DrawPath(p, yol);   // çalıyor
@@ -4975,6 +4989,7 @@ namespace Technoscope
                         var logo = haSimge ? TusLogo.Kirpik(t.Ad) : TusLogo.Al(t.Ad); var alan = new RectangleF(r.X + 14 * k, r.Y + 34 * k, r.Width - 28 * k, 74 * k);
                         float o2 = Math.Min(alan.Width / logo.Width, alan.Height / logo.Height);
                         var yer2 = new RectangleF(alan.X + (alan.Width - logo.Width * o2) / 2, alan.Y + (alan.Height - logo.Height * o2) / 2, logo.Width * o2, logo.Height * o2);
+                        yer2 = TusLogo.Boyla(yer2, t.Boy);
                         if (zemin != Color.Black && t.Ad.StartsWith("@") && !LogoKitap.Benim(t.Ad)) BeyazCiz(g, logo, yer2);   // hazır logo renkli zeminde beyaz
                         else g.DrawImage(logo, yer2);
                     }
@@ -5001,7 +5016,8 @@ namespace Technoscope
                     {
                         var alan = new RectangleF(r.X, r.Y + 26 * k, r.Width, (buyuk ? 118 : 81) * k); float pay = buyuk && (t.Tur == "key" || t.Tur == "keyon") ? 4 * k : 0; alan.Inflate(-pay, -pay);
                         float o = Math.Min(alan.Width / resim.Width, alan.Height / resim.Height);
-                        g.DrawImage(resim, alan.X + (alan.Width - resim.Width * o) / 2, alan.Y + (alan.Height - resim.Height * o) / 2, resim.Width * o, resim.Height * o);
+                        var yer3 = new RectangleF(alan.X + (alan.Width - resim.Width * o) / 2, alan.Y + (alan.Height - resim.Height * o) / 2, resim.Width * o, resim.Height * o);
+                        g.DrawImage(resim, logoResim ? TusLogo.Boyla(yer3, t.Boy) : yer3);
                     }
                     using (var of = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
                     {
@@ -6868,7 +6884,10 @@ namespace Technoscope
             var lblSure = Gri(Dil.T("0 = vMix'teki süre", "0 = as set in vMix", "0 = wie in vMix"), x2 + 90, 45 + 5 * 28);
             p.Controls.Add(nudSure2); p.Controls.Add(lblSure);
             var btnLogo = new LogoDugmesi { Location = new Point(x2, 40 + 5 * 28), Size = new Size(w2, 27), Visible = false };
-            p.Controls.Add(btnLogo);
+            var btnKucult = new Button { Text = "−", Size = new Size(30, 27), FlatStyle = FlatStyle.System, Visible = false };
+            var btnBuyut = new Button { Text = "+", Size = new Size(30, 27), FlatStyle = FlatStyle.System, Visible = false };
+            p.Controls.AddRange(new Control[] { btnLogo, btnKucult, btnBuyut });
+            var boyIpucu = new ToolTip(); boyIpucu.SetToolTip(btnKucult, Dil.T("Logoyu küçült", "Make the logo smaller", "Logo verkleinern")); boyIpucu.SetToolTip(btnBuyut, Dil.T("Logoyu büyüt", "Make the logo larger", "Logo vergrößern"));
             var btnEfekt = new Button { Location = new Point(x2, 40 + 2 * 28), Size = new Size(w2, 27), FlatStyle = FlatStyle.System, Visible = false };
             var cmbCikis = new ComboBox { Location = new Point(x2, 41 + 3 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, DropDownWidth = 320 };
             var nudEfektSes = new NumericUpDown { Location = new Point(x2, 41 + 6 * 28), Size = new Size(80, 26), Maximum = 100, Value = 100, Increment = 5, Visible = false };
@@ -7031,6 +7050,11 @@ namespace Technoscope
                 btnLogo.Top = (yalnizLogo ? cmbGecis.Top : gecis ? txtYazi.Top : nudSure2.Top) - 1; txtYazi.Visible = !gecis && !yalnizLogo;
                 etiketler[4].Text = gecis ? "Logo" : yalnizLogo ? "" : adIsim;
                 btnLogo.Visible = komut || gecis;
+                // Küçült / büyüt yalnız tuşta bir resim varsa görünür; logo düğmesi onlara yer açar
+                bool resimli = btnLogo.Visible && (TusLogo.Al(t.Ad) != null || t.Tur == "vm" && t.Ad == "" || t.Tur == "sistem" && (t.Gecis == "sprogram" || t.Gecis == "sdosya") && t.Giris.Trim() != "");
+                btnLogo.Width = resimli ? w2 - 64 : w2;
+                btnKucult.Location = new Point(x2 + w2 - 62, btnLogo.Top); btnBuyut.Location = new Point(x2 + w2 - 30, btnLogo.Top);
+                btnKucult.Visible = btnBuyut.Visible = resimli; btnKucult.Enabled = t.Boy > VmixTus.EnKucukBoy; btnBuyut.Enabled = t.Boy < VmixTus.EnBuyukBoy;
                 btnLogo.Goster(t.Ad, yalnizLogo);
                 if (komut) nudSure2.Visible = lblSure.Visible = false;
                 if (t.Tur != "ptz") etiketler[5].Text = yalnizLogo ? "" : komut ? "Logo" : adlar[0][2];
@@ -7131,7 +7155,7 @@ namespace Technoscope
                 btnSurucu.Visible = sensor && SensorServis.Olur && !SensorServis.Kurulu || sensor && SensorServis.Kuruluyor; btnSurucu.Enabled = !SensorServis.Kuruluyor; lblSensor.Visible = sensor && !btnSurucu.Visible;
                 if (sensor)
                 {
-                    cmbGiris.Visible = cmbNo.Visible = cmbResim.Visible = nudSure2.Visible = lblSure.Visible = btnLogo.Visible = false;
+                    cmbGiris.Visible = cmbNo.Visible = cmbResim.Visible = nudSure2.Visible = lblSure.Visible = btnLogo.Visible = btnKucult.Visible = btnBuyut.Visible = false;
                     etiketler[1].Text = Dil.T("Görünüş", "View", "Ansicht");
                     etiketler[2].Text = sListe ? Dil.T("Değerler", "Values", "Werte") : Dil.T("Değer", "Value", "Wert");
                     etiketler[3].Text = sListe ? Dil.T("Genişlik (tuş)", "Width (buttons)", "Breite (Tasten)") : "";
@@ -7477,6 +7501,9 @@ namespace Technoscope
                 var t = secili(); if (t == null) return;
                 using (var d = new LogoSec(t.Ad, A.Tus.Sayfa == 0)) if (d.ShowDialog(this) == DialogResult.OK) degistir(x => x.Ad = d.Secilen);
             };
+            Action<int> boyla = adim => { degistir(t => t.Boy = Math.Max(VmixTus.EnKucukBoy, Math.Min(VmixTus.EnBuyukBoy, t.Boy + adim))); secimYaz(); };
+            btnKucult.Click += (o, e) => boyla(-10);
+            btnBuyut.Click += (o, e) => boyla(10);
             // PTZ alanları yazarken yeniden doldurulmaz (imleç kaymasın)
             Action ptzKaydet = () =>
             {
@@ -8470,6 +8497,12 @@ namespace Technoscope
                                 f.Close();
                             }
                         kontrol(gk != null && gk.Tur == "sensor" && gk.Gecis == "liste" && gk.Giris == "TCPU;D:saat" && en == 3 && boy == 3 && geri.Kaplananlar().Count == 8 && Birakma.IlkBos(geri) == "0,3", "Sensör listesi kaydedilir, boş yerleri kaplar, dolu tuşu örtmez (" + en + "x" + boy + ")");
+                        {
+                            var boyA = new TusAyar(); boyA.T["0,0"] = new VmixTus { Tur = "sistem", Gecis = "slogo", Ad = "@ik-msol", Boy = 60 };
+                            var bg = Ayar.Coz(boyA.Satirlar()).Tus.Al("0,0");
+                            var bb = TusLogo.Boyla(new RectangleF(0, 0, 100, 100), 60);
+                            kontrol(bg != null && bg.Boy == 60 && bb == new RectangleF(20, 20, 60, 60) && TusLogo.Boyla(bb, 100) == bb, "Logo boyu tuşta saklanır");
+                        }
                         {
                             var bas = new List<Sensorler.Deger>(); var diger = new List<Sensorler.Deger>();
                             SensorServis.Coz("#1\n/amdcpu/0/temperature/2\tCpu\tAMD Ryzen\tTemperature\tCore (Tctl/Tdie)\t61.4\n/lpc/nct/0/temperature/1\tSuperIO\tNuvoton\tTemperature\tSystem\t38\n/lpc/nct/0/fan/1\tSuperIO\tNuvoton\tFan\tCPU Fan\t812.4\n/gpu-nvidia/0/temperature/0\tGpuNvidia\tRTX\tTemperature\tGPU Core\t44\n/nvme/0/temperature/3\tStorage\tDisk A\tTemperature\tWarning Temperature\t80\n/nvme/0/temperature/0\tStorage\tDisk A\tTemperature\tComposite Temperature\t47\n/lpc/nct/0/voltage/0\tSuperIO\tNuvoton\tVoltage\tVcore\t1.234\n", bas, diger);

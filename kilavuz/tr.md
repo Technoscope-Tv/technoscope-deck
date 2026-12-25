@@ -134,6 +134,8 @@ Anahtar bu bilgisayarda şifreli saklanır, yedeğe girmez; başka bilgisayarda 
 | Kısayol (aç / gizle) çalışmıyor | Başka bir program aynı kısayolu kullanıyor olabilir; başka bir tane seçin. |
 | Yeni sürüm indirilemiyor | Exe'yi yazılabilen bir klasöre taşıyın ya da zip'i sürüm sayfasından indirin. |
 
+**Logo boyu:** logo düğmesinin yanındaki **−** ve **+** ile tuştaki resmi küçültüp büyütebilirsiniz (%30–%150).
+
 ## Sensör tuşu
 
 **Tuş türü: Sensör** bilgisayarın değerlerini gösterir. **Görünüş: Tek değer** bir değeri büyük yazar; **Liste** seçtiğiniz değerleri alt alta yazar (genişlik ve yüksekliği tuş sayısıyla verilir, yalnız boş yerleri kaplar). Her değere ayrı renk verebilirsiniz: tek değerde **Renk** kutusu, listede satırı seçip **Renk** düğmesi.

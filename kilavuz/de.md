@@ -134,6 +134,8 @@ Das Token wird auf diesem Rechner verschlüsselt gespeichert und ist nicht Teil 
 | Kürzel zum Ein- / Ausblenden wirkt nicht | Vielleicht nutzt ein anderes Programm dasselbe Kürzel; ein anderes wählen. |
 | Neue Version lässt sich nicht laden | Die exe in einen beschreibbaren Ordner legen oder das Zip von der Release-Seite laden. |
 
+**Logogröße:** Mit **−** und **+** neben der Logo-Schaltfläche wird das Bild auf der Taste kleiner oder größer (30–150 %).
+
 ## Sensor-Taste
 
 **Tastentyp: Sensor** zeigt Werte des Computers. **Ansicht: Ein Wert** zeigt einen Wert groß; **Liste** zeigt die gewählten Werte untereinander (Breite und Höhe in Tasten; es werden nur leere Plätze belegt). Jeder Wert kann eine eigene Farbe haben: beim einzelnen Wert das Feld **Farbe**, in der Liste die Zeile wählen und **Farbe** drücken.
