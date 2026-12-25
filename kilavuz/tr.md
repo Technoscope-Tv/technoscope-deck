@@ -147,6 +147,6 @@ Anahtar bu bilgisayarda şifreli saklanır, yedeğe girmez; başka bilgisayarda 
 
 Tarih, saat, açık kalma, CPU yükü, RAM, disk doluluğu, anakart ve BIOS adı, bütün ağ kartlarının IP adresi ve hızı hemen çalışır; başka program gerekmez. **İnternet indirme / yükleme** internete bağlı kartı kendiliğinden izler. **WAN IP** yalnız seçtiyseniz api.ipify.org adresine sorularak bulunur.
 
-**Büyük saat:** Görünüş **Tek değer, adsız (büyük)** seçilince ad yazılmaz, değer tuşu doldurur. Değer olarak **Saat (saniyesiz)** de seçilebilir.
+**Büyük saat:** Görünüş **Tek değer, adsız (büyük)** seçilince ad yazılmaz, değer tuşu doldurur. Değer olarak **Saat (saniyesiz)** de seçilebilir. **Tek değer** görünüşünde ya da listede adı silerseniz ad yazılmaz.
 
 **Sıcaklıklar** için **Sıcaklıkları aç** düğmesine basın. Windows bir kez izin ister; PawnIO sürücüsü ile küçük bir okuyucu kurulur. Okuyucu yalnız gerektiğinde çalışır. Hangi değerlerin çıktığı bilgisayarınızın anakartına bağlıdır. Kaldırmak için: Windows Ayarlar → Uygulamalar → **Technoscope Deck Sensor** (ve isterseniz **PawnIO**). 64 bit Windows 10 ya da 11 gerekir.

@@ -147,6 +147,6 @@ Das Token wird auf diesem Rechner verschlüsselt gespeichert und ist nicht Teil 
 
 Datum, Uhrzeit, Laufzeit, CPU-Last, RAM, Datenträgerbelegung, Name von Mainboard und BIOS sowie IP-Adresse und Tempo aller Netzwerkkarten funktionieren sofort; kein anderes Programm nötig. **Internet Download / Upload** folgen von selbst der Karte mit Internetverbindung. Die **WAN-IP** wird nur, wenn Sie sie gewählt haben, bei api.ipify.org abgefragt.
 
-**Große Uhr:** Ansicht **Ein Wert ohne Namen (groß)** blendet den Namen aus, der Wert füllt die Taste. **Uhrzeit (ohne Sekunden)** gibt es ebenfalls.
+**Große Uhr:** Ansicht **Ein Wert ohne Namen (groß)** blendet den Namen aus, der Wert füllt die Taste. **Uhrzeit (ohne Sekunden)** gibt es ebenfalls. Wird der Name in der Ansicht **Ein Wert** oder in der Liste gelöscht, wird kein Name angezeigt.
 
 Für **Temperaturen** drücken Sie **Temperaturen aktivieren**. Windows fragt einmal nach Erlaubnis; der PawnIO-Treiber und ein kleines Leseprogramm werden installiert. Es läuft nur bei Bedarf. Welche Werte erscheinen, hängt vom Mainboard ab. Entfernen: Windows-Einstellungen → Apps → **Technoscope Deck Sensor** (und auf Wunsch **PawnIO**). 64-Bit-Windows 10 oder 11 erforderlich.

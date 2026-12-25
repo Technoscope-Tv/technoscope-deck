@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.11.0.0")]
-[assembly: AssemblyFileVersion("3.11.0.0")]
+[assembly: AssemblyVersion("3.12.0.0")]
+[assembly: AssemblyFileVersion("3.12.0.0")]
 
 namespace Technoscope
 {
@@ -3783,9 +3783,22 @@ namespace Technoscope
         public static string KutuAdi(VmixTus t)
         {
             if (t.Yazi == AdYok) return "";
+            if (t.Yazi == "" && SensorTek(t)) return VarsayilanAd(t);
             return t.Yazi == "" && AdliTur(t) && t.Giris.Trim() != "" && !TusLogo.Kaplar(t.Ad) ? Etiket(t) : t.Yazi;
         }
-        public static string YazilanAd(VmixTus t, string yazi) { return yazi == "" && AdliTur(t) && t.Giris.Trim() != "" ? AdYok : yazi; }
+        public static string YazilanAd(VmixTus t, string yazi)
+        {
+            // v3.12: tek değerli sensör tuşunda da silinen ad geri gelmez; kendiliğinden yazan ad saklanmaz, değer değişince yenisi yazar
+            if (SensorTek(t)) { var v = VarsayilanAd(t); return yazi == "" ? (v == "" ? "" : AdYok) : yazi == v ? "" : yazi; }
+            return yazi == "" && AdliTur(t) && t.Giris.Trim() != "" ? AdYok : yazi;
+        }
+        static bool SensorTek(VmixTus t) { return t.Tur == "sensor" && t.Gecis == "tek"; }
+        static string VarsayilanAd(VmixTus t)
+        {
+            var h = Sensorler.Ham(t).FirstOrDefault(); if (h == null) return "";
+            var ozel = Sensorler.Etiket(h); if (ozel != "") return ozel == AdYok ? "" : ozel;
+            var v = Sensorler.Bul(Sensorler.Sade(h)); return v == null ? "" : v.Kutuda;
+        }
         // v3.7: güncellenen programın tuşu aynı klasördeki en yeni sürümü gösterir ve açar (güncelleme exe'nin adını değiştirir, eskisini siler)
         static readonly Dictionary<string, KeyValuePair<DateTime, string>> guncelYollar = new Dictionary<string, KeyValuePair<DateTime, string>>();
         public static string Guncel(string giris)
@@ -4786,7 +4799,7 @@ namespace Technoscope
                         }
                     };
                     if (idler.Length == 0) yaz(Dil.T("Değer seç", "Choose value", "Wert wählen"), turuncu, r, 22 * k, StringAlignment.Center);
-                    else if (t.Gecis == "buyuk")   // v3.10: ad yazılmaz, değer tuşu doldurur
+                    else if (t.Gecis == "buyuk" || !liste && t.Yazi == Sistem.AdYok)   // v3.10: ad yazılmaz, değer tuşu doldurur
                     {
                         var v = Sensorler.Bul(idler[0]); string deger = v != null ? v.Yazi : "—", alt = v != null ? v.Birim : "";
                         if (v != null && v.Id == "D:tarih") { alt = deger.Substring(6); deger = deger.Substring(0, 5); }   // gün.ay büyük, yıl altta
@@ -7728,7 +7741,7 @@ namespace Technoscope
             using (var f = new Form { Text = Dil.T("Satırın adı", "Name of the row", "Name der Zeile"), Font = Font, ClientSize = new Size(360, 110), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, AutoScaleMode = AutoScaleMode.Dpi })
             {
                 var kutu = new TextBox { Location = new Point(12, 14), Size = new Size(336, 24), MaxLength = 30, Text = simdiki };
-                var bilgi = new Label { Location = new Point(12, 44), Size = new Size(336, 20), Tag = "sabit", ForeColor = Tema.Ikincil, Text = Dil.T("Boş bırakırsanız kendi adı yazar.", "Leave empty for the default name.", "Leer lassen für den Standardnamen.") };
+                var bilgi = new Label { Location = new Point(12, 44), Size = new Size(336, 20), Tag = "sabit", ForeColor = Tema.Ikincil, Text = Dil.T("Boş bırakırsanız ad yazılmaz.", "Leave empty to show no name.", "Leer lassen: kein Name.") };
                 var tamam = new Button { Text = Dil.T("Tamam", "OK", "OK"), DialogResult = DialogResult.OK, Location = new Point(162, 70), Size = new Size(90, 30) };
                 var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(258, 70), Size = new Size(90, 30) };
                 f.Controls.AddRange(new Control[] { kutu, bilgi, tamam, vazgec }); f.AcceptButton = tamam; f.CancelButton = vazgec; f.Load += (o, e) => Tema.Uygula(f);
@@ -7749,7 +7762,7 @@ namespace Technoscope
             using (var f = new Form { Text = Dil.T("Listedeki değerler", "Values in the list", "Werte in der Liste"), Font = Font, ClientSize = new Size(690, 510), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, AutoScaleMode = AutoScaleMode.Dpi })
             {
                 var lb = new SiraListesi { Location = new Point(12, 12), Size = new Size(666, 444), IntegralHeight = false };
-                Func<string, string, string> satirYazi = (id, ozel) => { var v = hepsi.FirstOrDefault(x => x.Id == id); return v == null ? (ozel != "" ? ozel : id) : (ozel != "" ? ozel + "  (" + v.Uzun + ")" : v.Uzun) + "  ·  " + v.Tam; };
+                Func<string, string, string> satirYazi = (id, ozel) => { var v = hepsi.FirstOrDefault(x => x.Id == id); if (ozel == Sistem.AdYok) ozel = ""; return v == null ? (ozel != "" ? ozel : id) : (ozel != "" ? ozel + "  (" + v.Uzun + ")" : v.Uzun) + "  ·  " + v.Tam; };
                 foreach (var h in ham) lb.Adlar[Sensorler.Sade(h)] = Sensorler.Etiket(h);
                 foreach (var id in sira) lb.Ekle(id, satirYazi(id, lb.Adlar.ContainsKey(id) ? lb.Adlar[id] : ""), secili.Contains(id));
                 foreach (var h in ham) lb.Renkler[Sensorler.Sade(h)] = Sensorler.Renk(h);
@@ -7762,7 +7775,10 @@ namespace Technoscope
                 adDugme.Click += (o, e) =>
                 {
                     int i = lb.SelectedIndex; if (i < 0) return; var id = lb.Sira[i];
-                    var yeniAd = AdSor(lb.Adlar.ContainsKey(id) ? lb.Adlar[id] : ""); if (yeniAd == null) return;
+                    var v = hepsi.FirstOrDefault(x => x.Id == id); var asil = v == null ? "" : v.Kutuda;
+                    var eskiAd = lb.Adlar.ContainsKey(id) ? lb.Adlar[id] : "";
+                    var yeniAd = AdSor(eskiAd == Sistem.AdYok ? "" : eskiAd != "" ? eskiAd : asil); if (yeniAd == null) return;
+                    yeniAd = yeniAd == "" ? Sistem.AdYok : yeniAd == asil ? "" : yeniAd;
                     lb.Adlar[id] = yeniAd; lb.YaziDegistir(i, satirYazi(id, yeniAd));
                 };
                 var ip2 = new Label { Text = Dil.T("Sürükle · Ctrl / Shift ile seç", "Drag · Ctrl / Shift to select", "Ziehen · Strg / Umschalt"), Location = new Point(268, 473), Size = new Size(214, 20), Tag = "sabit", ForeColor = Tema.Ikincil };
@@ -8609,6 +8625,14 @@ namespace Technoscope
                 var adli = new VmixTus { Tur = "sistem", Gecis = "sprogram", Giris = "c.exe" };
                 bool adGorundu = Sistem.KutuAdi(adli) == "c"; adli.Yazi = Sistem.YazilanAd(adli, "");
                 kontrol(adGorundu && Sistem.KutuAdi(adli) == "" && adli.Yazi == Sistem.AdYok && adli.Yazi.Trim() != "", "Program tuşunda silinen ad geri gelmez");
+                {
+                    var st = new VmixTus { Tur = "sensor", Gecis = "tek", Giris = "D:tarih" };
+                    var ilkAd = Sistem.KutuAdi(st); st.Yazi = Sistem.YazilanAd(st, ilkAd); bool dokunulmadi = st.Yazi == "";
+                    st.Yazi = Sistem.YazilanAd(st, ""); bool silindi = st.Yazi == Sistem.AdYok && Sistem.KutuAdi(st) == "";
+                    st.Yazi = Sistem.YazilanAd(st, "Bugün");
+                    var sh = Sensorler.Renkli("D:saat", Color.White, Sistem.AdYok);
+                    kontrol(ilkAd != "" && dokunulmadi && silindi && Sistem.KutuAdi(st) == "Bugün" && Sensorler.Etiket(sh) == Sistem.AdYok && Sensorler.Sade(sh) == "D:saat", "Sensör tuşunda silinen ad geri gelmez");
+                }
                 {
                     var gecici = Path.Combine(Path.GetTempPath(), "deck-birak-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(gecici);
                     var eskiKlasor = Birakma.Klasor; Birakma.Klasor = Path.Combine(gecici, "kisayollar");
