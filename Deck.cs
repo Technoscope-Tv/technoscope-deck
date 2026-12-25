@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.12.0.0")]
-[assembly: AssemblyFileVersion("3.12.0.0")]
+[assembly: AssemblyVersion("3.13.0.0")]
+[assembly: AssemblyFileVersion("3.13.0.0")]
 
 namespace Technoscope
 {
@@ -4805,7 +4805,8 @@ namespace Technoscope
                         if (v != null && v.Id == "D:tarih") { alt = deger.Substring(6); deger = deger.Substring(0, 5); }   // gün.ay büyük, yıl altta
                         bool birim = alt != "";
                         using (var fr = new SolidBrush(v != null ? renkler[0] : turuncu.Color)) yaz(deger, fr, new RectangleF(r.X + 2 * k, r.Y + 2 * k, r.Width - 4 * k, r.Height - (birim ? 34 : 4) * k), 96 * k, StringAlignment.Center);
-                        if (birim) yaz(alt, gri, new RectangleF(r.X, r.Bottom - 38 * k, r.Width, 32 * k), 24 * k, StringAlignment.Center);
+                        using (var fa = new SolidBrush(v != null && v.Id == "D:tarih" ? renkler[0] : gri.Color))   // yıl da seçilen renkte
+                            if (birim) yaz(alt, fa, new RectangleF(r.X, r.Bottom - 38 * k, r.Width, 32 * k), 24 * k, StringAlignment.Center);
                     }
                     else if (!liste)
                     {
