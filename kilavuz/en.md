@@ -11,7 +11,7 @@ Controls vMix, applications, audio and windows with on-screen buttons; no Stream
 ## Quick start {#hizli}
 
 1. Unzip and run the exe. If Windows warns about an unknown publisher: **More info → Run anyway**.
-2. For vMix, **Settings → Web Controller** must be on in vMix. If vMix runs on another computer, enter its address in **vMix address** at the bottom (default `127.0.0.1:8088`).
+2. For vMix, **Settings → Web Controller** must be on in vMix. If vMix runs on another computer, enter its address in **vMix address** at the bottom of the vMix page (default `127.0.0.1:8088`).
 3. Click a button in the grid, then choose the **Button type** and its settings on the right.
 4. Click **Open button window**.
 
@@ -31,7 +31,7 @@ Page 1 is the vMix page: it cannot be moved or deleted.
 | Type | What it does |
 |---|---|
 | Preview / Program | Puts the chosen input into Preview or on air. Thumbnails appear only if vMix runs on this computer. |
-| Function | Key, transitions (Cut, Fade, Stinger, Merge…), recording, streaming, fullscreen, video play / restart / loop, PTZ camera, microphone audio on / off. |
+| Function | Key, transitions (Cut, Fade, Stinger, Merge…), recording, streaming, fullscreen, video play / restart / loop, PTZ camera, microphone audio on / off, sound effect (choose the file, output device and volume). |
 | Panel | Buttons of Technoscope vMix Panel (question card, ticker, LIVE badge, name tag, presets…). The Panel must be running. |
 | Page | Goes to another button page or shows the page number. |
 | Logo | A picture that cannot be pressed. |
@@ -40,7 +40,6 @@ Page 1 is the vMix page: it cannot be moved or deleted.
 
 | Type | What it does |
 |---|---|
-| Sound effect | Plays the sound file you choose. You can set the output device and volume. |
 | Voicemeeter | Presses a button from your Voicemeeter button file. |
 | Live Subtitles | Controls Technoscope Live Subtitles (start, language, recording, subtitle bar…). That program must be installed. |
 | Audio device | Changes the Windows microphone or speaker / headphones. |

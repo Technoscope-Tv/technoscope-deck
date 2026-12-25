@@ -11,7 +11,7 @@ Steuert vMix, Programme, Ton und Fenster mit Tasten auf dem Bildschirm; ein Stre
 ## Schnellstart {#hizli}
 
 1. Zip entpacken und die exe starten. Warnt Windows vor einem unbekannten Herausgeber: **Weitere Informationen → Trotzdem ausführen**.
-2. Für vMix muss dort **Settings → Web Controller** eingeschaltet sein. Läuft vMix auf einem anderen Rechner, unten bei **vMix-Adresse** dessen Adresse eintragen (Standard `127.0.0.1:8088`).
+2. Für vMix muss dort **Settings → Web Controller** eingeschaltet sein. Läuft vMix auf einem anderen Rechner, unten auf der vMix-Seite bei **vMix-Adresse** dessen Adresse eintragen (Standard `127.0.0.1:8088`).
 3. Im Raster eine Taste anklicken, rechts **Tastentyp** und Einstellungen wählen.
 4. **Tastenfenster öffnen** anklicken.
 
@@ -31,7 +31,7 @@ Seite 1 ist die vMix-Seite: sie kann nicht verschoben oder gelöscht werden.
 | Typ | Funktion |
 |---|---|
 | Preview / Program | Legt den gewählten Eingang in die Preview oder auf Sendung. Vorschaubilder nur, wenn vMix auf diesem Rechner läuft. |
-| Funktion | Key, Übergänge (Cut, Fade, Stinger, Merge…), Aufnahme, Stream, Vollbild, Video Start / Anfang / Schleife, PTZ-Kamera, Mikrofon Ton ein / aus. |
+| Funktion | Key, Übergänge (Cut, Fade, Stinger, Merge…), Aufnahme, Stream, Vollbild, Video Start / Anfang / Schleife, PTZ-Kamera, Mikrofon Ton ein / aus, Soundeffekt (Datei, Ausgabegerät und Lautstärke wählbar). |
 | Panel | Tasten von Technoscope vMix Panel (Fragekarte, Laufschrift, LIVE-Badge, Namenseinblendung, Vorlagen…). Das Panel muss laufen. |
 | Seite | Wechselt zu einer anderen Tastenseite oder zeigt die Seitennummer. |
 | Logo | Ein Bild, das sich nicht drücken lässt. |
@@ -40,7 +40,6 @@ Seite 1 ist die vMix-Seite: sie kann nicht verschoben oder gelöscht werden.
 
 | Typ | Funktion |
 |---|---|
-| Soundeffekt | Spielt die gewählte Tondatei ab. Ausgabegerät und Lautstärke sind wählbar. |
 | Voicemeeter | Drückt eine Taste aus Ihrer Voicemeeter-Tastendatei. |
 | Live-Untertitel | Steuert Technoscope Live-Untertitel (Start, Sprache, Aufnahme, Untertitelleiste…). Das Programm muss installiert sein. |
 | Audiogerät | Wechselt das Windows-Mikrofon bzw. Lautsprecher / Kopfhörer. |

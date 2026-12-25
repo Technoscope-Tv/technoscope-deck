@@ -11,7 +11,7 @@ Fiziksel Stream Deck olmadan, ekrandaki tuşlarla vMix'i, programları, sesleri 
 ## Hızlı başlangıç {#hizli}
 
 1. Zip'i açıp exe'yi çalıştırın. Windows "bilinmeyen yayıncı" uyarısı verirse: **Ek bilgi → Yine de çalıştır**.
-2. vMix kullanacaksanız vMix'te **Settings → Web Controller** açık olmalıdır. vMix başka bir bilgisayardaysa alttaki **vMix adresi** kutusuna onun adresini yazın (varsayılan `127.0.0.1:8088`).
+2. vMix kullanacaksanız vMix'te **Settings → Web Controller** açık olmalıdır. vMix başka bir bilgisayardaysa vMix sayfasının altındaki **vMix adresi** kutusuna onun adresini yazın (varsayılan `127.0.0.1:8088`).
 3. Izgarada bir tuşa tıklayın, sağda **Tuş türü** ve gereken ayarları seçin.
 4. **Tuş penceresini aç**'a basın.
 
@@ -31,7 +31,7 @@ Fiziksel Stream Deck olmadan, ekrandaki tuşlarla vMix'i, programları, sesleri 
 | Tür | Ne yapar |
 |---|---|
 | Preview / Program | Seçtiğiniz girişi Preview'e ya da yayına alır. Küçük görüntü yalnız vMix bu bilgisayardaysa gelir. |
-| Fonksiyon | Key, geçişler (Cut, Fade, Stinger, Merge…), kayıt, stream, tam ekran, video oynat / başa al / döngü, PTZ kamera, mikrofon ses aç / kapat. |
+| Fonksiyon | Key, geçişler (Cut, Fade, Stinger, Merge…), kayıt, stream, tam ekran, video oynat / başa al / döngü, PTZ kamera, mikrofon ses aç / kapat, ses efekti (dosya, ses çıkışı ve ses düzeyi seçilir). |
 | Panel | Technoscope vMix Panel'in tuşları (soru kartı, kayan yazı, CANLI rozeti, isimlik, hazır ayarlar…). Panel açık olmalıdır. |
 | Sayfa | Başka tuş sayfasına gider ya da sayfa numarasını gösterir. |
 | Logo | Basılmayan resim. |
@@ -40,7 +40,6 @@ Fiziksel Stream Deck olmadan, ekrandaki tuşlarla vMix'i, programları, sesleri 
 
 | Tür | Ne yapar |
 |---|---|
-| Ses efekti | Seçtiğiniz ses dosyasını çalar. Ses çıkışı ve ses düzeyi seçilir. |
 | Voicemeeter | Voicemeeter düğme dosyanızdaki bir düğmeye basar. |
 | Canlı Altyazı | Technoscope Canlı Altyazı'yı yönetir (başlat, dil, kayıt, şerit…). O program kurulu olmalıdır. |
 | Ses cihazı | Windows'un mikrofonunu ya da hoparlörünü / kulaklığını değiştirir. |

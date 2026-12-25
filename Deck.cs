@@ -20,8 +20,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.9.0.0")]
-[assembly: AssemblyFileVersion("1.9.0.0")]
+[assembly: AssemblyVersion("1.10.0.0")]
+[assembly: AssemblyFileVersion("1.10.0.0")]
 
 namespace Technoscope
 {
@@ -718,10 +718,9 @@ namespace Technoscope
         }
 
         // Tuş türü listesi: vMix sayfası ve öbür sayfalar. Panel, sayfa vMix Panel'e bağlıysa orada da çıkar
-        public static List<string> Turler(bool vmixSayfasi, bool panel)
+        public static List<string> Turler(bool vmixSayfasi)
         {
-            var l = vmixSayfasi ? new List<string> { "", "onizle", "yayin", "islev", "panel", "sayfa", "logo" } : new List<string> { "", "efekt", "vm", "altyazi", "cihaz", "sayfa", "sistem", "pencere", "logo" };
-            if (!vmixSayfasi && panel) l.Add("panel");
+            var l = vmixSayfasi ? new List<string> { "", "onizle", "yayin", "islev", "panel", "sayfa", "logo" } : new List<string> { "", "vm", "altyazi", "cihaz", "sayfa", "sistem", "pencere", "logo" };
             return l;
         }
         public static string Yer(int satir, int sutun) { return satir + "," + sutun; }
@@ -5288,6 +5287,7 @@ namespace Technoscope
                 catch (Exception ex) { lblAltDurum.Text = Dil.T("Kısayol oluşturulamadı: ", "Could not create the shortcut: ", "Verknüpfung konnte nicht angelegt werden: ") + ex.Message; }
             };
             Controls.AddRange(new Control[] { lblAdres, txtAdres, btnKisayol, lblAltDurum });
+            vmixAdres = new Control[] { lblAdres, txtAdres }; lblAdres.Visible = txtAdres.Visible = A.Tus.Sayfa == 0;
             Shown += (o, e) => { if (Program.Dongu > 0) DonguTesti(); };
 
             Shown += (o, e) => OlcekBaslat();
@@ -5321,6 +5321,7 @@ namespace Technoscope
         // ---- vMix tuşları (v6.3): tuşlar bu sekmede ayarlanır, ayrı pencerede çalışır ----
         TusPencere tusPencere;
         Action sayfaListesiYaz;
+        Control[] vmixAdres = new Control[0];
         System.Windows.Forms.Timer tusSaat;
         Action<bool> tusSayfaYaz = b => { };   // true: ayarlar değişti (açılış, içe aktarma), her şeyi yeniden yaz
 
@@ -5356,6 +5357,7 @@ namespace Technoscope
             p.Controls.AddRange(new Control[] { btnPaketAl, btnPaketYukle });
             sayfaListesiYaz = () =>
             {
+                lblVmix.Visible = A.Tus.Sayfa == 0; foreach (var c in vmixAdres) c.Visible = A.Tus.Sayfa == 0;   // vMix durumu ve adresi yalnız vMix sayfasında
                 sayfaSirasi.Goster(A.Tus.SayfaAdlari(), A.Tus.Sayfa);
                 btnSayfaSil.Enabled = A.Tus.Sayfa > 0; btnSayfaEkle.Enabled = A.Tus.Sayfalar.Count < TusAyar.EnCokSayfa;
             };
@@ -5382,7 +5384,7 @@ namespace Technoscope
             var turSirasi = new List<string>();
             Action<string> turDoldur = kendi =>
             {
-                var l = TusAyar.Turler(A.Tus.Sayfa == 0, A.Tus.AcikBilgi.Program == SayfaProgram.Panel); if (!l.Contains(kendi)) l.Add(kendi);
+                var l = TusAyar.Turler(A.Tus.Sayfa == 0); if (!l.Contains(kendi)) l.Add(kendi);
                 l = turler.Where(l.Contains).ToList(); if (l.SequenceEqual(turSirasi)) return;
                 turSirasi.Clear(); turSirasi.AddRange(l);
                 cmbTur.BeginUpdate(); cmbTur.Items.Clear(); foreach (var x in l) cmbTur.Items.Add(turAdlari[Array.IndexOf(turler, x)]); cmbTur.EndUpdate();
@@ -6774,7 +6776,7 @@ namespace Technoscope
                     kontrol(act.Count == adlar.Length && act.All(x => x.Tur == "sistem" && (x.Gecis == "smetin" ? x.Giris.EndsWith("\n") : Sistem.Kodlar(x.Giris).Count > 0)) && act.Any(x => x.Yazi == "SNAP" && Sistem.Kodlar(x.Giris).SequenceEqual(new[] { 0x78 })), "AutoCAD tuşları yedekten alınır");
                 }
                 kontrol(AdCeviri.Cevir("SES GİRİŞ ÇIKIŞ", 0, 1) == "AUDIO IN OUT" && AdCeviri.Cevir("SES GİRİŞ ÇIKIŞ", 0, 2) == "AUDIO EIN AUS" && AdCeviri.Cevir("Audio In", 1, 0) == "Ses Giriş" && AdCeviri.Cevir("REAPER Müzik", 0, 2) == "REAPER Musik" && AdCeviri.Cevir("CAD", 0, 1) == "CAD", "Sayfa adları dile göre çevrilir, özel adlar kalır");
-                kontrol(!TusAyar.Turler(false, false).Any(x => x == "onizle" || x == "yayin" || x == "islev" || x == "panel") && !TusAyar.Turler(true, false).Any(x => x == "sistem" || x == "cihaz" || x == "vm") && TusAyar.Turler(false, true).Contains("panel"), "vMix tuş türleri yalnız vMix sayfasında");
+                kontrol(!TusAyar.Turler(false).Any(x => x == "onizle" || x == "yayin" || x == "islev" || x == "panel" || x == "efekt") && !TusAyar.Turler(true).Any(x => x == "sistem" || x == "cihaz" || x == "vm"), "vMix tuş türleri yalnız vMix sayfasında");
                 {
                     var cs = new Ayar(); cs.Tus.SayfaSayisi(4); cs.Tus.Sayfa = 1; bool once = cs.Tus.SesSayfasi; cs.Tus.Bilgi(3).Ad = "SES GİRİŞ"; cs.Tus.Bilgi(3).AdDil = 2;
                     cs.Tus.Cihazlar = new List<TusAyar.CihazSesi> { new TusAyar.CihazSesi { Giris = true, Id = "{0.0.1}.{x}", Ad = "Mikrofon (Brio 500)" } };
