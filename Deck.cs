@@ -20,8 +20,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.12.0.0")]
-[assembly: AssemblyFileVersion("1.12.0.0")]
+[assembly: AssemblyVersion("1.13.0.0")]
+[assembly: AssemblyFileVersion("1.13.0.0")]
 
 namespace Technoscope
 {
@@ -3594,9 +3594,23 @@ namespace Technoscope
 
         RectangleF Hucre(int r, int c)
         {
-            var a = Al(); float o = Ara, kn = Ayar ? 0.06f : Kenar, boy = Math.Min(Width / (a.Sutun + o * (a.Sutun - 1) + 2 * kn), Height / (a.Satir + o * (a.Satir - 1) + 2 * kn));
-            float x = (Width - boy * (a.Sutun + o * (a.Sutun - 1))) / 2, y = (Height - boy * (a.Satir + o * (a.Satir - 1))) / 2;
-            return new RectangleF(x + c * boy * (1 + o), y + r * boy * (1 + o), boy, boy);
+            var a = Al(); var satirlar = GorunenSatirlar(a, Ayar); int sira = satirlar.IndexOf(r), n = satirlar.Count; if (sira < 0) return RectangleF.Empty;
+            float o = Ara, kn = Ayar ? 0.06f : Kenar, boy = Math.Min(Width / (a.Sutun + o * (a.Sutun - 1) + 2 * kn), Height / (n + o * (n - 1) + 2 * kn));
+            float x = (Width - boy * (a.Sutun + o * (a.Sutun - 1))) / 2, y = (Height - boy * (n + o * (n - 1))) / 2;
+            return new RectangleF(x + c * boy * (1 + o), y + sira * boy * (1 + o), boy, boy);
+        }
+        // Tuş penceresinde "Boş tuşları gizle" açıkken hiç tuşu olmayan satır yer tutmaz: pencere sayfaya göre kısalır, uzar
+        public static List<int> GorunenSatirlar(TusAyar a, bool ayar)
+        {
+            var l = new List<int>();
+            for (int r = 0; r < a.Satir; r++)
+            {
+                bool dolu = ayar || !a.BosGizle;
+                for (int c = 0; !dolu && c < a.Sutun; c++) { var t = a.Al(TusAyar.Yer(r, c)); dolu = t != null && t.Tur != ""; }
+                if (dolu) l.Add(r);
+            }
+            if (l.Count == 0) l.Add(0);   // bomboş sayfada tek satırlık yer kalır
+            return l;
         }
         // Virtual Stream Deck'in ölçüleri: 104 piksellik tuşta ara 22, kenar 28, halka 4, köşe 22
         public const float Ara = 22 / 104f, Kenar = 28 / 104f, Halka = 4 / 104f, Kose = 22 / 104f;
@@ -3718,7 +3732,7 @@ namespace Technoscope
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
             var a = Al(); var s = VmixMotor.Son;
-            for (int r = 0; r < a.Satir; r++) for (int c = 0; c < a.Sutun; c++) TusCiz(g, a, s, TusAyar.Yer(r, c), Hucre(r, c));
+            for (int r = 0; r < a.Satir; r++) for (int c = 0; c < a.Sutun; c++) { var h = Hucre(r, c); if (!h.IsEmpty) TusCiz(g, a, s, TusAyar.Yer(r, c), h); }
         }
 
         public static System.Drawing.Drawing2D.GraphicsPath Yuvarlak(RectangleF r, float y)
@@ -4175,8 +4189,8 @@ namespace Technoscope
         // Sürüklenen boya göre tuş boyutu: pencere her zaman tuşlara tam oturur, karşı kenar yerinde kalır
         public void Boyutlandir(int kenar, Rectangle ilk, int ilkBoy, int dx, int dy)
         {
-            var a = al(); int n = ses.Satirlar().Count;
-            float en = a.Sutun + (a.Sutun - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar, boyK = a.Satir + (a.Satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar + (n == 0 ? 0 : TusIzgara.Kenar * 2 / 3);
+            var a = al(); int n = ses.Satirlar().Count, satir = TusIzgara.GorunenSatirlar(a, false).Count;
+            float en = a.Sutun + (a.Sutun - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar, boyK = satir + (satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar + (n == 0 ? 0 : TusIzgara.Kenar * 2 / 3);
             float yatay = (ilk.Width + ((kenar & 1) != 0 ? -dx : (kenar & 2) != 0 ? dx : 0)) / en / olcek;
             float dikey = (ilk.Height + ((kenar & 4) != 0 ? -dy : (kenar & 8) != 0 ? dy : 0) - n * ses.SatirBoyu - izgara.Top) / boyK / olcek;
             float boy = (kenar & 3) == 0 ? dikey : (kenar & 12) == 0 ? yatay : Math.Abs(yatay - ilkBoy) > Math.Abs(dikey - ilkBoy) ? yatay : dikey;
@@ -4312,8 +4326,8 @@ namespace Technoscope
             if (WindowState == FormWindowState.Minimized) return;
             var a = al(); if (TopMost != a.Ustte) TopMost = a.Ustte;
             UyariYaz(a); opak = (byte)(a.Opaklik * 255 / 100); if (!Katmanli) Opacity = a.Opaklik / 100.0;
-            float boy = a.TusBoy * olcek; int n = ses.Satirlar().Count, kn = (int)Math.Round(boy * TusIzgara.Kenar), sh = n * ses.SatirBoyu;
-            int w = (int)Math.Round(boy * (a.Sutun + (a.Sutun - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar)), h = (int)Math.Round(boy * (a.Satir + (a.Satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
+            float boy = a.TusBoy * olcek; int satir = TusIzgara.GorunenSatirlar(a, false).Count, n = ses.Satirlar().Count, kn = (int)Math.Round(boy * TusIzgara.Kenar), sh = n * ses.SatirBoyu;
+            int w = (int)Math.Round(boy * (a.Sutun + (a.Sutun - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar)), h = (int)Math.Round(boy * (satir + (satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
             int ust, ib, ek = UstBant(boy, w, out ust, out ib);
             izgara.Bounds = new Rectangle(0, ek, w, h); ses.Bounds = new Rectangle(kn, ek + h - kn / 3, w - 2 * kn, sh);
             var boyut = new Size(w, ek + (n == 0 ? h : h + sh + kn * 2 / 3));
@@ -4322,9 +4336,9 @@ namespace Technoscope
                 // Tam ekran: ızgara bulunduğu ekranı doldurur (ses çubukları altta)
                 var ekran = Screen.FromControl(this).Bounds;
                 int alt = n == 0 ? 0 : sh + kn * 2 / 3;
-                boy = Math.Min(ekran.Width / (a.Sutun + (a.Sutun - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar), (ekran.Height - alt) / (a.Satir + (a.Satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
+                boy = Math.Min(ekran.Width / (a.Sutun + (a.Sutun - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar), (ekran.Height - alt) / (satir + (satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
                 ek = UstBant(boy, ekran.Width, out ust, out ib);
-                boy = Math.Min(boy, (ekran.Height - alt - ek) / (a.Satir + (a.Satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
+                boy = Math.Min(boy, (ekran.Height - alt - ek) / (satir + (satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
                 izgara.Bounds = new Rectangle(0, ek, ekran.Width, ekran.Height - alt - ek); ses.Bounds = new Rectangle(kn, ekran.Height - alt - kn / 3, ekran.Width - 2 * kn, sh);
                 boyut = ekran.Size; if (Location != ekran.Location) Location = ekran.Location;
             }
@@ -6734,6 +6748,8 @@ namespace Technoscope
                 Tema.Koyu = true; var rk = Ayar.Coz(new[] { "T|cerceveRenk|#1E1E1E" }).Tus; var rk2 = Ayar.Coz(new[] { "T|cerceveRenk|#102030" }).Tus; var koyuZ = rk.Zemin; Tema.Koyu = false;
                 kontrol(koyuZ == "#1E1E1E" && rk.Zemin == TusAyar.TemaZemini && rk.Zemin != koyuZ && Ayar.Coz(rk2.Satirlar()).Tus.Zemin == "#102030", "Tuş penceresi temaya uyar, elle seçilen renk kalır");
                 kontrol(Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "slogo" }) && !Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "sprogram" }) && !Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "wsol" }) && !Sistem.YalnizLogo(null), "Yalnız logo tuşu basılmaz");
+                { var gs = new TusAyar { Sutun = 4, Satir = 7, BosGizle = true }; gs.T["0,1"] = new VmixTus { Tur = "sayfa" }; gs.T["6,0"] = new VmixTus { Tur = "sayfa" };
+                  kontrol(TusIzgara.GorunenSatirlar(gs, false).SequenceEqual(new[] { 0, 6 }) && TusIzgara.GorunenSatirlar(gs, true).Count == 7, "Tuş penceresi boş satırları atlar, sayfaya göre kısalır"); }
                 kontrol(TusLogo.Hazir.All(h => TusLogo.Al(h[0]) != null) && TusLogo.Hazir.Select(h => h[0]).Distinct().Count() == TusLogo.Hazir.Length && TusLogo.Al("@ik-msol").Width > TusLogo.Al("@ik-msol").Height * 2, "Hazır logoların hepsi açılıyor");
                 kontrol(Enumerable.Range(0, LogoSec.KlasorSayisi).SelectMany(LogoSec.Icindekiler).Select(h => h[0]).SequenceEqual(TusLogo.Hazir.Select(h => h[0])) && Enumerable.Range(0, LogoSec.KlasorSayisi).All(i => LogoSec.Icindekiler(i).Count > 0 && LogoSec.Icindekiler(i).Count <= 16), "Logo klasörleri bütün hazır logoları gösterir");
                 {
