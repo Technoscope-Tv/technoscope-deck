@@ -149,4 +149,6 @@ Date, time, up time, CPU load, RAM, disk usage, motherboard and BIOS name, and t
 
 **Large clock:** choose the view **Single value, no name (large)** to hide the name and fill the button with the value. **Time (no seconds)** is also available. Deleting the name in **Single value** view or in the list shows no name.
 
+**Temperature colors:** 60 °C and above is shown in **yellow**, 75 °C and above in **red**.
+
 For **temperatures** press **Turn on temperatures**. Windows asks for permission once; the PawnIO driver and a small reader are installed. The reader runs only when needed. Which values appear depends on your motherboard. To remove: Windows Settings → Apps → **Technoscope Deck Sensor** (and **PawnIO** if you like). 64-bit Windows 10 or 11 is required.

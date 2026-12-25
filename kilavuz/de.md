@@ -149,4 +149,6 @@ Datum, Uhrzeit, Laufzeit, CPU-Last, RAM, Datenträgerbelegung, Name von Mainboar
 
 **Große Uhr:** Ansicht **Ein Wert ohne Namen (groß)** blendet den Namen aus, der Wert füllt die Taste. **Uhrzeit (ohne Sekunden)** gibt es ebenfalls. Wird der Name in der Ansicht **Ein Wert** oder in der Liste gelöscht, wird kein Name angezeigt.
 
+**Temperaturfarben:** ab 60 °C **gelb**, ab 75 °C **rot**.
+
 Für **Temperaturen** drücken Sie **Temperaturen aktivieren**. Windows fragt einmal nach Erlaubnis; der PawnIO-Treiber und ein kleines Leseprogramm werden installiert. Es läuft nur bei Bedarf. Welche Werte erscheinen, hängt vom Mainboard ab. Entfernen: Windows-Einstellungen → Apps → **Technoscope Deck Sensor** (und auf Wunsch **PawnIO**). 64-Bit-Windows 10 oder 11 erforderlich.

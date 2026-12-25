@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.13.0.0")]
-[assembly: AssemblyFileVersion("3.13.0.0")]
+[assembly: AssemblyVersion("3.14.0.0")]
+[assembly: AssemblyFileVersion("3.14.0.0")]
 
 namespace Technoscope
 {
@@ -3633,6 +3633,14 @@ namespace Technoscope
             if (Servisten(id)) SensorServis.Iste(); else if (id == "D:wan") WanSor();
             return Hepsi().FirstOrDefault(x => x.Id == id);
         }
+        // v3.14: sıcaklık yükselince seçilen rengin yerine sarı, sonra kırmızı
+        public const int Sicak = 60, CokSicak = 75;
+        public static Color SicaklikRengi(Deger v, Color secilen)
+        {
+            double d;
+            if (v == null || v.Birim != "°C" || !double.TryParse(v.Yazi.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d)) return secilen;
+            return d >= CokSicak ? Color.FromArgb(255, 70, 70) : d >= Sicak ? Color.FromArgb(255, 210, 0) : secilen;
+        }
         public static bool Servisten(string id) { return id.StartsWith("S:"); }
         // Tuşta saklanan: "kimlik", rengiyle "kimlik~RRGGBB", kendi adıyla "…^ad" (ad URL biçiminde)
         public static string[] Ham(VmixTus t) { return (t.Giris ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries); }
@@ -4781,6 +4789,7 @@ namespace Technoscope
             bool liste = t.Gecis == "liste";
             float h = Math.Max(1f, tus * Halka), k = (tus - 2 * h) / 144f; var r = RectangleF.Inflate(dis, -h, -h);
             var idler = Sensorler.Idler(t); var renkler = Sensorler.Ham(t).Select(Sensorler.Renk).ToArray(); var adlar = Sensorler.Ham(t).Select(Sensorler.Etiket).ToArray(); var ad = t.Yazi.Trim() == Sistem.AdYok ? "" : t.Yazi.Trim();
+            for (int i = 0; i < idler.Length; i++) renkler[i] = Sensorler.SicaklikRengi(Sensorler.Bul(idler[i]), renkler[i]);
             using (var yol = Yuvarlak(r, Math.Min(tus * Kose, r.Height / 2) - h))
             {
                 using (var f = new SolidBrush(Color.FromArgb(24, 26, 32))) g.FillPath(f, yol);
@@ -8633,6 +8642,8 @@ namespace Technoscope
                     st.Yazi = Sistem.YazilanAd(st, "Bugün");
                     var sh = Sensorler.Renkli("D:saat", Color.White, Sistem.AdYok);
                     kontrol(ilkAd != "" && dokunulmadi && silindi && Sistem.KutuAdi(st) == "Bugün" && Sensorler.Etiket(sh) == Sistem.AdYok && Sensorler.Sade(sh) == "D:saat", "Sensör tuşunda silinen ad geri gelmez");
+                    Func<string, string, Color> sr = (yazi, birim) => Sensorler.SicaklikRengi(new Sensorler.Deger { Yazi = yazi, Birim = birim }, Color.White);
+                    kontrol(sr("59", "°C") == Color.White && sr("60", "°C").G == 210 && sr("75", "°C").G == 70 && sr("90", "%") == Color.White && sr("—", "°C") == Color.White, "Sıcaklık yükselince renk değişir");
                 }
                 {
                     var gecici = Path.Combine(Path.GetTempPath(), "deck-birak-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(gecici);

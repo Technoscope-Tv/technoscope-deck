@@ -149,4 +149,6 @@ Tarih, saat, açık kalma, CPU yükü, RAM, disk doluluğu, anakart ve BIOS adı
 
 **Büyük saat:** Görünüş **Tek değer, adsız (büyük)** seçilince ad yazılmaz, değer tuşu doldurur. Değer olarak **Saat (saniyesiz)** de seçilebilir. **Tek değer** görünüşünde ya da listede adı silerseniz ad yazılmaz.
 
+**Sıcaklık renkleri:** 60 °C ve üstü **sarı**, 75 °C ve üstü **kırmızı** yazılır.
+
 **Sıcaklıklar** için **Sıcaklıkları aç** düğmesine basın. Windows bir kez izin ister; PawnIO sürücüsü ile küçük bir okuyucu kurulur. Okuyucu yalnız gerektiğinde çalışır. Hangi değerlerin çıktığı bilgisayarınızın anakartına bağlıdır. Kaldırmak için: Windows Ayarlar → Uygulamalar → **Technoscope Deck Sensor** (ve isterseniz **PawnIO**). 64 bit Windows 10 ya da 11 gerekir.
