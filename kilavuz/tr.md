@@ -13,7 +13,7 @@ Fiziksel Stream Deck olmadan, ekrandaki tuşlarla vMix'i, programları, sesleri 
 1. Zip'i açıp exe'yi çalıştırın. Windows "bilinmeyen yayıncı" uyarısı verirse: **Ek bilgi → Yine de çalıştır**.
 2. vMix kullanacaksanız vMix'te **Settings → Web Controller** açık olmalıdır. vMix başka bir bilgisayardaysa vMix sayfasının altındaki **vMix adresi** kutusuna onun adresini yazın (varsayılan `127.0.0.1:8088`).
 3. Izgarada bir tuşa tıklayın, sağda **Tuş türü** ve gereken ayarları seçin.
-4. **Tuş penceresini aç**'a basın.
+4. **Tuş penceresi aç / kapat**'a basın; aynı düğme pencereyi kapatır.
 
 İlk açılışta tuşlar, bu bilgisayarda Technoscope vMix Panel'in kontrol paneli varsa oradan alınır.
 

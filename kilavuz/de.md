@@ -13,7 +13,7 @@ Steuert vMix, Programme, Ton und Fenster mit Tasten auf dem Bildschirm; ein Stre
 1. Zip entpacken und die exe starten. Warnt Windows vor einem unbekannten Herausgeber: **Weitere Informationen → Trotzdem ausführen**.
 2. Für vMix muss dort **Settings → Web Controller** eingeschaltet sein. Läuft vMix auf einem anderen Rechner, unten auf der vMix-Seite bei **vMix-Adresse** dessen Adresse eintragen (Standard `127.0.0.1:8088`).
 3. Im Raster eine Taste anklicken, rechts **Tastentyp** und Einstellungen wählen.
-4. **Tastenfenster öffnen** anklicken.
+4. **Tastenfenster ein / aus** anklicken; dieselbe Schaltfläche schließt das Fenster.
 
 Beim ersten Start werden die Tasten aus dem Steuerpanel von Technoscope vMix Panel übernommen, falls es auf diesem Rechner eines gibt.
 
