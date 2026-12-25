@@ -57,7 +57,7 @@ Ist **Leere Tasten ausblenden** an, nehmen Zeilen ohne Taste keinen Platz ein; d
 
 - **+** fügt eine Seite hinzu (höchstens 20), **Seite löschen** entfernt die offene.
 - Seitenreiter lassen sich mit der Maus umsortieren.
-- **Seite…** gibt der Seite einen Namen und verknüpft auf Wunsch ein Programm. Ist es geschlossen, erscheint auf der Seite ein Hinweis; ein Klick darauf startet das Programm.
+- **Seite** gibt der Seite einen Namen und verknüpft auf Wunsch ein Programm. Ist es geschlossen, erscheint auf der Seite ein Hinweis; ein Klick darauf startet das Programm.
 
 ## Logos {#logolar}
 
@@ -95,11 +95,11 @@ Spalten × Zeilen, Tastengröße, Rahmen und Farben, Deckkraft, **Kürzel zum Ei
 
 ## Aus Stream Deck übernehmen {#streamdeck}
 
-**Aus Stream Deck…** liest eine Stream-Deck-Sicherung (`.streamDeckProfilesBackup` oder `.streamDeckProfile`). Unterstützte Tasten werden übernommen, etwa die des Plugins Kamil vMix Panel, Soundeffekte, Kopfhörer-, DaVinci-Resolve- und AutoCAD-Tasten; die Zahl der nicht übernommenen steht unten. DaVinci- und AutoCAD-Tasten werden zu den Standardkürzeln dieser Programme und wirken, wenn das Programm vorne ist. Die Einstellungen des offiziellen vMix-Plugins stehen nicht in der Sicherung.
+**Aus Stream Deck** liest eine Stream-Deck-Sicherung (`.streamDeckProfilesBackup` oder `.streamDeckProfile`). Unterstützte Tasten werden übernommen, etwa die des Plugins Kamil vMix Panel, Soundeffekte, Kopfhörer-, DaVinci-Resolve- und AutoCAD-Tasten; die Zahl der nicht übernommenen steht unten. DaVinci- und AutoCAD-Tasten werden zu den Standardkürzeln dieser Programme und wirken, wenn das Programm vorne ist. Die Einstellungen des offiziellen vMix-Plugins stehen nicht in der Sicherung.
 
 ## Home Assistant {#evotomasyonu}
 
-Home Assistant hat eine eigene Seite: den Reiter **Home Assistant**. Home-Assistant-Tasten und Kameras gibt es nur dort, und andere Tastentypen kommen nicht darauf (außer Seitenpfeilen und Logo). Wurde der Reiter gelöscht, bei einer Seite unter **Seite…** das **Programm: Home Assistant** wählen.
+Home Assistant hat eine eigene Seite: den Reiter **Home Assistant**. Home-Assistant-Tasten und Kameras gibt es nur dort, und andere Tastentypen kommen nicht darauf (außer Seitenpfeilen und Logo). Wurde der Reiter gelöscht, bei einer Seite unter **Seite** das **Programm: Home Assistant** wählen.
 
 Auf diesem Reiter eine leere Taste anklicken und **Tastentyp: Home Assistant** wählen.
 
@@ -112,11 +112,11 @@ Das Token wird auf diesem Rechner verschlüsselt gespeichert und ist nicht Teil 
 
 ## Sicherung {#yedek}
 
-**Sichern…** legt alle Seiten, Bilder, Soundeffekte und geöffneten Dokumente in eine Datei. Programme und Ordner sind nicht enthalten; sie werden aufgelistet. **Laden…** ersetzt die Seiten durch die aus der Sicherung.
+**Sichern** legt alle Seiten, Bilder, Soundeffekte und geöffneten Dokumente in eine Datei. Programme und Ordner sind nicht enthalten; sie werden aufgelistet. **Laden** ersetzt die Seiten durch die aus der Sicherung.
 
 ## Verknüpfung, Updates, Sprache {#program}
 
-- **Desktop-Verknüpfung:** öffnet nach einem Update die neue Version.
+- **Verknüpfung:** öffnet nach einem Update die neue Version.
 - **Schließen: neben der Uhr weiterlaufen:** das Kästchen unten im Hauptfenster. Ist es angehakt, blendet das Schließen nur das Hauptfenster aus; Tastenfenster und Kürzel arbeiten weiter. Ein Klick auf das Symbol neben der Uhr holt das Programm zurück; Rechtsklick und **Beenden** schließt es ganz.
 - **Nach Updates suchen:** oben rechts. Eine neue Version wird nur mit Ihrer Zustimmung geladen; die Einstellungen bleiben erhalten.
 - Oben rechts Sprache (Türkçe, English, Deutsch) und helles / dunkles Design wählen.

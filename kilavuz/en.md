@@ -57,7 +57,7 @@ With **Hide unused keys** on, rows without any button take no space; the button 
 
 - **+** adds a page (20 at most), **Delete page** removes the open one.
 - Drag the page tabs to reorder them.
-- **Page…** names a page and can link it to a program. If that program is closed, a warning appears on the page; click it to start the program.
+- **Page settings** names a page and can link it to a program. If that program is closed, a warning appears on the page; click it to start the program.
 
 ## Logos {#logolar}
 
@@ -95,11 +95,11 @@ Columns × rows, key size, frame and colors, opacity, **show / hide hotkey**, al
 
 ## Importing from Stream Deck {#streamdeck}
 
-**From Stream Deck…** reads a Stream Deck backup (`.streamDeckProfilesBackup` or `.streamDeckProfile`). Supported buttons are imported, such as those of the Kamil vMix Panel plugin, sound effects, headphone buttons, DaVinci Resolve and AutoCAD buttons; the number of buttons not imported is shown at the bottom. DaVinci and AutoCAD buttons become those programs' default shortcuts and work while the program is in front. The settings of the official vMix plugin are not in the backup.
+**From Stream Deck** reads a Stream Deck backup (`.streamDeckProfilesBackup` or `.streamDeckProfile`). Supported buttons are imported, such as those of the Kamil vMix Panel plugin, sound effects, headphone buttons, DaVinci Resolve and AutoCAD buttons; the number of buttons not imported is shown at the bottom. DaVinci and AutoCAD buttons become those programs' default shortcuts and work while the program is in front. The settings of the official vMix plugin are not in the backup.
 
 ## Home Assistant {#evotomasyonu}
 
-Home Assistant has its own page: the **Home Assistant** tab. Home Assistant buttons and cameras live only there, and no other button types go on it (except page arrows and logo). If you delete the tab, open **Page…** on any page and choose **Application: Home Assistant**.
+Home Assistant has its own page: the **Home Assistant** tab. Home Assistant buttons and cameras live only there, and no other button types go on it (except page arrows and logo). If you delete the tab, open **Page settings** on any page and choose **Application: Home Assistant**.
 
 On that tab, click an empty button and choose **Button type: Home Assistant**.
 
@@ -112,11 +112,11 @@ The token is stored encrypted on this computer and is not part of backups; enter
 
 ## Backup {#yedek}
 
-**Back up…** puts all pages, pictures, sound effects and opened documents into one file. Programs and folders are not included; you are told which ones. **Restore…** replaces the pages here with those in the backup.
+**Back up** puts all pages, pictures, sound effects and opened documents into one file. Programs and folders are not included; you are told which ones. **Restore** replaces the pages here with those in the backup.
 
 ## Shortcut, updates, language {#program}
 
-- **Create desktop shortcut:** after an update the shortcut opens the new version.
+- **Create shortcut:** after an update the shortcut opens the new version.
 - **Close button keeps it running next to the clock:** the checkbox at the bottom of the main window. When ticked, the close button only hides the main window; the button window and the hotkey keep working. Click the icon next to the clock to bring the program back; right-click it and choose **Exit** to quit.
 - **Check for updates:** top right. A new version is downloaded only if you agree; your settings are kept.
 - Choose the language (Türkçe, English, Deutsch) and light / dark theme at the top right.

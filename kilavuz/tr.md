@@ -57,7 +57,7 @@ Kayıtlı bir yeri almak için özel yerleşimde **Al (3 sn sonra)**'ya basıp 3
 
 - **+** yeni sayfa ekler (en fazla 20), **Sayfayı sil** açık sayfayı siler.
 - Sayfa sekmelerini fareyle sürükleyip sıralarını değiştirebilirsiniz.
-- **Sayfa ayarı…** ile sayfaya ad verin ve isterseniz bir programa bağlayın. O program kapalıysa sayfada uyarı çıkar; uyarıya tıklayınca program açılır.
+- **Sayfa ayarı** ile sayfaya ad verin ve isterseniz bir programa bağlayın. O program kapalıysa sayfada uyarı çıkar; uyarıya tıklayınca program açılır.
 
 ## Logolar {#logolar}
 
@@ -95,11 +95,11 @@ Sütun × satır, tuş boyutu, çerçeve ve renkler, opaklık, **aç / gizle kı
 
 ## Stream Deck'ten almak {#streamdeck}
 
-**Stream Deck'ten al…** ile bir Stream Deck yedeği (`.streamDeckProfilesBackup` ya da `.streamDeckProfile`) seçin. Kamil vMix Panel eklentisinin tuşları, ses efekti ve kulaklık tuşları, DaVinci Resolve ve AutoCAD tuşları gibi desteklenenler alınır; alınamayanların sayısı altta yazar. DaVinci ve AutoCAD tuşları o programların varsayılan kısayollarına çevrilir ve program öndeyken çalışır. Resmî vMix eklentisinin tuş ayarları yedeğin içinde bulunmaz.
+**Stream Deck'ten al** ile bir Stream Deck yedeği (`.streamDeckProfilesBackup` ya da `.streamDeckProfile`) seçin. Kamil vMix Panel eklentisinin tuşları, ses efekti ve kulaklık tuşları, DaVinci Resolve ve AutoCAD tuşları gibi desteklenenler alınır; alınamayanların sayısı altta yazar. DaVinci ve AutoCAD tuşları o programların varsayılan kısayollarına çevrilir ve program öndeyken çalışır. Resmî vMix eklentisinin tuş ayarları yedeğin içinde bulunmaz.
 
 ## Home Assistant {#evotomasyonu}
 
-Home Assistant'ın kendi sayfası vardır: **Home Assistant** sekmesi. Home Assistant tuşları ve kamera yalnız orada olur; o sayfaya başka tür tuş konmaz (sayfa okları ve logo dışında). Sekmeyi silerseniz bir sayfanın **Sayfa ayarı…** penceresinde **Program: Home Assistant** seçin.
+Home Assistant'ın kendi sayfası vardır: **Home Assistant** sekmesi. Home Assistant tuşları ve kamera yalnız orada olur; o sayfaya başka tür tuş konmaz (sayfa okları ve logo dışında). Sekmeyi silerseniz bir sayfanın **Sayfa ayarı** penceresinde **Program: Home Assistant** seçin.
 
 O sekmede boş tuşa tıklayın, **Tuş türü: Home Assistant** seçin.
 
@@ -112,11 +112,11 @@ Anahtar bu bilgisayarda şifreli saklanır, yedeğe girmez; başka bilgisayarda 
 
 ## Yedek {#yedek}
 
-**Yedek al…** bütün sayfaları, resimleri, ses efektlerini ve açılan belgeleri tek dosyaya koyar. Programlar ve klasörler dosyaya girmez; hangileri olduğu size söylenir. **Yedek yükle…** buradaki sayfaların yerine yedektekileri koyar.
+**Yedek al** bütün sayfaları, resimleri, ses efektlerini ve açılan belgeleri tek dosyaya koyar. Programlar ve klasörler dosyaya girmez; hangileri olduğu size söylenir. **Yedek yükle** buradaki sayfaların yerine yedektekileri koyar.
 
 ## Kısayol, güncelleme, dil {#program}
 
-- **Masaüstüne kısayol oluştur:** güncellemeden sonra kısayol yeni sürümü açar.
+- **Kısayol oluştur:** güncellemeden sonra kısayol yeni sürümü açar.
 - **Çarpıya basınca kapanmasın, saatin yanında çalışsın:** ana pencerenin altındaki kutu. İşaretliyse çarpı yalnız ana pencereyi gizler; tuş penceresi ve kısayolu çalışmaya devam eder. Saatin yanındaki simgeye tıklayınca program geri gelir; sağ tıkta **Çıkış** tamamen kapatır.
 - **Güncellemeleri denetle:** sağ üstte. Yeni sürüm varsa onayınızla indirir; ayarlarınız korunur.
 - Sağ üstten dili (Türkçe, English, Deutsch) ve açık / koyu temayı seçin.
