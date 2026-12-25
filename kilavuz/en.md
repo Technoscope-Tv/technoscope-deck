@@ -81,7 +81,7 @@ Clicking this window does not take the keyboard away from the program you are wo
 - Switch pages at the top left; minimize, full screen and close are at the top right.
 - **Hold** the **Record, Stream and load preset** buttons for about 1 second. Releasing early does nothing.
 - The mouse wheel over a transition button changes its duration by 100 ms.
-- Right-click: window settings, set up buttons, close window.
+- Right-click: window settings, set up buttons, **Always on top** (on / off), close window.
 
 ### Window settings {#ayarlar}
 
@@ -104,6 +104,7 @@ Columns × rows, key size, frame and colors, opacity, **show / hide hotkey**, al
 ## Shortcut, updates, language {#program}
 
 - **Create desktop shortcut:** after an update the shortcut opens the new version.
+- **Close button keeps it running next to the clock:** the checkbox at the bottom of the main window. When ticked, the close button only hides the main window; the button window and the hotkey keep working. Click the icon next to the clock to bring the program back; right-click it and choose **Exit** to quit.
 - **Check for updates:** top right. A new version is downloaded only if you agree; your settings are kept.
 - Choose the language (Türkçe, English, Deutsch) and light / dark theme at the top right.
 - Settings are stored in `%APPDATA%\Technoscope\Deck.txt`.

@@ -81,7 +81,7 @@ Bu pencereye tıklamak klavyeyi elinizdeki programdan almaz.
 - Sol üstten sayfa değiştirin; sağ üstte küçült, tam ekran ve kapat vardır.
 - **Kayıt, Stream ve hazır ayar yükleme** tuşlarını yaklaşık 1 saniye **basılı tutun**. Erken bırakırsanız bir şey olmaz.
 - Geçiş tuşunun üstünde fare tekerleği süreyi 100 ms değiştirir.
-- Sağ tık: pencere ayarları, tuşları ayarla, pencereyi kapat.
+- Sağ tık: pencere ayarları, tuşları ayarla, **Hep üstte** (aç / kapat), pencereyi kapat.
 
 ### Pencere ayarları {#ayarlar}
 
@@ -104,6 +104,7 @@ Sütun × satır, tuş boyutu, çerçeve ve renkler, opaklık, **aç / gizle kı
 ## Kısayol, güncelleme, dil {#program}
 
 - **Masaüstüne kısayol oluştur:** güncellemeden sonra kısayol yeni sürümü açar.
+- **Çarpıya basınca kapanmasın, saatin yanında çalışsın:** ana pencerenin altındaki kutu. İşaretliyse çarpı yalnız ana pencereyi gizler; tuş penceresi ve kısayolu çalışmaya devam eder. Saatin yanındaki simgeye tıklayınca program geri gelir; sağ tıkta **Çıkış** tamamen kapatır.
 - **Güncellemeleri denetle:** sağ üstte. Yeni sürüm varsa onayınızla indirir; ayarlarınız korunur.
 - Sağ üstten dili (Türkçe, English, Deutsch) ve açık / koyu temayı seçin.
 - Ayarlar `%APPDATA%\Technoscope\Deck.txt` dosyasındadır.

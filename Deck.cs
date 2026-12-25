@@ -20,8 +20,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.14.0.0")]
-[assembly: AssemblyFileVersion("1.14.0.0")]
+[assembly: AssemblyVersion("1.15.0.0")]
+[assembly: AssemblyFileVersion("1.15.0.0")]
 
 namespace Technoscope
 {
@@ -87,6 +87,7 @@ namespace Technoscope
                     {
                         if (s.StartsWith("AYAR|tema|")) Koyu = s.Substring(10) == "koyu";
                         if (s == "AYAR|tuspencere|1") TusAcikti = true;
+                        if (s.StartsWith("AYAR|tepsi|")) Tepsi = s.Substring(11) == "1";
                         int o; if (s.StartsWith("AYAR|olcek|") && int.TryParse(s.Substring(11), out o)) Olcek = Math.Max(70, Math.Min(300, o));
                     }
             }
@@ -97,6 +98,7 @@ namespace Technoscope
         // v5.1: ana pencerenin boyutu (%; kenardan çekince her şey orantılı büyür / küçülür)
         public static int Olcek = 100;
         public static bool TusAcikti;   // program kapanırken tuş penceresi açıktı
+        public static bool Tepsi;       // v1.15: çarpı programı kapatmaz, saatin yanına küçültür
 
         // Başlıktaki ☾ / ☀ düğmesi
         public static Button Dugmesi(Point konum, Action degisti)
@@ -4262,6 +4264,7 @@ namespace Technoscope
     // Köşeler yumuşak ve çerçeve saydam olabilsin diye pencerenin tamamı tek resim olarak çizilir (UpdateLayeredWindow).
     class TusPencere : Form
     {
+        public Action UstteDegisti;   // sağ tıktan "Hep üstte" değişti
         readonly TusIzgara izgara; readonly SesCubuklari ses; readonly Func<TusAyar> al; readonly Action kaydet;
         Point? tut; bool icerdeydi; string uyari = ""; Bitmap resim; float olcek = 1; byte opak = 255;
         static readonly bool Katmanli = Environment.OSVersion.Platform == PlatformID.Win32NT;
@@ -4307,6 +4310,9 @@ namespace Technoscope
             var menu = new ContextMenuStrip();
             menu.Items.Add(Dil.T("Pencere ayarları…", "Window settings…", "Fenstereinstellungen…"), null, (s, e) => ayarlar());
             menu.Items.Add(Dil.T("Tuşları ayarla…", "Set up buttons…", "Tasten einrichten…"), null, (s, e) => tuslar());
+            var ustte = new ToolStripMenuItem(Dil.T("Hep üstte", "Always on top", "Immer im Vordergrund"));
+            ustte.Click += (s, e) => { al().Ustte = !al().Ustte; TopMost = al().Ustte; kaydet(); if (UstteDegisti != null) UstteDegisti(); };
+            menu.Items.Add(ustte); menu.Opening += (s, e) => ustte.Checked = al().Ustte;
             menu.Items.Add(Dil.T("Pencereyi kapat", "Close window", "Fenster schließen"), null, (s, e) => Hide());
             ContextMenuStrip = menu; Disposed += (s, e) => { menu.Dispose(); izgara.Dispose(); ses.Dispose(); if (resim != null) resim.Dispose(); };
             izgara.Kullanildi = () => { if (al().KullanincaGizle) BeginInvoke((Action)Hide); };
@@ -4549,7 +4555,7 @@ namespace Technoscope
     // Tuş penceresinin görünüşü ve davranışı; değişiklik hemen uygulanır
     class TusPencereAyar : Form
     {
-        public Action BoyutYaz;
+        public Action BoyutYaz, UstteYaz;
         public TusPencereAyar(TusAyar a, Action degisti, Func<string> kisayolHata)
         {
             Text = Dil.T("Tuş penceresi ayarları", "Button window settings", "Tastenfenster-Einstellungen"); Font = new Font("Segoe UI", 9.5f);
@@ -4611,6 +4617,7 @@ namespace Technoscope
             sil.Click += (o, e) => kis("");
             Controls.AddRange(new Control[] { txt, sil, lbl });
             kutu(Dil.T("Hep üstte", "Always on top", "Immer oben"), a.Ustte, v => a.Ustte = v);
+            var chkUstte = (CheckBox)Controls[Controls.Count - 1]; UstteYaz = () => chkUstte.Checked = a.Ustte;
             kutu(Dil.T("Kısayolla farenin yanında aç", "Show at cursor (hotkey)", "Mit Kürzel am Mauszeiger öffnen"), a.Imlecte, v => a.Imlecte = v);
             kutu(Dil.T("Boş tuşları gizle", "Hide unused keys", "Leere Tasten ausblenden"), a.BosGizle, v => a.BosGizle = v);
             kutu(Dil.T("Fare çıkınca gizle", "Hide on leave", "Beim Verlassen ausblenden"), a.AyrilincaGizle, v => a.AyrilincaGizle = v);
@@ -5217,7 +5224,7 @@ namespace Technoscope
     {
         public static void Kaydet(string dosya, Ayar a)
         {
-            var l = new List<string> { "AYAR|dil|" + Dil.Kodlar[Dil.K], Tema.AyarSatiri(), "AYAR|olcek|" + Tema.Olcek, "AYAR|tuspencere|" + (Tema.TusAcikti ? 1 : 0) };
+            var l = new List<string> { "AYAR|dil|" + Dil.Kodlar[Dil.K], Tema.AyarSatiri(), "AYAR|olcek|" + Tema.Olcek, "AYAR|tuspencere|" + (Tema.TusAcikti ? 1 : 0), "AYAR|tepsi|" + (Tema.Tepsi ? 1 : 0) };
             l.AddRange(a.Satirlar());
             Directory.CreateDirectory(Path.GetDirectoryName(dosya));
             File.WriteAllLines(dosya, l.ToArray(), Encoding.UTF8);
@@ -5346,7 +5353,7 @@ namespace Technoscope
             Font = new Font("Segoe UI", 9.5f);
             AutoScaleMode = AutoScaleMode.Dpi;
             AutoScaleDimensions = new SizeF(96f, 96f);
-            ClientSize = new Size(980, 594);
+            ClientSize = new Size(980, 624);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             var header = new Panel { Location = new Point(0, 0), Size = new Size(980, 118), BackColor = Koyu, Tag = "baslik" };
@@ -5400,13 +5407,20 @@ namespace Technoscope
                 catch (Exception ex) { lblAltDurum.Text = Dil.T("Kısayol oluşturulamadı: ", "Could not create the shortcut: ", "Verknüpfung konnte nicht angelegt werden: ") + ex.Message; }
             };
             Controls.AddRange(new Control[] { lblAdres, txtAdres, btnKisayol, lblAltDurum });
+            var chkTepsi = new CheckBox { Text = Dil.T("Çarpıya basınca kapanmasın, saatin yanında çalışsın (tuş penceresi açık kalır)", "Close button keeps it running next to the clock (button window stays open)", "Schließen: neben der Uhr weiterlaufen (Tastenfenster bleibt offen)"), Location = new Point(14, 596), AutoSize = true, Checked = Tema.Tepsi };
+            chkTepsi.CheckedChanged += (o, e) => { Tema.Tepsi = chkTepsi.Checked; Kaydet(); };
+            Controls.Add(chkTepsi);
             vmixAdres = new Control[] { lblAdres, txtAdres }; lblAdres.Visible = txtAdres.Visible = A.Tus.Sayfa == 0;
             Shown += (o, e) => { if (Program.Dongu > 0) DonguTesti(); };
 
             Shown += (o, e) => OlcekBaslat();
             ResizeEnd += (o, e) => OlcekGuncelle();
             SizeChanged += (o, e) => { if (WindowState != sonDurum) { sonDurum = WindowState; OlcekGuncelle(); } };
-            FormClosing += (o, e) => { Tema.TusAcikti = tusPencere != null && tusPencere.Visible; Kaydet(); };
+            FormClosing += (o, e) =>
+            {
+                Tema.TusAcikti = tusPencere != null && tusPencere.Visible; Kaydet();
+                if (TepsiyeGider(e.CloseReason, Tema.Tepsi, Program.Yeniden || Program.Dongu > 0, cikiliyor)) { e.Cancel = true; TepsiyeKucult(); }
+            };
             FormClosed += (o, e) => { if (Etkin == this) Etkin = null; Voicemeeter.IzlemeyiBirak(); SesCihazi.IzlemeyiBirak(); };
             Shown += (o, e) => { ayarKutulariniYaz(); if (ilkKurulum) Kaydet(); };
         }
@@ -6048,6 +6062,7 @@ namespace Technoscope
                 tusSaat.Stop(); VmixMotor.Calistir(false); SesCihazi.Canli.Izle(new string[0]);
                 Program.TusAcik = Program.Yeniden && tusPencere != null && tusPencere.Visible; KisayolBirak();
                 if (tusPencere != null) tusPencere.Close();
+                TepsiKaldir();
             };
             Shown += (o, e) => { if (Program.TusAcik) { Program.TusAcik = false; TusPencereAc(); } };   // dil / tema değişince pencere açık kalsın
         }
@@ -6321,12 +6336,13 @@ namespace Technoscope
         {
             if (tusPencere == null)
             {
-                tusPencere = new TusPencere(() => A.Tus, Kaydet, TusAyarAc, () => { if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); });
+                tusPencere = new TusPencere(() => A.Tus, Kaydet, TusAyarAc, AnaGoster);
                 tusPencere.Icon = Icon;
                 tusPencere.SureDegisti = () => tusSayfaYaz(false);
                 tusPencere.SayfaDegisti = TuslarYenilendi;
                 tusPencere.ProgramAc = SayfaProgramiAc;
                 tusPencere.BoyutDegisti = () => { if (tusAyarPencere != null) tusAyarPencere.BoyutYaz(); };
+                tusPencere.UstteDegisti = () => { if (tusAyarPencere != null) tusAyarPencere.UstteYaz(); };
                 tusPencere.FormClosed += (o, e) => tusPencere = null;
             }
             tusPencere.Ac(imlecte);
@@ -6499,6 +6515,46 @@ namespace Technoscope
             z.Start();
         }
 
+        // v1.15: saatin yanındaki simge. Yalnız ana pencere gizliyken durur.
+        NotifyIcon tepsi; EventWaitHandle goster; System.Windows.Forms.Timer gosterSaat; bool cikiliyor;
+        const string GosterAdi = "TechnoscopeDeck.Goster";
+        // Yalnız kullanıcının çarpısı küçültür: güncelleme, Windows'un kapanması ve dil / tema yenilemesi kapatır
+        internal static bool TepsiyeGider(CloseReason neden, bool secili, bool yeniliyor, bool cikis) { return secili && neden == CloseReason.UserClosing && !yeniliyor && !cikis; }
+        void TepsiyeKucult()
+        {
+            Hide();
+            if (tepsi != null) return;
+            var menu = new ContextMenuStrip();
+            menu.Items.Add(Dil.T("Programı aç", "Open", "Öffnen"), null, (o, e) => AnaGoster());
+            menu.Items.Add(Dil.T("Tuş penceresi aç / kapat", "Button window on / off", "Tastenfenster ein / aus"), null, (o, e) => TusPencereAcKapat(false));
+            menu.Items.Add(Dil.T("Çıkış", "Exit", "Beenden"), null, (o, e) => { cikiliyor = true; Close(); });
+            tepsi = new NotifyIcon { Icon = Icon ?? SystemIcons.Application, Text = Baslik.Length < 64 ? Baslik : "Technoscope Deck", ContextMenuStrip = menu, Visible = true };
+            tepsi.MouseClick += (o, e) => { if (e.Button == MouseButtons.Left) AnaGoster(); };
+            // Kısayol yeniden tıklanırsa ikinci bir program açılmaz, bu pencere gelir
+            goster = new EventWaitHandle(false, EventResetMode.AutoReset, GosterAdi);
+            gosterSaat = new System.Windows.Forms.Timer { Interval = 300 };
+            gosterSaat.Tick += (o, e) => { if (goster != null && goster.WaitOne(0)) AnaGoster(); };
+            gosterSaat.Start();
+        }
+        void TepsiKaldir()
+        {
+            if (gosterSaat != null) { gosterSaat.Dispose(); gosterSaat = null; }
+            if (goster != null) { goster.Close(); goster = null; }
+            if (tepsi != null) { var menu = tepsi.ContextMenuStrip; tepsi.Visible = false; tepsi.Dispose(); tepsi = null; if (menu != null) BeginInvokeGuvenli(menu.Dispose); }
+        }
+        void BeginInvokeGuvenli(Action a) { if (IsHandleCreated && !IsDisposed) BeginInvoke(a); }   // menü kendi tıklaması bitmeden atılmasın
+        void AnaGoster()
+        {
+            Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            Activate(); TepsiKaldir();
+        }
+        // Saatin yanında duran program varsa onu öne getirir
+        internal static bool TepsidekiniGoster()
+        {
+            try { using (var h = EventWaitHandle.OpenExisting(GosterAdi)) h.Set(); return true; }
+            catch { return false; }
+        }
+
         void YenidenAc()
         {
             Kaydet();
@@ -6639,6 +6695,7 @@ namespace Technoscope
             if (args.Length > 0 && args[0] == "--selftest") return Sinama.Calis(args.Length > 1 ? args[1] : "selftest.txt");
             if (args.Length > 0 && args[0] == "--ekran") return EkranGoruntusu(args);
             if (args.Length > 1 && args[0] == "--dongu") Dongu = int.Parse(args[1]);
+            if (args.Length == 0 && AnaForm.TepsidekiniGoster()) return 0;
             int istenen = Dongu;
             Dil.Yukle(AnaForm.AyarDosyasi);
             try { if (Environment.OSVersion.Version.Major >= 6) SetProcessDPIAware(); } catch { }
@@ -6765,6 +6822,9 @@ namespace Technoscope
                     iz.Tasi("0,0", "0,1"); bool degisti = tsur.Tus.T["0,1"].Gecis == "stream" && tsur.Tus.T["0,0"].Gecis == "kayit";
                     iz.Tasi("0,1", "1,1"); kontrol(degisti && tsur.Tus.T["1,1"].Ad == "@youtube" && !tsur.Tus.T.ContainsKey("0,1"), "Tuş sürüklenerek taşınır, dolu tuşla yer değiştirir");
                 }
+                kontrol(AnaForm.TepsiyeGider(CloseReason.UserClosing, true, false, false) && !AnaForm.TepsiyeGider(CloseReason.UserClosing, false, false, false)
+                    && !AnaForm.TepsiyeGider(CloseReason.WindowsShutDown, true, false, false) && !AnaForm.TepsiyeGider(CloseReason.ApplicationExitCall, true, false, false)
+                    && !AnaForm.TepsiyeGider(CloseReason.UserClosing, true, true, false) && !AnaForm.TepsiyeGider(CloseReason.UserClosing, true, false, true), "Çarpı yalnız seçiliyse saatin yanına küçültür");
                 var tcok = new Ayar(); tcok.Tus.SayfaSayisi(3); tcok.Tus.Sayfa = 1;
                 tcok.Tus.T["0,0"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "I" }; tcok.Tus.T["0,1"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "O" }; tcok.Tus.T["1,1"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "B" };
                 using (var iz = new TusIzgara { Al = () => tcok.Tus, Ayar = true })

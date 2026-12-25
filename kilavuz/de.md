@@ -81,7 +81,7 @@ Ein Klick in dieses Fenster nimmt dem Programm, in dem Sie arbeiten, nicht die T
 - Oben links die Seite wechseln; oben rechts Minimieren, Vollbild und Schließen.
 - Die Tasten **Aufnahme, Stream und Vorlage laden** etwa 1 Sekunde **gedrückt halten**. Zu frühes Loslassen bewirkt nichts.
 - Das Mausrad über einer Übergangstaste ändert die Dauer um 100 ms.
-- Rechtsklick: Fenstereinstellungen, Tasten einrichten, Fenster schließen.
+- Rechtsklick: Fenstereinstellungen, Tasten einrichten, **Immer im Vordergrund** (ein / aus), Fenster schließen.
 
 ### Fenstereinstellungen {#ayarlar}
 
@@ -104,6 +104,7 @@ Spalten × Zeilen, Tastengröße, Rahmen und Farben, Deckkraft, **Kürzel zum Ei
 ## Verknüpfung, Updates, Sprache {#program}
 
 - **Desktop-Verknüpfung:** öffnet nach einem Update die neue Version.
+- **Schließen: neben der Uhr weiterlaufen:** das Kästchen unten im Hauptfenster. Ist es angehakt, blendet das Schließen nur das Hauptfenster aus; Tastenfenster und Kürzel arbeiten weiter. Ein Klick auf das Symbol neben der Uhr holt das Programm zurück; Rechtsklick und **Beenden** schließt es ganz.
 - **Nach Updates suchen:** oben rechts. Eine neue Version wird nur mit Ihrer Zustimmung geladen; die Einstellungen bleiben erhalten.
 - Oben rechts Sprache (Türkçe, English, Deutsch) und helles / dunkles Design wählen.
 - Die Einstellungen liegen in `%APPDATA%\Technoscope\Deck.txt`.
