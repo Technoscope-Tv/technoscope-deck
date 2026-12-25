@@ -51,7 +51,7 @@ Seite 1 ist die vMix-Seite: sie kann nicht verschoben oder gelöscht werden.
 
 Für eine eigene Position **Holen (in 3 s)** anklicken und innerhalb von 3 Sekunden auf das Fenster klicken.
 
-Ist **Leere Tasten ausblenden** an, nehmen Zeilen ohne Taste keinen Platz ein; das Tastenfenster wird je nach Seite niedriger oder höher.
+Ist **Leere Tasten ausblenden** an, nehmen Zeilen ohne Taste keinen Platz ein; das Tastenfenster wird je nach Seite niedriger oder höher. Das gilt auch für leere Spalten rechts: das Fenster wird so schmal, wie es die Seitenreiter erlauben.
 
 ## Seiten {#sayfalar}
 

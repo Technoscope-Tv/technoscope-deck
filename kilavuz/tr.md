@@ -51,7 +51,7 @@ Fiziksel Stream Deck olmadan, ekrandaki tuşlarla vMix'i, programları, sesleri 
 
 Kayıtlı bir yeri almak için özel yerleşimde **Al (3 sn sonra)**'ya basıp 3 saniye içinde pencereye tıklayın.
 
-**Boş tuşları gizle** açıkken hiç tuşu olmayan satırlar yer tutmaz; tuş penceresi her sayfada tuşlara göre kısalır ya da uzar.
+**Boş tuşları gizle** açıkken hiç tuşu olmayan satırlar yer tutmaz; tuş penceresi her sayfada tuşlara göre kısalır ya da uzar. Sağdaki boş sütunlar için de aynısı olur: pencere sekmeler sığacak kadar daralır.
 
 ## Sayfalar {#sayfalar}
 

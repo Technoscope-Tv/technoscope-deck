@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.20.0.0")]
-[assembly: AssemblyFileVersion("1.20.0.0")]
+[assembly: AssemblyVersion("1.21.0.0")]
+[assembly: AssemblyFileVersion("1.21.0.0")]
 
 namespace Technoscope
 {
@@ -1614,6 +1614,8 @@ namespace Technoscope
             float o = saydam || uzunluk > 1.8f ? Math.Min(x, y) : Math.Max(x, y);
             return new RectangleF(r.X + (r.Width - b.Width * o) / 2, r.Y + (r.Height - b.Height * o) / 2, b.Width * o, b.Height * o);
         }
+        public static bool Saydam(string yol) { return Kaplar(yol) && Kapak(yol).Value; }
+        public static Bitmap Kirpik(string yol) { return Kapak(yol).Key; }   // çevresindeki boşluk atılmış hali
         public static void KapakCiz(Graphics g, string yol, RectangleF r) { var k = Kapak(yol); g.DrawImage(k.Key, KapakYeri(k.Key.Size, k.Value, r)); }
         const int PlatformSayisi = 8;
         public static string HazirAd(string[] h) { return h.Length < 4 ? h[1] : Dil.T(h[1], h[2], h[3]); }
@@ -3642,9 +3644,9 @@ namespace Technoscope
 
         RectangleF Hucre(int r, int c)
         {
-            var a = Al(); var satirlar = GorunenSatirlar(a, Ayar); int sira = satirlar.IndexOf(r), n = satirlar.Count; if (sira < 0) return RectangleF.Empty;
-            float o = Ara, kn = Ayar ? 0.06f : Kenar, boy = Math.Min(Width / (a.Sutun + o * (a.Sutun - 1) + 2 * kn), Height / (n + o * (n - 1) + 2 * kn));
-            float x = (Width - boy * (a.Sutun + o * (a.Sutun - 1))) / 2, y = (Height - boy * (n + o * (n - 1))) / 2;
+            var a = Al(); var satirlar = GorunenSatirlar(a, Ayar); int sira = satirlar.IndexOf(r), n = satirlar.Count, su = GorunenSutun(a, Ayar); if (sira < 0 || c >= su) return RectangleF.Empty;
+            float o = Ara, kn = Ayar ? 0.06f : Kenar, boy = Math.Min(Width / (su + o * (su - 1) + 2 * kn), Height / (n + o * (n - 1) + 2 * kn));
+            float x = (Width - boy * (su + o * (su - 1))) / 2, y = (Height - boy * (n + o * (n - 1))) / 2;
             return new RectangleF(x + c * boy * (1 + o), y + sira * boy * (1 + o), boy, boy);
         }
         // Tuş penceresinde "Boş tuşları gizle" açıkken hiç tuşu olmayan satır yer tutmaz: pencere sayfaya göre kısalır, uzar
@@ -3659,6 +3661,14 @@ namespace Technoscope
             }
             if (l.Count == 0) l.Add(0);   // bomboş sayfada tek satırlık yer kalır
             return l;
+        }
+        // Sütunlar da öyle: sağdaki boş sütunlar yer tutmaz, pencere sağdan daralır
+        public static int GorunenSutun(TusAyar a, bool ayar)
+        {
+            if (ayar || !a.BosGizle) return a.Sutun;
+            for (int c = a.Sutun - 1; c > 0; c--)
+                for (int r = 0; r < a.Satir; r++) { var t = a.Al(TusAyar.Yer(r, c)); if (t != null && t.Tur != "") return c + 1; }
+            return 1;
         }
         // Virtual Stream Deck'in ölçüleri: 104 piksellik tuşta ara 22, kenar 28, halka 4, köşe 22
         public const float Ara = 22 / 104f, Kenar = 28 / 104f, Halka = 4 / 104f, Kose = 22 / 104f;
@@ -4110,7 +4120,9 @@ namespace Technoscope
                 else if (sure != "") { isim = sure; buyuk = false; }   // küçük görüntüde süre altta; üstteki ad küçülmesin
             }
             // v1.7: kendi resmi hangi tür tuşta olursa olsun tamamını kaplar; yazılan ad altta, tuşun durumu renkli çerçevede kalır
-            bool kendiResim = !bos && !t.GirisIster && (t.Tur != "islev" || logoResim) && TusLogo.Kaplar(t.Ad);
+            // Home Assistant tuşunda saydam simge büyütülmez: ev işareti gibi ortada durur, açık / kapalı rengi tüm tuşta görünür
+            bool haSimge = !bos && t.Tur == "ha" && TusLogo.Saydam(t.Ad);
+            bool kendiResim = !bos && !haSimge && !t.GirisIster && (t.Tur != "islev" || logoResim) && TusLogo.Kaplar(t.Ad);
             if (kendiResim) { kapak = TusLogo.Al(t.Ad); ust = ""; isimRenk = Color.White; isim = t.Tur == "islev" ? (t.Sure > 0 ? t.Sure + " ms" : "") : t.Yazi.Trim(); }
             if (!bos && !Ayar && VmixMotor.Hatali(yer)) { isim = t.Tur == "ptz" ? Dil.T("Cevap yok", "No reply", "Keine Antwort") : Dil.T("Gönderilemedi", "Not sent", "Nicht gesendet"); isimRenk = Color.FromArgb(255, 150, 30); }
             using (var yol = Yuvarlak(r, dis.Width * Kose - h))
@@ -4131,7 +4143,7 @@ namespace Technoscope
                             g.DrawString(t.No.ToString(), f, Brushes.White, new RectangleF(r.X, r.Y + 28 * k, r.Width, 82 * k), of2);
                     else if ((t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm" || t.Tur == "ses" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sistem" || t.Tur == "ha") && TusLogo.Al(t.Ad) != null)
                     {
-                        var logo = TusLogo.Al(t.Ad); var alan = new RectangleF(r.X + 14 * k, r.Y + 34 * k, r.Width - 28 * k, 74 * k);
+                        var logo = haSimge ? TusLogo.Kirpik(t.Ad) : TusLogo.Al(t.Ad); var alan = new RectangleF(r.X + 14 * k, r.Y + 34 * k, r.Width - 28 * k, 74 * k);
                         float o2 = Math.Min(alan.Width / logo.Width, alan.Height / logo.Height);
                         var yer2 = new RectangleF(alan.X + (alan.Width - logo.Width * o2) / 2, alan.Y + (alan.Height - logo.Height * o2) / 2, logo.Width * o2, logo.Height * o2);
                         if (zemin != Color.Black && t.Ad.StartsWith("@") && !LogoKitap.Benim(t.Ad)) BeyazCiz(g, logo, yer2);   // hazır logo renkli zeminde beyaz
@@ -4356,7 +4368,7 @@ namespace Technoscope
         public Action UstteDegisti;   // sağ tıktan "Hep üstte" değişti
         // Kamera: tuşa basınca ızgaranın sağında görünür; görüntüye tıklayınca büyük pencerede açılır
         public Action<string, string> KameraBuyut;
-        string kameraId = "", kameraAd = ""; Rectangle kameraAlan, kameraKapat; Bitmap kameraCizilen; System.Windows.Forms.Timer kameraSaat; int? kameraEskiSol;
+        string kameraId = "", kameraAd = ""; Rectangle kameraAlan, kameraKapat; Bitmap kameraCizilen; System.Windows.Forms.Timer kameraSaat; int? eskiSol; int kayanSol;
         const float KameraEni = 3.6f;   // tuş boyuna göre
         public void KameraAcKapat(string id, string ad)
         {
@@ -4378,8 +4390,6 @@ namespace Technoscope
         {
             kameraId = izgara.GorunenKamera = ""; kameraAlan = kameraKapat = Rectangle.Empty; if (kameraSaat != null) kameraSaat.Stop();
             Yenile();
-            if (kameraEskiSol.HasValue && !buyuk) Left = kameraEskiSol.Value;
-            kameraEskiSol = null;
         }
         public Rectangle KameraYeri { get { return kameraAlan; } }
         readonly TusIzgara izgara; readonly SesCubuklari ses; readonly Func<TusAyar> al; readonly Action kaydet;
@@ -4407,9 +4417,11 @@ namespace Technoscope
         // Sürüklenen boya göre tuş boyutu: pencere her zaman tuşlara tam oturur, karşı kenar yerinde kalır
         public void Boyutlandir(int kenar, Rectangle ilk, int ilkBoy, int dx, int dy)
         {
-            var a = al(); int n = ses.Satirlar().Count, satir = TusIzgara.GorunenSatirlar(a, false).Count;
-            float en = a.Sutun + (a.Sutun - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar + (kameraId == "" ? 0 : KameraEni), boyK = satir + (satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar + (n == 0 ? 0 : TusIzgara.Kenar * 2 / 3);
-            float yatay = (ilk.Width + ((kenar & 1) != 0 ? -dx : (kenar & 2) != 0 ? dx : 0)) / en / olcek;
+            var a = al(); int n = ses.Satirlar().Count, satir = TusIzgara.GorunenSatirlar(a, false).Count, su = TusIzgara.GorunenSutun(a, false);
+            float en = su + (su - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar + (kameraId == "" ? 0 : KameraEni), boyK = satir + (satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar + (n == 0 ? 0 : TusIzgara.Kenar * 2 / 3);
+            float genis = ilk.Width + ((kenar & 1) != 0 ? -dx : (kenar & 2) != 0 ? dx : 0);
+            // Sekmeler yüzünden pencere tuşlardan genişse sürükleme oranla hesaplanır
+            float yatay = ilk.Width > en * ilkBoy * olcek + 2 ? ilkBoy * genis / ilk.Width : genis / en / olcek;
             float dikey = (ilk.Height + ((kenar & 4) != 0 ? -dy : (kenar & 8) != 0 ? dy : 0) - n * ses.SatirBoyu - izgara.Top) / boyK / olcek;
             float boy = (kenar & 3) == 0 ? dikey : (kenar & 12) == 0 ? yatay : Math.Abs(yatay - ilkBoy) > Math.Abs(dikey - ilkBoy) ? yatay : dikey;
             a.TusBoy = Math.Max(40, Math.Min(200, (int)Math.Round(boy)));
@@ -4532,6 +4544,19 @@ namespace Technoscope
             return Math.Max(0, ust + ib + (int)Math.Round(11 * olcek) - (int)(boy * TusIzgara.Kenar));
         }
 
+        // Pencere bundan dar olmaz: üstteki sekmeler (tam boylarıyla) ve sağdaki üç düğme sığmalı
+        int EnAzEn(TusAyar a, float boy)
+        {
+            int ust, ib; UstBant(boy, 100000, out ust, out ib); int ara = ib + (int)(8 * olcek), en = (int)(28 * olcek) + 2 * ara + ib;
+            if (a.Sayfalar.Count > 1)
+            {
+                float px; int bosluk = (int)(6 * olcek);
+                var l = SayfaNumaralari.Yerler(a.SayfaAdlari(), 0, ust, ib, bosluk, 100000, out px);
+                en += l[l.Count - 1].Right + (int)(10 * olcek);
+            }
+            return en;
+        }
+
         // 1. sayfada vMix'in, diğerlerinde sayfaya bağlı programın uyarısı
         void UyariYaz(TusAyar a)
         {
@@ -4549,24 +4574,30 @@ namespace Technoscope
         {
             if (WindowState == FormWindowState.Minimized) return;
             var a = al(); if (TopMost != a.Ustte) TopMost = a.Ustte;
-            if (kameraId != "" && !a.EvSayfasi) { kameraId = izgara.GorunenKamera = ""; if (kameraSaat != null) kameraSaat.Stop(); if (kameraEskiSol.HasValue && !buyuk) Left = kameraEskiSol.Value; kameraEskiSol = null; }
+            if (kameraId != "" && !a.EvSayfasi) { kameraId = izgara.GorunenKamera = ""; if (kameraSaat != null) kameraSaat.Stop(); }
             UyariYaz(a); opak = (byte)(a.Opaklik * 255 / 100); if (!Katmanli) Opacity = a.Opaklik / 100.0;
-            float boy = a.TusBoy * olcek; int satir = TusIzgara.GorunenSatirlar(a, false).Count, n = ses.Satirlar().Count, kn = (int)Math.Round(boy * TusIzgara.Kenar), sh = n * ses.SatirBoyu;
-            int w = (int)Math.Round(boy * (a.Sutun + (a.Sutun - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar)), h = (int)Math.Round(boy * (satir + (satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
-            int ust, ib, ek = UstBant(boy, w, out ust, out ib);
+            float boy = a.TusBoy * olcek; int su = TusIzgara.GorunenSutun(a, false), satir = TusIzgara.GorunenSatirlar(a, false).Count, n = ses.Satirlar().Count, kn = (int)Math.Round(boy * TusIzgara.Kenar), sh = n * ses.SatirBoyu;
+            int w = (int)Math.Round(boy * (su + (su - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar)), h = (int)Math.Round(boy * (satir + (satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
+            int gen = Math.Max(w, EnAzEn(a, boy));
+            int ust, ib, ek = UstBant(boy, gen, out ust, out ib);
             izgara.Bounds = new Rectangle(0, ek, w, h); ses.Bounds = new Rectangle(kn, ek + h - kn / 3, w - 2 * kn, sh);
-            var boyut = new Size(w, ek + (n == 0 ? h : h + sh + kn * 2 / 3));
+            var boyut = new Size(gen, ek + (n == 0 ? h : h + sh + kn * 2 / 3));
             kameraAlan = kameraKapat = Rectangle.Empty;
             var kare = kameraId == "" ? null : HomeAssistant.Kare(kameraId); kameraCizilen = kare;
             float oran = kare == null ? 9f / 16 : Math.Max(0.4f, Math.Min(1.4f, kare.Height / (float)kare.Width));
             if (kameraId != "" && !buyuk)
             {
                 int kw = (int)Math.Round(boy * KameraEni), rw = kw - kn, rh = (int)Math.Round(rw * oran);
-                kameraAlan = new Rectangle(w, ek + kn, rw, rh);
-                boyut = new Size(w + kw, Math.Max(boyut.Height, ek + rh + 2 * kn));
-                // Ekranın sağından taşacaksa pencere sola kayar, kamera kapanınca yerine döner
+                kameraAlan = new Rectangle(gen, ek + kn, rw, rh);
+                boyut = new Size(gen + kw, Math.Max(boyut.Height, ek + rh + 2 * kn));
+            }
+            // Ekranın sağından taşacaksa pencere sola kayar; yeniden sığınca (kamera kapanınca, dar sayfada) yerine döner
+            if (!buyuk && Visible)
+            {
+                if (eskiSol.HasValue && Left == kayanSol) Left = eskiSol.Value;
+                eskiSol = null;
                 var alan = Screen.FromControl(this).WorkingArea;
-                if (Visible && Left + boyut.Width > alan.Right && Left > alan.Left) { if (!kameraEskiSol.HasValue) kameraEskiSol = Left; Left = Math.Max(alan.Left, alan.Right - boyut.Width); }
+                if (Left + boyut.Width > alan.Right && Left > alan.Left) { eskiSol = Left; Left = kayanSol = Math.Max(alan.Left, alan.Right - boyut.Width); }
             }
             if (buyuk)
             {
@@ -4575,7 +4606,7 @@ namespace Technoscope
                 int kw = kameraId == "" ? 0 : (int)(tumu.Width * 0.36f);
                 var ekran = new Rectangle(tumu.X, tumu.Y, tumu.Width - kw, tumu.Height);
                 int alt = n == 0 ? 0 : sh + kn * 2 / 3;
-                boy = Math.Min(ekran.Width / (a.Sutun + (a.Sutun - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar), (ekran.Height - alt) / (satir + (satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
+                boy = Math.Min(ekran.Width / (su + (su - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar), (ekran.Height - alt) / (satir + (satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
                 ek = UstBant(boy, ekran.Width, out ust, out ib);
                 boy = Math.Min(boy, (ekran.Height - alt - ek) / (satir + (satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
                 izgara.Bounds = new Rectangle(0, ek, ekran.Width, ekran.Height - alt - ek); ses.Bounds = new Rectangle(kn, ekran.Height - alt - kn / 3, ekran.Width - 2 * kn, sh);

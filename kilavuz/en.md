@@ -51,7 +51,7 @@ Page 1 is the vMix page: it cannot be moved or deleted.
 
 To save a custom position, click **Take (in 3 s)** and click the window within 3 seconds.
 
-With **Hide unused keys** on, rows without any button take no space; the button window gets shorter or taller on each page.
+With **Hide unused keys** on, rows without any button take no space; the button window gets shorter or taller on each page. The same goes for empty columns on the right: the window narrows as far as the tabs allow.
 
 ## Pages {#sayfalar}
 
