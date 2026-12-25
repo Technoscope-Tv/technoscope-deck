@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.25.0.0")]
-[assembly: AssemblyFileVersion("1.25.0.0")]
+[assembly: AssemblyVersion("1.26.0.0")]
+[assembly: AssemblyFileVersion("1.26.0.0")]
 
 namespace Technoscope
 {
@@ -1616,6 +1616,14 @@ namespace Technoscope
         }
         public static bool Saydam(string yol) { return Kaplar(yol) && Kapak(yol).Value; }
         public static Bitmap Kirpik(string yol) { return Kapak(yol).Key; }   // çevresindeki boşluk atılmış hali
+        // Programın simgesi: çevresindeki boşluk atılır (küçük simge büyük boş karede gelebiliyor)
+        static readonly Dictionary<string, Bitmap> kirpilanlar = new Dictionary<string, Bitmap>();
+        public static Bitmap Kirp(string anahtar, Bitmap b)
+        {
+            Bitmap k; if (kirpilanlar.TryGetValue(anahtar, out k)) return k;
+            var dolu = DoluAlan(b, new Rectangle(0, 0, b.Width, b.Height));
+            return kirpilanlar[anahtar] = dolu.Width > 0 && dolu.Height > 0 ? b.Clone(dolu, b.PixelFormat) : b;
+        }
         public static void KapakCiz(Graphics g, string yol, RectangleF r) { var k = Kapak(yol); g.DrawImage(k.Key, KapakYeri(k.Key.Size, k.Value, r)); }
         const int PlatformSayisi = 8;
         public static string HazirAd(string[] h) { return h.Length < 4 ? h[1] : Dil.T(h[1], h[2], h[3]); }
@@ -3947,7 +3955,7 @@ namespace Technoscope
             }
             var dis = r; float h = Math.Max(1f, r.Width * Halka); r.Inflate(-h, -h);   // halka tuşun içinde
             float k = r.Width / 144f; Color serit = Color.FromArgb(90, 90, 96), kirmizi = Color.FromArgb(214, 32, 24);
-            string ust = "", isim = "", simge = "", buyukYazi = ""; bool cizgili = false; Color isimRenk = Color.White; Image resim = null; bool ikon = false, buyuk = false, logoResim = false; Image kapak = null;
+            string ust = "", isim = "", simge = "", buyukYazi = ""; bool cizgili = false; Color isimRenk = Color.White; Image resim = null; bool ikon = false, buyuk = false, logoResim = false, programSimge = false; Image kapak = null;
             Color zemin = bos && a.Cerceve && ColorTranslator.FromHtml(a.Zemin).GetBrightness() > 0.5f ? Color.FromArgb(205, 211, 219) : Color.Black;   // açık pencerede boş tuş da açık
             if (!bos && t.GirisIster)
             {
@@ -3978,7 +3986,7 @@ namespace Technoscope
                 else if (t.Gecis == "slogo") { if (TusLogo.Al(t.Ad) == null) { isim = Dil.T("Logo seç", "Choose logo", "Logo wählen"); isimRenk = Color.FromArgb(255, 170, 70); } else isim = ""; }
                 else if (sk[8] == "" && t.Giris.Trim() == "") isimRenk = Color.FromArgb(255, 170, 70);
                 // Program ve dosyada kendi simgesi gösterilir
-                if ((t.Gecis == "sprogram" || t.Gecis == "sdosya") && TusLogo.Al(t.Ad) == null) { var kendi = Sistem.Simge(t.Giris); if (kendi != null) { resim = kendi; logoResim = true; simge = ""; } }
+                if ((t.Gecis == "sprogram" || t.Gecis == "sdosya") && TusLogo.Al(t.Ad) == null) { var kendi = Sistem.Simge(t.Giris); if (kendi != null) { kapak = TusLogo.Kirp(t.Giris, kendi); programSimge = true; simge = ""; } }   // öbür resimler gibi tuşu doldurur
             }
             else if (!bos && (t.Tur == "sistem" || t.Tur == "sayfa" && t.Gecis != "sayfano") && t.Ad != "" && (!t.Ad.StartsWith("@") || LogoKitap.Benim(t.Ad)) && TusLogo.Al(t.Ad) != null)
             {
@@ -4135,7 +4143,7 @@ namespace Technoscope
                     var eski = g.Save(); g.SetClip(yol, System.Drawing.Drawing2D.CombineMode.Intersect);
                     if (kapak != null)
                     {
-                        if (kendiResim) TusLogo.KapakCiz(g, t.Ad, r); else g.DrawImage(kapak, r);
+                        if (kendiResim) TusLogo.KapakCiz(g, t.Ad, r); else if (programSimge) g.DrawImage(kapak, TusLogo.KapakYeri(kapak.Size, true, r)); else g.DrawImage(kapak, r);
                         if (kendiResim && zemin != Color.Black) using (var p = new Pen(zemin, 16 * k)) g.DrawPath(p, yol);
                         if (isim != "") using (var f = new SolidBrush(Color.FromArgb(170, 0, 0, 0))) g.FillRectangle(f, r.X, r.Y + 112 * k, r.Width, r.Height - 112 * k);
                         if (Efekt.Caliyor(t.Giris)) using (var p = new Pen(Color.FromArgb(255, 214, 0), 16 * k)) g.DrawPath(p, yol);   // çalıyor
