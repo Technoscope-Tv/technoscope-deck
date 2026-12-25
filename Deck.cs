@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.27.0.0")]
-[assembly: AssemblyFileVersion("1.27.0.0")]
+[assembly: AssemblyVersion("1.28.0.0")]
+[assembly: AssemblyFileVersion("1.28.0.0")]
 
 namespace Technoscope
 {
@@ -2980,6 +2980,9 @@ namespace Technoscope
     static class Uygulamalar
     {
         public const string Onek = "shell:AppsFolder\\";
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageW")] static extern IntPtr SolukYaz(IntPtr kutu, int ileti, IntPtr odakta, string yazi);
+        // Boş kutunun içinde soluk ipucu (yazmaya başlayınca kaybolur)
+        public static void Ipucu(TextBox kutu, string yazi) { if (Path.DirectorySeparatorChar == '\\' && kutu.IsHandleCreated) SolukYaz(kutu.Handle, 0x1501 /* EM_SETCUEBANNER */, (IntPtr)1, yazi); }
         public class Uyg { public string Ad, Kimlik; }
         static volatile List<Uyg> liste; static int aliyor;
         public static List<Uyg> Liste { get { return liste; } }
@@ -6396,6 +6399,7 @@ namespace Technoscope
                     if (txtDeger.Multiline != metin) { txtDeger.Multiline = metin; txtDeger.AcceptsReturn = metin; } txtDeger.Height = metin ? cmbNo.Bottom - cmbGiris.Top : cmbGiris.Height;
                     var deger = ozel ? (t.Giris.Contains(",") ? t.Giris.Split(';').Last() : "") : sis == "sprogram" && Uygulamalar.Ad(t.Giris) != "" ? Uygulamalar.Ad(t.Giris) : t.Giris;
                     if (txtDeger.Text != deger) txtDeger.Text = deger;
+                    Uygulamalar.Ipucu(txtDeger, sis == "sprogram" ? Dil.T("Uygulama adını yazın…", "Type an app name…", "App-Namen eingeben…") : "");
                     if (pen)
                     {
                         etiketler[2].Text = Dil.T("Ekran", "Screen", "Bildschirm");
