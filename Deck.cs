@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.28.0.0")]
-[assembly: AssemblyFileVersion("1.28.0.0")]
+[assembly: AssemblyVersion("1.29.0.0")]
+[assembly: AssemblyFileVersion("1.29.0.0")]
 
 namespace Technoscope
 {
@@ -3100,6 +3100,17 @@ namespace Technoscope
         public static string[] Bul(string id) { return Liste.FirstOrDefault(x => x[0] == id) ?? Liste[0]; }
         public static string UzunAd(string id) { var k = Bul(id); return Dil.T(k[4], k[5], k[6]); }
         // Tuşun altında yazan: verilen ad yoksa açılacak şeyin adı
+        // Program ve dosya tuşunda ad kutusu silinince bu işaret saklanır: tuşta yazı olmaz.
+        // Hiç dokunulmamış (boş) adda programın ya da dosyanın adı yazmayı sürdürür.
+        public const string AdYok = "\u200B";
+        public static bool AdliTur(VmixTus t) { return t.Tur == "sistem" && (t.Gecis == "sprogram" || t.Gecis == "sdosya"); }
+        // Ad kutusunda görünen: tuşta ne yazıyorsa o
+        public static string KutuAdi(VmixTus t)
+        {
+            if (t.Yazi == AdYok) return "";
+            return t.Yazi == "" && AdliTur(t) && t.Giris.Trim() != "" && !TusLogo.Kaplar(t.Ad) ? Etiket(t) : t.Yazi;
+        }
+        public static string YazilanAd(VmixTus t, string yazi) { return yazi == "" && AdliTur(t) && t.Giris.Trim() != "" ? AdYok : yazi; }
         public static string Etiket(VmixTus t)
         {
             var k = Bul(t.Gecis); var v = (t.Giris ?? "").Trim();
@@ -4226,6 +4237,7 @@ namespace Technoscope
             bool haSimge = !bos && t.Tur == "ha" && TusLogo.Saydam(t.Ad);
             bool kendiResim = !bos && !haSimge && !t.GirisIster && (t.Tur != "islev" || logoResim) && TusLogo.Kaplar(t.Ad);
             if (kendiResim) { kapak = TusLogo.Al(t.Ad); ust = ""; isimRenk = Color.White; isim = t.Tur == "islev" ? (t.Sure > 0 ? t.Sure + " ms" : "") : t.Yazi.Trim(); }
+            if (isim == Sistem.AdYok) isim = "";
             if (!bos && !Ayar && VmixMotor.Hatali(yer)) { isim = t.Tur == "ptz" ? Dil.T("Cevap yok", "No reply", "Keine Antwort") : Dil.T("Gönderilemedi", "Not sent", "Nicht gesendet"); isimRenk = Color.FromArgb(255, 150, 30); }
             using (var yol = Yuvarlak(r, dis.Width * Kose - h))
             {
@@ -6263,7 +6275,7 @@ namespace Technoscope
                 bool yalnizLogo = tur_ == "logo";
                 gecisDoldur(yalnizLogo ? "sistem" : t.Tur == "panel" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem" ? tur_ : "islev");
                 cmbGecis.SelectedIndex = !islevli(t.Tur) ? -1 : secenekler.FindIndex(x => x[0] == t.Tur && (t.Tur == "key" || x[1] == t.Gecis));
-                if (txtYazi.Text != t.Yazi) txtYazi.Text = t.Yazi; txtYazi.Enabled = t.Tur == "key" || t.Tur == "keyon" || t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm" || t.Tur == "ses" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem" || t.Tur == "ha";
+                var kutuAdi = Sistem.KutuAdi(t); if (txtYazi.Text != kutuAdi) txtYazi.Text = kutuAdi; txtYazi.Enabled = t.Tur == "key" || t.Tur == "keyon" || t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm" || t.Tur == "ses" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem" || t.Tur == "ha";
                 nudSure2.Value = t.Tur == "cihaz" ? 0 : t.Sure;
                 int r = Array.IndexOf(sureler, t.Resim); cmbResim.SelectedIndex = r < 0 ? 2 : r;
                 cmbGiris.Enabled = t.GirisIster; cmbNo.Enabled = t.Tur == "key" || t.Tur == "keyon" || stinger || stream; cmbGecis.Enabled = islevli(t.Tur);
@@ -6621,7 +6633,7 @@ namespace Technoscope
                 var d = degerler[i];
                 degistir(t => { if (t.Gecis == "ca_kayit") { t.Giris = ""; t.Ad = d[0]; } else { t.Giris = d[0]; t.Ad = d[0] == "" ? "" : d[1]; } });
             };
-            txtYazi.TextChanged += (o, e) => degistir(t => t.Yazi = txtYazi.Text);
+            txtYazi.TextChanged += (o, e) => degistir(t => t.Yazi = Sistem.YazilanAd(t, txtYazi.Text));
             cmbGiris.DropDown += (o, e) => { var t = secili(); if (t != null && t.GirisIster) girisYaz(cmbGiris, t.Giris, t.Ad, false); };
             cmbGiris.SelectedIndexChanged += (o, e) => { var s = cmbGiris.SelectedItem as TusSecim; if (s != null) degistir(t => { t.Giris = s.Key; t.Ad = s.Ad; }); };
             cmbNo.SelectedIndexChanged += (o, e) => degistir(t =>
@@ -7560,6 +7572,9 @@ namespace Technoscope
                 kontrol(HomeAssistant.AyarVarliklari("{\"result\":{\"entities\":[{\"ei\":\"vacuum.d\",\"di\":\"d1\"},{\"ei\":\"button.d_go_home\",\"di\":\"d1\"},{\"ei\":\"switch.a\",\"di\":\"d2\"}]}}").SetEquals(new[] { "vacuum.d", "button.d_go_home" }), "Süpürgenin satırları listeden ayrılır");
                 var uygl = new List<Uygulamalar.Uyg> { new Uygulamalar.Uyg { Ad = "Not Defteri", Kimlik = "a" }, new Uygulamalar.Uyg { Ad = "WhatsApp", Kimlik = "b!App" }, new Uygulamalar.Uyg { Ad = "Sticky Notes", Kimlik = "c" } };
                 kontrol(Uygulamalar.Ara(uygl, "not").Select(x => x.Kimlik).SequenceEqual(new[] { "a", "c" }) && Uygulamalar.Ara(uygl, "wha").Count == 1 && Uygulamalar.Ara(uygl, "C:\\x").Count == 0 && Uygulamalar.Ara(uygl, "").Count == 0, "Uygulama adı yazınca öneriler");
+                var adli = new VmixTus { Tur = "sistem", Gecis = "sprogram", Giris = "c.exe" };
+                bool adGorundu = Sistem.KutuAdi(adli) == "c"; adli.Yazi = Sistem.YazilanAd(adli, "");
+                kontrol(adGorundu && Sistem.KutuAdi(adli) == "" && adli.Yazi == Sistem.AdYok && adli.Yazi.Trim() != "", "Program tuşunda silinen ad geri gelmez");
                 if (Path.DirectorySeparatorChar == '\\')
                 {
                     var kurulu = Uygulamalar.Oku(); int simgeli = kurulu.Take(15).Count(x => Sistem.Simge(Uygulamalar.Onek + x.Kimlik) != null);
