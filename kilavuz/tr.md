@@ -104,7 +104,7 @@ vMix sayfası dışındaki bir sayfada boş tuşa tıklayın, **Tuş türü: Hom
 1. **Bağlantı…**: Home Assistant adresinizi ve erişim anahtarınızı yazın. Anahtar: Home Assistant'ta sol altta adınız → **Güvenlik** → **Uzun ömürlü erişim anahtarları** → **Anahtar oluştur**. **Dene** ile kontrol edin.
 2. **Cihaz** listesinden ışık, priz, sahne, betik, perde, kilit vb. seçin. Adı tuşa kendiliğinden yazılır; değiştirebilirsiniz.
 
-Açık cihazın tuşu turuncu olur ve üstünde **AÇIK** yazar. Kilit ve perde / garaj kapısı yanlışlıkla açılmasın diye **basılı tutulur**. Anahtar bu bilgisayarda şifreli saklanır, yedeğe girmez; başka bilgisayarda yeniden girin.
+Tuş, cihaz açıkken **yeşil**, kapalıyken **kırmızı** olur; üstünde durumu yazar. Kilit ve perde / garaj kapısı yanlışlıkla açılmasın diye **basılı tutulur**. Anahtar bu bilgisayarda şifreli saklanır, yedeğe girmez; başka bilgisayarda yeniden girin.
 
 ## Yedek {#yedek}
 

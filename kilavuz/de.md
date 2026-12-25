@@ -104,7 +104,7 @@ Auf einer anderen Seite als der vMix-Seite eine leere Taste anklicken und **Tast
 1. **Verbindung…**: Adresse und Zugriffstoken eingeben. Token: in Home Assistant unten links auf den Namen → **Sicherheit** → **Langlebige Zugriffstoken** → **Token erstellen**. Mit **Testen** prüfen.
 2. In der Liste **Gerät** Licht, Schalter, Szene, Skript, Rollladen, Schloss usw. wählen. Der Name kommt auf die Taste; er kann geändert werden.
 
-Ist das Gerät an, wird die Taste orange und zeigt **AN**. Schlösser und Rollläden / Garagentore müssen **gehalten** werden, damit sie nicht versehentlich öffnen. Das Token wird auf diesem Rechner verschlüsselt gespeichert und ist nicht Teil der Sicherung.
+Die Taste ist **grün**, wenn das Gerät an ist, und **rot**, wenn es aus ist; oben steht der Zustand. Schlösser und Rollläden / Garagentore müssen **gehalten** werden, damit sie nicht versehentlich öffnen. Das Token wird auf diesem Rechner verschlüsselt gespeichert und ist nicht Teil der Sicherung.
 
 ## Sicherung {#yedek}
 

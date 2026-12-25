@@ -104,7 +104,7 @@ On a page other than the vMix page, click an empty button and choose **Button ty
 1. **Connection…**: enter your Home Assistant address and access token. Token: in Home Assistant click your name at the bottom left → **Security** → **Long-lived access tokens** → **Create token**. Check it with **Test**.
 2. Pick a light, switch, scene, script, cover, lock and so on from the **Device** list. Its name is put on the button; you can change it.
 
-The button of a device that is on turns orange and shows **ON**. Locks and covers / garage doors must be **held**, so they are not opened by accident. The token is stored encrypted on this computer and is not part of backups; enter it again on another computer.
+The button is **green** when the device is on and **red** when it is off, and shows the state on top. Locks and covers / garage doors must be **held**, so they are not opened by accident. The token is stored encrypted on this computer and is not part of backups; enter it again on another computer.
 
 ## Backup {#yedek}
 

@@ -21,8 +21,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.16.0.0")]
-[assembly: AssemblyFileVersion("1.16.0.0")]
+[assembly: AssemblyVersion("1.17.0.0")]
+[assembly: AssemblyFileVersion("1.17.0.0")]
 
 namespace Technoscope
 {
@@ -4019,7 +4019,8 @@ namespace Technoscope
                     bool kilit = HomeAssistant.Alan(t.Giris) == "lock", perde = HomeAssistant.Alan(t.Giris) == "cover", on = HomeAssistant.Acik(v.Durum);
                     ust = v.Durum == "unavailable" || v.Durum == "unknown" ? Dil.T("YOK", "UNAVAILABLE", "FEHLT") : kilit ? (v.Durum == "locked" ? Dil.T("KİLİTLİ", "LOCKED", "VERRIEGELT") : Dil.T("KİLİT AÇIK", "UNLOCKED", "OFFEN"))
                         : perde || HomeAssistant.Alan(t.Giris) == "automation" ? (on ? Dil.T("AÇIK", perde ? "OPEN" : "ON", perde ? "OFFEN" : "AN") : Dil.T("KAPALI", perde ? "CLOSED" : "OFF", perde ? "ZU" : "AUS")) : on ? Dil.T("AÇIK", "ON", "AN") : Dil.T("KAPALI", "OFF", "AUS");
-                    if (on) zemin = Color.FromArgb(196, 128, 0);
+                    // Açık yeşil, kapalı kırmızı; ulaşılamayan cihaz siyah kalır
+                    if (v.Durum != "unavailable" && v.Durum != "unknown") zemin = on ? Color.FromArgb(27, 128, 56) : Color.FromArgb(200, 36, 30);
                 }
             }
             else if (!bos && t.Tur == "panel")
