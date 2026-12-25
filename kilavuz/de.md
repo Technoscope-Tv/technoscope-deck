@@ -1,0 +1,119 @@
+# Technoscope Deck · Handbuch {#baslangic}
+
+Windows 10 / 11 · by Kamil Özgen · Technoscope
+
+![Hauptfenster](../ekran/deck-de-koyu.png)
+
+## Wozu dient es? {#ne}
+
+Steuert vMix, Programme, Ton und Fenster mit Tasten auf dem Bildschirm; ein Stream Deck ist nicht nötig. Es gibt zwei Fenster: das **Hauptfenster** zum Einrichten der Tasten und das **Tastenfenster** für den Sendebetrieb.
+
+## Schnellstart {#hizli}
+
+1. Zip entpacken und die exe starten. Warnt Windows vor einem unbekannten Herausgeber: **Weitere Informationen → Trotzdem ausführen**.
+2. Für vMix muss dort **Settings → Web Controller** eingeschaltet sein. Läuft vMix auf einem anderen Rechner, unten bei **vMix-Adresse** dessen Adresse eintragen (Standard `127.0.0.1:8088`).
+3. Im Raster eine Taste anklicken, rechts **Tastentyp** und Einstellungen wählen.
+4. **Tastenfenster öffnen** anklicken.
+
+Beim ersten Start werden die Tasten aus dem Steuerpanel von Technoscope vMix Panel übernommen, falls es auf diesem Rechner eines gibt.
+
+## Tasten einrichten {#tuslar}
+
+- Eine leere oder belegte Taste anklicken; die Einstellungen erscheinen rechts.
+- Eine Taste auf einen freien Platz ziehen, um sie zu verschieben, oder auf eine andere, um beide zu tauschen.
+- **Entf** löscht die gewählte Taste.
+- **Name auf der Taste** gibt der Taste eine eigene Beschriftung.
+
+### Tastentypen auf der vMix-Seite {#vmix}
+
+Seite 1 ist die vMix-Seite: sie kann nicht verschoben oder gelöscht werden.
+
+| Typ | Funktion |
+|---|---|
+| Preview / Program | Legt den gewählten Eingang in die Preview oder auf Sendung. Vorschaubilder nur, wenn vMix auf diesem Rechner läuft. |
+| Funktion | Key, Übergänge (Cut, Fade, Stinger, Merge…), Aufnahme, Stream, Vollbild, Video Start / Anfang / Schleife, PTZ-Kamera, Mikrofon Ton ein / aus. |
+| Panel | Tasten von Technoscope vMix Panel (Fragekarte, Laufschrift, LIVE-Badge, Namenseinblendung, Vorlagen…). Das Panel muss laufen. |
+| Seite | Wechselt zu einer anderen Tastenseite oder zeigt die Seitennummer. |
+| Logo | Ein Bild, das sich nicht drücken lässt. |
+
+### Tastentypen auf den anderen Seiten {#diger}
+
+| Typ | Funktion |
+|---|---|
+| Soundeffekt | Spielt die gewählte Tondatei ab. Ausgabegerät und Lautstärke sind wählbar. |
+| Voicemeeter | Drückt eine Taste aus Ihrer Voicemeeter-Tastendatei. |
+| Live-Untertitel | Steuert Technoscope Live-Untertitel (Start, Sprache, Aufnahme, Untertitelleiste…). Das Programm muss installiert sein. |
+| Audiogerät | Wechselt das Windows-Mikrofon bzw. Lautsprecher / Kopfhörer. |
+| Seite | Wechselt zu einer anderen Tastenseite. |
+| System | Öffnet Programm, Datei, Ordner oder Webseite; sendet ein Tastenkürzel; schreibt einen Text; Medientasten. |
+| Fensterplatz | Setzt das vordere Fenster auf eine Hälfte, ein Drittel, Vollbild oder eine gespeicherte Position; der Bildschirm ist wählbar. |
+| Logo | Ein Bild, das sich nicht drücken lässt. |
+
+Für eine eigene Position **Holen (in 3 s)** anklicken und innerhalb von 3 Sekunden auf das Fenster klicken.
+
+## Seiten {#sayfalar}
+
+- **+** fügt eine Seite hinzu (höchstens 20), **Seite löschen** entfernt die offene.
+- Seitenreiter lassen sich mit der Maus umsortieren.
+- **Seite…** gibt der Seite einen Namen und verknüpft auf Wunsch ein Programm. Ist es geschlossen, erscheint auf der Seite ein Hinweis; ein Klick darauf startet das Programm.
+
+## Logos {#logolar}
+
+Die Logo-Schaltfläche einer Taste öffnet das Logofenster.
+
+![Logofenster](../ekran/logo-ara-tr.png)
+
+- Oben auf Deutsch, Englisch oder Türkisch suchen (**Kamera**, **Kopfhörer**). Mit **Farbe** filtern.
+- Links eine Kategorie wählen. Tausende Symbole sind eingebaut.
+- **Eigenes Bild…**: eigenes Bild hinzufügen und benennen; es bleibt unter „Meine Logos“. Rechtsklick zum Umbenennen.
+- **Symbole…**: einen Symbolordner (Unterordner werden Kategorien) oder ein Stream-Deck-Symbolpaket hinzufügen. Später in den Ordner gelegte Symbole erscheinen von selbst. Im selben Menü lässt sich der Ordner aus der Liste entfernen; Ihre Dateien bleiben erhalten.
+- **Logo entfernen** stellt das Standardaussehen wieder her.
+
+## Tastenfenster {#pencere}
+
+![Tastenfenster](../ekran/tus-penceresi-tr.png)
+
+Ein Klick in dieses Fenster nimmt dem Programm, in dem Sie arbeiten, nicht die Tastatur weg.
+
+- An einer freien Stelle verschieben, an den Rändern größer oder kleiner ziehen.
+- Oben links die Seite wechseln; oben rechts Minimieren, Vollbild und Schließen.
+- Die Tasten **Aufnahme, Stream und Vorlage laden** etwa 1 Sekunde **gedrückt halten**. Zu frühes Loslassen bewirkt nichts.
+- Das Mausrad über einer Übergangstaste ändert die Dauer um 100 ms.
+- Rechtsklick: Fenstereinstellungen, Tasten einrichten, Fenster schließen.
+
+### Fenstereinstellungen {#ayarlar}
+
+Spalten × Zeilen, Tastengröße, Rahmen und Farben, Deckkraft, **Kürzel zum Ein- / Ausblenden**, immer oben, am Mauszeiger öffnen, leere Tasten ausblenden, beim Verlassen ausblenden, nach Tastendruck ausblenden.
+
+## Tonregler {#ses}
+
+- **vMix-Seite:** im Hauptfenster Master und Bus A–G ankreuzen; Eingangston über **Eingänge wählen…** hinzufügen.
+- **Andere Seiten:** Geräte des Rechners über **Ein- / Ausgänge wählen…** hinzufügen.
+- Balken ziehen oder Mausrad drehen: Lautstärke. **Strg + Mausrad:** Gain (vMix). Klick auf den Namen: stumm / laut.
+
+## Aus Stream Deck übernehmen {#streamdeck}
+
+**Aus Stream Deck…** liest eine Stream-Deck-Sicherung (`.streamDeckProfilesBackup` oder `.streamDeckProfile`). Unterstützte Tasten werden übernommen, etwa die des Plugins Kamil vMix Panel, Soundeffekte, Kopfhörer-, DaVinci-Resolve- und AutoCAD-Tasten; die Zahl der nicht übernommenen steht unten. DaVinci- und AutoCAD-Tasten werden zu den Standardkürzeln dieser Programme und wirken, wenn das Programm vorne ist. Die Einstellungen des offiziellen vMix-Plugins stehen nicht in der Sicherung.
+
+## Sicherung {#yedek}
+
+**Sichern…** legt alle Seiten, Bilder, Soundeffekte und geöffneten Dokumente in eine Datei. Programme und Ordner sind nicht enthalten; sie werden aufgelistet. **Laden…** ersetzt die Seiten durch die aus der Sicherung.
+
+## Verknüpfung, Updates, Sprache {#program}
+
+- **Desktop-Verknüpfung:** öffnet nach einem Update die neue Version.
+- **Nach Updates suchen:** oben rechts. Eine neue Version wird nur mit Ihrer Zustimmung geladen; die Einstellungen bleiben erhalten.
+- Oben rechts Sprache (Türkçe, English, Deutsch) und helles / dunkles Design wählen.
+- Die Einstellungen liegen in `%APPDATA%\Technoscope\Deck.txt`.
+- **?** oder **F1** öffnet dieses Handbuch.
+
+## Fehlerbehebung {#sorun}
+
+| Problem | Lösung |
+|---|---|
+| „vMix läuft, aber der Web Controller ist aus“ | In vMix Settings → Web Controller einschalten. |
+| vMix nicht erreichbar | Die vMix-Adresse unten prüfen. |
+| Keine Vorschaubilder | Nur möglich, wenn vMix auf diesem Rechner läuft. |
+| Panel-Tasten ausgegraut / ohne Wirkung | Technoscope vMix Panel starten. |
+| Kürzel zum Ein- / Ausblenden wirkt nicht | Vielleicht nutzt ein anderes Programm dasselbe Kürzel; ein anderes wählen. |
+| Neue Version lässt sich nicht laden | Die exe in einen beschreibbaren Ordner legen oder das Zip von der Release-Seite laden. |

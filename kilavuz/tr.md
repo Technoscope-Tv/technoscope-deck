@@ -1,0 +1,119 @@
+# Technoscope Deck · Kullanım kılavuzu {#baslangic}
+
+Windows 10 / 11 · by Kamil Özgen · Technoscope
+
+![Ana ekran](../ekran/deck-tr-koyu.png)
+
+## Ne işe yarar? {#ne}
+
+Fiziksel Stream Deck olmadan, ekrandaki tuşlarla vMix'i, programları, sesleri ve pencereleri yönetir. İki pencere vardır: tuşları hazırladığınız **ana pencere** ve yayında kullandığınız **tuş penceresi**.
+
+## Hızlı başlangıç {#hizli}
+
+1. Zip'i açıp exe'yi çalıştırın. Windows "bilinmeyen yayıncı" uyarısı verirse: **Ek bilgi → Yine de çalıştır**.
+2. vMix kullanacaksanız vMix'te **Settings → Web Controller** açık olmalıdır. vMix başka bir bilgisayardaysa alttaki **vMix adresi** kutusuna onun adresini yazın (varsayılan `127.0.0.1:8088`).
+3. Izgarada bir tuşa tıklayın, sağda **Tuş türü** ve gereken ayarları seçin.
+4. **Tuş penceresini aç**'a basın.
+
+İlk açılışta tuşlar, bu bilgisayarda Technoscope vMix Panel'in kontrol paneli varsa oradan alınır.
+
+## Tuşları hazırlamak {#tuslar}
+
+- Boş ya da dolu bir tuşa tıklayınca ayarları sağda açılır.
+- Tuşu sürükleyip boş yere bırakırsanız taşınır, dolu tuşun üstüne bırakırsanız yer değiştirirler.
+- Seçili tuşu **Delete** siler.
+- **Tuşta yazan isim** ile tuşa kendi adınızı verebilirsiniz.
+
+### vMix sayfasındaki tuş türleri {#vmix}
+
+İlk sayfa vMix sayfasıdır: sırası değişmez, silinemez.
+
+| Tür | Ne yapar |
+|---|---|
+| Preview / Program | Seçtiğiniz girişi Preview'e ya da yayına alır. Küçük görüntü yalnız vMix bu bilgisayardaysa gelir. |
+| Fonksiyon | Key, geçişler (Cut, Fade, Stinger, Merge…), kayıt, stream, tam ekran, video oynat / başa al / döngü, PTZ kamera, mikrofon ses aç / kapat. |
+| Panel | Technoscope vMix Panel'in tuşları (soru kartı, kayan yazı, CANLI rozeti, isimlik, hazır ayarlar…). Panel açık olmalıdır. |
+| Sayfa | Başka tuş sayfasına gider ya da sayfa numarasını gösterir. |
+| Logo | Basılmayan resim. |
+
+### Öbür sayfalardaki tuş türleri {#diger}
+
+| Tür | Ne yapar |
+|---|---|
+| Ses efekti | Seçtiğiniz ses dosyasını çalar. Ses çıkışı ve ses düzeyi seçilir. |
+| Voicemeeter | Voicemeeter düğme dosyanızdaki bir düğmeye basar. |
+| Canlı Altyazı | Technoscope Canlı Altyazı'yı yönetir (başlat, dil, kayıt, şerit…). O program kurulu olmalıdır. |
+| Ses cihazı | Windows'un mikrofonunu ya da hoparlörünü / kulaklığını değiştirir. |
+| Sayfa | Başka tuş sayfasına gider. |
+| Sistem | Program, dosya, klasör ya da web sitesi açar; klavye kısayolu gönderir; hazır metin yazar; medya tuşları. |
+| Pencere yerleşimi | Öndeki pencereyi yarıma, üçte bire, tam ekrana ya da kaydettiğiniz yere koyar; ekran seçilebilir. |
+| Logo | Basılmayan resim. |
+
+Kayıtlı bir yeri almak için özel yerleşimde **Al (3 sn sonra)**'ya basıp 3 saniye içinde pencereye tıklayın.
+
+## Sayfalar {#sayfalar}
+
+- **+** yeni sayfa ekler (en fazla 20), **Sayfayı sil** açık sayfayı siler.
+- Sayfa sekmelerini fareyle sürükleyip sıralarını değiştirebilirsiniz.
+- **Sayfa ayarı…** ile sayfaya ad verin ve isterseniz bir programa bağlayın. O program kapalıysa sayfada uyarı çıkar; uyarıya tıklayınca program açılır.
+
+## Logolar {#logolar}
+
+Tuşun logo düğmesine basınca logo penceresi açılır.
+
+![Logo penceresi](../ekran/logo-ara-tr.png)
+
+- Üstteki kutuya Türkçe, İngilizce ya da Almanca yazın (**ileri geri**, **kamera**, **kulaklık**). **Renk** ile süzün.
+- Soldan kategori seçin. Programın içinde binlerce hazır ikon vardır.
+- **Kendi resmim…**: kendi resminizi ekleyin ve ad verin; "Kendi logolarım"da durur. Sağ tıkla adını değiştirin.
+- **İkon ekle…**: bir ikon klasörü (alt klasörler kategori olur) ya da Stream Deck ikon paketi ekleyin. Klasöre sonradan koyduğunuz ikonlar kendiliğinden görünür. Aynı menüden klasörü listeden çıkarabilirsiniz; dosyalarınız silinmez.
+- **Logoyu kaldır** tuşu eski haline döndürür.
+
+## Tuş penceresi {#pencere}
+
+![Tuş penceresi](../ekran/tus-penceresi-tr.png)
+
+Bu pencereye tıklamak klavyeyi elinizdeki programdan almaz.
+
+- Boş yerinden tutup taşıyın, kenarından çekip büyütün ya da küçültün.
+- Sol üstten sayfa değiştirin; sağ üstte küçült, tam ekran ve kapat vardır.
+- **Kayıt, Stream ve hazır ayar yükleme** tuşlarını yaklaşık 1 saniye **basılı tutun**. Erken bırakırsanız bir şey olmaz.
+- Geçiş tuşunun üstünde fare tekerleği süreyi 100 ms değiştirir.
+- Sağ tık: pencere ayarları, tuşları ayarla, pencereyi kapat.
+
+### Pencere ayarları {#ayarlar}
+
+Sütun × satır, tuş boyutu, çerçeve ve renkler, opaklık, **aç / gizle kısayolu**, hep üstte, kısayolla farenin yanında aç, boş tuşları gizle, fare çıkınca gizle, tuşa basınca gizle.
+
+## Ses çubukları {#ses}
+
+- **vMix sayfası:** ana pencerede Master ve Bus A–G'yi işaretleyin, isterseniz **Giriş seç…** ile giriş sesleri ekleyin.
+- **Öbür sayfalar:** **Ses giriş / çıkışlarını seç…** ile bilgisayarın cihazlarını ekleyin.
+- Çubuğu sürükleyin ya da tekerleği çevirin: ses. **Ctrl + tekerlek:** gain (vMix). Ada tıklayın: sessiz / aç.
+
+## Stream Deck'ten almak {#streamdeck}
+
+**Stream Deck'ten al…** ile bir Stream Deck yedeği (`.streamDeckProfilesBackup` ya da `.streamDeckProfile`) seçin. Kamil vMix Panel eklentisinin tuşları, ses efekti ve kulaklık tuşları, DaVinci Resolve ve AutoCAD tuşları gibi desteklenenler alınır; alınamayanların sayısı altta yazar. DaVinci ve AutoCAD tuşları o programların varsayılan kısayollarına çevrilir ve program öndeyken çalışır. Resmî vMix eklentisinin tuş ayarları yedeğin içinde bulunmaz.
+
+## Yedek {#yedek}
+
+**Yedek al…** bütün sayfaları, resimleri, ses efektlerini ve açılan belgeleri tek dosyaya koyar. Programlar ve klasörler dosyaya girmez; hangileri olduğu size söylenir. **Yedek yükle…** buradaki sayfaların yerine yedektekileri koyar.
+
+## Kısayol, güncelleme, dil {#program}
+
+- **Masaüstüne kısayol oluştur:** güncellemeden sonra kısayol yeni sürümü açar.
+- **Güncellemeleri denetle:** sağ üstte. Yeni sürüm varsa onayınızla indirir; ayarlarınız korunur.
+- Sağ üstten dili (Türkçe, English, Deutsch) ve açık / koyu temayı seçin.
+- Ayarlar `%APPDATA%\Technoscope\Deck.txt` dosyasındadır.
+- **?** ya da **F1** bu kılavuzu açar.
+
+## Sorun giderme {#sorun}
+
+| Sorun | Çözüm |
+|---|---|
+| "vMix açık ama Web Controller kapalı" | vMix'te Settings → Web Controller'ı açın. |
+| "vMix'e ulaşılamıyor" | Alttaki vMix adresini denetleyin. |
+| Küçük görüntü gelmiyor | Görüntüler yalnız vMix bu bilgisayardaysa gelir. |
+| Panel tuşları soluk / çalışmıyor | Technoscope vMix Panel'i açın. |
+| Kısayol (aç / gizle) çalışmıyor | Başka bir program aynı kısayolu kullanıyor olabilir; başka bir tane seçin. |
+| Yeni sürüm indirilemiyor | Exe'yi yazılabilen bir klasöre taşıyın ya da zip'i sürüm sayfasından indirin. |

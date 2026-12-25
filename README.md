@@ -3,6 +3,8 @@
 Ekrandaki tuşlarla vMix'i, programları ve pencereleri yönetir. Fiziksel Stream Deck gerekmez.
 Windows 10/11, .NET Framework 4. Türkçe, English, Deutsch.
 
+Kılavuz / Manual / Handbuch: [Türkçe](kilavuz/tr.md) · [English](kilavuz/en.md) · [Deutsch](kilavuz/de.md)
+
 ## Kurulum
 [Son sürümü indirin](https://github.com/technoscope-tv/technoscope-deck/releases/latest), zip'i açın, exe'yi çalıştırın.
 

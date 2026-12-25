@@ -20,8 +20,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.8.0.0")]
-[assembly: AssemblyFileVersion("1.8.0.0")]
+[assembly: AssemblyVersion("1.9.0.0")]
+[assembly: AssemblyFileVersion("1.9.0.0")]
 
 namespace Technoscope
 {
@@ -4609,6 +4609,149 @@ namespace Technoscope
         public static List<object> Dizi(object o, string yol) { return Al(o, yol) as List<object> ?? new List<object>(); }
     }
 
+    // ================= Kılavuz: kilavuz/{tr,en,de}.md programın içinde, programın dilinde açılır =================
+    static class Kilavuz
+    {
+        public static string Md(string kod)
+        {
+            try
+            {
+                var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("kilavuz-" + kod + ".md");
+                if (s == null) return null;
+                using (var r = new StreamReader(s, Encoding.UTF8)) return r.ReadToEnd();
+            }
+            catch { return null; }
+        }
+
+        static string Esc(string s) { return s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;"); }
+
+        static string Satir(string s)
+        {
+            s = Esc(s);
+            s = Regex.Replace(s, @"`([^`]+)`", "<code>$1</code>");
+            s = Regex.Replace(s, @"\*\*(.+?)\*\*", "<b>$1</b>");
+            s = Regex.Replace(s, @"\[([^\]]+)\]\(([^)\s]+)\)", "<a href=\"$2\">$1</a>");
+            return s;
+        }
+
+        // Kılavuzda kullanılan kadar Markdown: başlık {#id}, paragraf, liste, tablo, kod, alıntı. Resimler programda gösterilmez.
+        public static string Html(string md)
+        {
+            var sb = new StringBuilder();
+            var para = new List<string>(); string liste = null; List<string[]> tablo = null; bool kod = false;
+            Action kapat = () =>
+            {
+                if (para.Count > 0) { sb.Append("<p>").Append(string.Join(" ", para)).Append("</p>\n"); para.Clear(); }
+                if (liste != null) { sb.Append("</").Append(liste).Append(">\n"); liste = null; }
+                if (tablo != null)
+                {
+                    sb.Append("<table>");
+                    for (int i = 0; i < tablo.Count; i++)
+                    {
+                        sb.Append("<tr>");
+                        foreach (var c in tablo[i]) sb.Append(i == 0 ? "<th>" : "<td>").Append(Satir(c)).Append(i == 0 ? "</th>" : "</td>");
+                        sb.Append("</tr>");
+                    }
+                    sb.Append("</table>\n"); tablo = null;
+                }
+            };
+            foreach (var ham in (md ?? "").Replace("\r", "").Split('\n'))
+            {
+                if (kod) { if (ham.StartsWith("```")) { sb.Append("</pre>\n"); kod = false; } else sb.Append(Esc(ham)).Append("\n"); continue; }
+                if (ham.StartsWith("```")) { kapat(); sb.Append("<pre>"); kod = true; continue; }
+                string t = ham.Trim();
+                if (t == "") { kapat(); continue; }
+                var m = Regex.Match(t, @"^(#{1,3})\s+(.*?)(?:\s+\{#([\w-]+)\})?$");
+                if (m.Success)
+                {
+                    kapat(); int n = m.Groups[1].Length;
+                    sb.Append("<h").Append(n).Append(m.Groups[3].Success ? " id=\"" + m.Groups[3].Value + "\"" : "").Append(">").Append(Satir(m.Groups[2].Value)).Append("</h").Append(n).Append(">\n");
+                    continue;
+                }
+                if (t.StartsWith("|"))
+                {
+                    if (tablo == null) { kapat(); tablo = new List<string[]>(); }
+                    var h = t.Trim('|').Split('|').Select(x => x.Trim()).ToArray();
+                    if (!h.All(x => Regex.IsMatch(x, @"^:?-+:?$"))) tablo.Add(h);
+                    continue;
+                }
+                if (Regex.IsMatch(t, @"^!\[[^\]]*\]\([^)]+\)$")) { kapat(); continue; }
+                m = Regex.Match(t, @"^([-*]|\d+\.)\s+(.*)$");
+                if (m.Success)
+                {
+                    string tur = char.IsDigit(m.Groups[1].Value[0]) ? "ol" : "ul";
+                    if (liste != tur) { kapat(); sb.Append("<").Append(tur).Append(">\n"); liste = tur; }
+                    sb.Append("<li>").Append(Satir(m.Groups[2].Value)).Append("</li>\n");
+                    continue;
+                }
+                if (t.StartsWith(">")) { kapat(); sb.Append("<blockquote>").Append(Satir(t.TrimStart('>').Trim())).Append("</blockquote>\n"); continue; }
+                if (liste != null || tablo != null) kapat();
+                para.Add(Satir(t));
+            }
+            kapat();
+            if (kod) sb.Append("</pre>\n");
+            return sb.ToString();
+        }
+
+        public static string Sayfa(string md, bool koyu)
+        {
+            string z = koyu ? "#1c1e22" : "#f4f7fb", y = koyu ? "#26292e" : "#ffffff", m = koyu ? "#e4e8ee" : "#283241", k = koyu ? "#4e545e" : "#c8cdd4", a = koyu ? "#9fd0ff" : "#1565c0", kz = koyu ? "#16181c" : "#eef2f7";
+            return "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\"><style>" +
+                "body{margin:0;background:" + z + ";color:" + m + ";font:15px/1.55 'Segoe UI',sans-serif}" +
+                ".s{max-width:760px;margin:0 auto;padding:18px 26px 40px;background:" + y + ";min-height:100%}" +
+                "h1{font:600 24px 'Segoe UI Semibold','Segoe UI',sans-serif;margin:6px 0 4px;color:#1e90ff}" +
+                "h2{font:600 19px 'Segoe UI Semibold','Segoe UI',sans-serif;margin:28px 0 8px;padding-top:12px;border-top:1px solid " + k + "}" +
+                "h3{font:600 16px 'Segoe UI Semibold','Segoe UI',sans-serif;margin:18px 0 6px}" +
+                "a{color:" + a + "}code{font:13px Consolas,monospace;background:" + kz + ";padding:1px 4px;border-radius:3px}" +
+                "pre{font:13px/1.45 Consolas,monospace;background:" + kz + ";border:1px solid " + k + ";padding:10px 12px;overflow:auto}" +
+                "table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid " + k + ";padding:6px 8px;text-align:left;vertical-align:top}th{background:" + kz + "}" +
+                "blockquote{margin:12px 0;padding:8px 12px;border-left:4px solid #1e90ff;background:" + kz + "}li{margin:3px 0}" +
+                "</style></head><body><div class=\"s\">" + Html(md) + "</div></body></html>";
+        }
+    }
+
+    class KilavuzForm : Form
+    {
+        static KilavuzForm acik;
+        readonly WebBrowser wb;
+        string bekleyen;
+
+        public static void Goster(string bolum)
+        {
+            if (acik == null || acik.IsDisposed) { acik = new KilavuzForm(); acik.Show(); }
+            else { if (acik.WindowState == FormWindowState.Minimized) acik.WindowState = FormWindowState.Normal; acik.Activate(); }
+            acik.Git(bolum);
+        }
+
+        KilavuzForm()
+        {
+            Text = Dil.T("Kılavuz", "Manual", "Handbuch") + " · " + AnaForm.Baslik;
+            StartPosition = FormStartPosition.CenterScreen;
+            Size = new Size(860, Math.Min(820, Screen.PrimaryScreen.WorkingArea.Height - 40));
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            wb = new WebBrowser { Dock = DockStyle.Fill, IsWebBrowserContextMenuEnabled = false, AllowWebBrowserDrop = false, ScriptErrorsSuppressed = true };
+            wb.Navigating += (o, e) =>
+            {
+                string u = e.Url.ToString();
+                if (u.StartsWith("http") || u.StartsWith("mailto:")) { e.Cancel = true; AnaForm.Ac(u); }
+                else if (u.Contains("#")) { e.Cancel = true; Kaydir(u.Substring(u.IndexOf('#') + 1)); }
+            };
+            wb.DocumentCompleted += (o, e) => { if (bekleyen != null) { Kaydir(bekleyen); bekleyen = null; } };
+            Controls.Add(wb);
+            Tema.Uygula(this);
+            string md = Kilavuz.Md(Dil.Kodlar[Dil.K]) ?? Kilavuz.Md("tr") ?? "# " + AnaForm.Baslik;
+            wb.DocumentText = Kilavuz.Sayfa(md, Tema.Koyu);
+        }
+
+        void Git(string b)
+        {
+            if (string.IsNullOrEmpty(b)) return;
+            if (wb.ReadyState == WebBrowserReadyState.Complete && wb.Document != null) Kaydir(b); else bekleyen = b;
+        }
+
+        void Kaydir(string b) { try { var el = wb.Document.GetElementById(b); if (el != null) el.ScrollIntoView(true); } catch { } }
+    }
+
     static class Guncelleme
     {
         const string Repo = "Technoscope-Tv/technoscope-deck";
@@ -5108,10 +5251,10 @@ namespace Technoscope
             var btnYardim = new Button { Text = "?", Location = new Point(792, 12), Size = new Size(30, 24), Tag = "sabit", FlatStyle = FlatStyle.Flat, BackColor = Tema.Baslik, ForeColor = Color.White, Cursor = Cursors.Hand, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), TabStop = false };
             btnYardim.FlatAppearance.BorderColor = Color.FromArgb(70, 90, 120);
             ipucu.SetToolTip(btnYardim, Dil.T("Kılavuz (F1)", "Manual (F1)", "Handbuch (F1)"));
-            btnYardim.Click += (o, e) => Ac(GitHubAdres + "#readme");
+            btnYardim.Click += (o, e) => KilavuzForm.Goster(null);
             header.Controls.Add(btnYardim);
             KeyPreview = true;
-            KeyDown += (o, e) => { if (e.KeyCode == Keys.F1) { e.Handled = true; Ac(GitHubAdres + "#readme"); } };
+            KeyDown += (o, e) => { if (e.KeyCode == Keys.F1) { e.Handled = true; KilavuzForm.Goster(null); } };
             SosyalEkle(header, 870);
             header.Controls.Add(new Label { Text = "Deck", Location = new Point(126, 22), AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 20f), BackColor = Koyu });
             header.Controls.Add(new Label { Text = Dil.T("Ekrandaki tuşlarla vMix, programlar ve pencereler", "On-screen buttons for vMix, applications and windows", "Bildschirmtasten für vMix, Programme und Fenster"), Location = new Point(129, 64), AutoSize = true, ForeColor = AcikMavi, Font = new Font("Segoe UI", 10.5f), BackColor = Koyu });
@@ -6642,6 +6785,11 @@ namespace Technoscope
                 kontrol(TusLogo.KapakYeri(new Size(200, 150), false, new RectangleF(0, 0, 100, 100)).Height == 100 && TusLogo.KapakYeri(new Size(200, 150), true, new RectangleF(0, 0, 100, 100)).Width == 100 && TusLogo.Kaplar("@vm-pgm") && !TusLogo.Kaplar("@youtube"), "Kendi resmi tuşu kaplar");
                 // v1.8 logo kitaplığı
                 {
+                    foreach (var kod in new[] { "tr", "en", "de" })
+                    {
+                        var md = Kilavuz.Md(kod) ?? ""; var h = Kilavuz.Html(md);
+                        kontrol(h.Contains("<h2 id=\"pencere\">") && h.Contains("<table>") && Regex.Matches(h, "<h2 ").Count == Regex.Matches(Kilavuz.Html(Kilavuz.Md("tr") ?? ""), "<h2 ").Count, "Kılavuz açılır (" + kod + ")");
+                    }
                     kontrol(LogoKitap.SozlukBoyu > 500, "Arama sözlüğü açılır");
                     var gk = LogoKitap.GomuluKaynaklar(); var go = gk.SelectMany(x => x.Ogeler).ToList(); int bozuk = go.Where((x, i) => i % 7 == 0).Count(x => { try { using (var b = LogoKitap.Ciz(x.Id)) return b == null || b.Width < 100; } catch { return true; } });
                     kontrol(go.Count > 4000 && gk.Count > 20 && bozuk == 0 && go.Select(x => x.Id).Distinct().Count() == go.Count, "Gömülü ikonlar açılır (" + go.Count + " ikon, " + gk.Count + " kategori)");

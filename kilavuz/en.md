@@ -1,0 +1,119 @@
+# Technoscope Deck · User manual {#baslangic}
+
+Windows 10 / 11 · by Kamil Özgen · Technoscope
+
+![Main window](../ekran/deck-en-koyu.png)
+
+## What it does {#ne}
+
+Controls vMix, applications, audio and windows with on-screen buttons; no Stream Deck hardware needed. There are two windows: the **main window**, where you set up the buttons, and the **button window**, which you use during production.
+
+## Quick start {#hizli}
+
+1. Unzip and run the exe. If Windows warns about an unknown publisher: **More info → Run anyway**.
+2. For vMix, **Settings → Web Controller** must be on in vMix. If vMix runs on another computer, enter its address in **vMix address** at the bottom (default `127.0.0.1:8088`).
+3. Click a button in the grid, then choose the **Button type** and its settings on the right.
+4. Click **Open button window**.
+
+On first start the buttons are taken from the control panel of Technoscope vMix Panel, if it has one on this computer.
+
+## Setting up buttons {#tuslar}
+
+- Click an empty or used button to see its settings on the right.
+- Drag a button to an empty place to move it, or onto another button to swap them.
+- **Delete** removes the selected button.
+- **Name on button** gives the button your own label.
+
+### Button types on the vMix page {#vmix}
+
+Page 1 is the vMix page: it cannot be moved or deleted.
+
+| Type | What it does |
+|---|---|
+| Preview / Program | Puts the chosen input into Preview or on air. Thumbnails appear only if vMix runs on this computer. |
+| Function | Key, transitions (Cut, Fade, Stinger, Merge…), recording, streaming, fullscreen, video play / restart / loop, PTZ camera, microphone audio on / off. |
+| Panel | Buttons of Technoscope vMix Panel (question card, ticker, LIVE badge, name tag, presets…). The Panel must be running. |
+| Page | Goes to another button page or shows the page number. |
+| Logo | A picture that cannot be pressed. |
+
+### Button types on other pages {#diger}
+
+| Type | What it does |
+|---|---|
+| Sound effect | Plays the sound file you choose. You can set the output device and volume. |
+| Voicemeeter | Presses a button from your Voicemeeter button file. |
+| Live Subtitles | Controls Technoscope Live Subtitles (start, language, recording, subtitle bar…). That program must be installed. |
+| Audio device | Changes the Windows microphone or speaker / headphones. |
+| Page | Goes to another button page. |
+| System | Opens a program, file, folder or website; sends a keyboard shortcut; types a text; media keys. |
+| Window placement | Puts the front window into a half, a third, full screen or a saved position; the screen can be chosen. |
+| Logo | A picture that cannot be pressed. |
+
+To save a custom position, click **Take (in 3 s)** and click the window within 3 seconds.
+
+## Pages {#sayfalar}
+
+- **+** adds a page (20 at most), **Delete page** removes the open one.
+- Drag the page tabs to reorder them.
+- **Page…** names a page and can link it to a program. If that program is closed, a warning appears on the page; click it to start the program.
+
+## Logos {#logolar}
+
+The logo button of a key opens the logo window.
+
+![Logo window](../ekran/logo-ara-tr.png)
+
+- Type in the search box in English, German or Turkish (**camera**, **headphones**). Filter with **Color**.
+- Pick a category on the left. Thousands of icons are built in.
+- **My own picture…**: add your picture and give it a name; it stays under "My logos". Right-click to rename.
+- **Add icons…**: add an icon folder (subfolders become categories) or a Stream Deck icon pack. Icons you later put into the folder appear by themselves. The same menu removes a folder from the list; your files are not deleted.
+- **Remove logo** restores the default look.
+
+## Button window {#pencere}
+
+![Button window](../ekran/tus-penceresi-tr.png)
+
+Clicking this window does not take the keyboard away from the program you are working in.
+
+- Drag an empty area to move it, drag an edge to resize it.
+- Switch pages at the top left; minimize, full screen and close are at the top right.
+- **Hold** the **Record, Stream and load preset** buttons for about 1 second. Releasing early does nothing.
+- The mouse wheel over a transition button changes its duration by 100 ms.
+- Right-click: window settings, set up buttons, close window.
+
+### Window settings {#ayarlar}
+
+Columns × rows, key size, frame and colors, opacity, **show / hide hotkey**, always on top, show at cursor, hide unused keys, hide on leave, hide on use.
+
+## Audio faders {#ses}
+
+- **vMix page:** tick Master and Bus A–G in the main window; add input audio with **Choose inputs…**.
+- **Other pages:** add the computer's devices with **Choose inputs / outputs…**.
+- Drag the bar or turn the wheel: volume. **Ctrl + wheel:** gain (vMix). Click the name: mute / unmute.
+
+## Importing from Stream Deck {#streamdeck}
+
+**From Stream Deck…** reads a Stream Deck backup (`.streamDeckProfilesBackup` or `.streamDeckProfile`). Supported buttons are imported, such as those of the Kamil vMix Panel plugin, sound effects, headphone buttons, DaVinci Resolve and AutoCAD buttons; the number of buttons not imported is shown at the bottom. DaVinci and AutoCAD buttons become those programs' default shortcuts and work while the program is in front. The settings of the official vMix plugin are not in the backup.
+
+## Backup {#yedek}
+
+**Back up…** puts all pages, pictures, sound effects and opened documents into one file. Programs and folders are not included; you are told which ones. **Restore…** replaces the pages here with those in the backup.
+
+## Shortcut, updates, language {#program}
+
+- **Create desktop shortcut:** after an update the shortcut opens the new version.
+- **Check for updates:** top right. A new version is downloaded only if you agree; your settings are kept.
+- Choose the language (Türkçe, English, Deutsch) and light / dark theme at the top right.
+- Settings are stored in `%APPDATA%\Technoscope\Deck.txt`.
+- **?** or **F1** opens this manual.
+
+## Troubleshooting {#sorun}
+
+| Problem | Solution |
+|---|---|
+| "vMix is running but Web Controller is off" | Turn on Settings → Web Controller in vMix. |
+| vMix cannot be reached | Check the vMix address at the bottom. |
+| No thumbnails | Thumbnails work only if vMix runs on this computer. |
+| Panel buttons dimmed / not working | Start Technoscope vMix Panel. |
+| Show / hide hotkey does not work | Another program may use the same hotkey; choose another. |
+| New version cannot be downloaded | Move the exe to a writable folder or download the zip from the release page. |
