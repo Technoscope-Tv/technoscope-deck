@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("2.5.0.0")]
-[assembly: AssemblyFileVersion("2.5.0.0")]
+[assembly: AssemblyVersion("3.0.0.0")]
+[assembly: AssemblyFileVersion("3.0.0.0")]
 
 namespace Technoscope
 {
@@ -3217,17 +3217,200 @@ namespace Technoscope
         }
     }
 
-    // v2.3: AIDA64 değerleri (AIDA64 > Preferences > External Applications > Enable shared memory) ve Windows'tan okunabilenler
+    // v3.0: sıcaklık ve fanlar. Bunlar için Windows'ta yönetici izni ve sürücü gerekir; Deck yönetici olarak çalışmasın diye
+    // Program Files'a küçük bir okuyucu (sensor/Sensor.cs) kurulur. Deck istedikçe çalışır, değerleri adlandırılmış borudan verir.
+    static class SensorServis
+    {
+        const string Boru = "TechnoscopeDeckSensor", Gorev = "Technoscope Deck Sensor", Exe = "TechnoscopeSensor.exe", Kayit = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\";
+        const string PawnOzet = "1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032";   // PawnIO 2.2.0 kurulum dosyası
+        static string Klasor { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Technoscope", "Deck Sensor"); } }
+        public static bool Olur { get { return Path.DirectorySeparatorChar == '\\' && Environment.Is64BitOperatingSystem; } }
+        public static bool Kurulu { get { return Olur && File.Exists(Path.Combine(Klasor, Exe)); } }
+        public static volatile bool Kuruluyor;
+        public static volatile string Son = "";          // okuyucudan gelen son metin
+        public static Action Geldi;                      // ilk değerler gelince (başka iş parçacığından çağrılır)
+        static readonly object kilit = new object();
+        static DateTime istek, okundu, baslatildi; static bool calisiyor;
+        public static bool Sessiz { get { return Kurulu && Son == "" && calisiyor && (DateTime.UtcNow - ilk).TotalSeconds > 20; } }
+        static DateTime ilk;
+
+        // Değer gerektikçe çağrılır; on saniye çağrılmazsa okuma durur, okuyucu da kendini kapatır
+        public static void Iste()
+        {
+            if (!Olur || Guncelleme.TestModu()) return;
+            lock (kilit)
+            {
+                istek = DateTime.UtcNow; if (calisiyor) return;
+                calisiyor = true; ilk = istek; new Thread(Dongu) { IsBackground = true }.Start();
+            }
+        }
+        static void Dongu()
+        {
+            while (true)
+            {
+                lock (kilit) if ((DateTime.UtcNow - istek).TotalSeconds > 10) { calisiyor = false; Son = ""; return; }
+                var m = Kurulu ? Oku() : null;
+                if (!string.IsNullOrEmpty(m)) { bool yeni = Son == ""; Son = m; okundu = DateTime.UtcNow; if (yeni && Geldi != null) try { Geldi(); } catch { } }
+                else
+                {
+                    if ((DateTime.UtcNow - okundu).TotalSeconds > 10) Son = "";
+                    if (m == null && Kurulu && !Kuruluyor && (DateTime.UtcNow - baslatildi).TotalSeconds > 15) { baslatildi = DateTime.UtcNow; try { Calistir("schtasks.exe", "/run /tn \"" + Gorev + "\""); } catch { } }
+                }
+                Thread.Sleep(1000);
+            }
+        }
+        static string Oku()
+        {
+            try
+            {
+                using (var b = new System.IO.Pipes.NamedPipeClientStream(".", Boru, System.IO.Pipes.PipeDirection.In))
+                {
+                    b.Connect(300);
+                    using (var o = new StreamReader(b, Encoding.UTF8)) return o.ReadToEnd();
+                }
+            }
+            catch { return null; }
+        }
+        static int Calistir(string dosya, string arg, bool sistemden = true, int sure = 30000)
+        {
+            using (var p = Process.Start(new ProcessStartInfo(sistemden ? Path.Combine(Environment.SystemDirectory, dosya) : dosya, arg) { CreateNoWindow = true, UseShellExecute = false }))
+                return p.WaitForExit(sure) ? p.ExitCode : -1;
+        }
+
+        // Windows'tan bir kez izin isteyip kurar; sonuç: "" = oldu, "iptal" = izin verilmedi, yoksa hata
+        public static void KurIste(Action<string> bitti)
+        {
+            Kuruluyor = true;
+            new Thread(() =>
+            {
+                string sonuc;
+                try
+                {
+                    using (var p = Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--sensor-kur") { Verb = "runas", UseShellExecute = true }))
+                    {
+                        p.WaitForExit(); sonuc = p.ExitCode == 0 ? "" : "?";
+                        if (sonuc != "") try { sonuc = File.ReadAllText(Path.Combine(Klasor, "kurulum.txt")); } catch { }
+                    }
+                }
+                catch (System.ComponentModel.Win32Exception ex) { sonuc = ex.NativeErrorCode == 1223 ? "iptal" : ex.Message; }
+                catch (Exception ex) { sonuc = ex.Message; }
+                baslatildi = DateTime.MinValue; ilk = DateTime.UtcNow; Kuruluyor = false; bitti(sonuc);
+            }) { IsBackground = true }.Start();
+        }
+
+        // Yönetici olarak çalışan bölüm (--sensor-kur)
+        public static int Kur()
+        {
+            try
+            {
+                Directory.CreateDirectory(Klasor);
+                Calistir("schtasks.exe", "/end /tn \"" + Gorev + "\"");
+                using (var k = typeof(SensorServis).Assembly.GetManifestResourceStream("sensor.zip"))
+                {
+                    if (k == null) throw new Exception("sensor.zip yok");
+                    using (var z = new System.IO.Compression.ZipArchive(k))
+                        foreach (var g in z.Entries)
+                        {
+                            var hedef = Path.Combine(Klasor, Path.GetFileName(g.FullName));
+                            for (int i = 0; ; i++)   // durdurulan okuyucu dosyaları bırakana kadar
+                                try { using (var a = g.Open()) using (var y = File.Create(hedef)) a.CopyTo(y); break; }
+                                catch (IOException) { if (i == 20) throw; Thread.Sleep(500); }
+                        }
+                }
+                PawnKur(Path.Combine(Klasor, "PawnIO_setup.exe"));
+                var xml = Path.Combine(Klasor, "gorev.xml"); File.WriteAllText(xml, GorevXml(Path.Combine(Klasor, Exe)), Encoding.Unicode);
+                int c = Calistir("schtasks.exe", "/create /f /tn \"" + Gorev + "\" /xml \"" + xml + "\""); File.Delete(xml);
+                if (c != 0) throw new Exception("schtasks " + c);
+                using (var lm = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry64))
+                using (var u = lm.CreateSubKey(Kayit + Boru))
+                {
+                    u.SetValue("DisplayName", Gorev); u.SetValue("DisplayVersion", "1.0"); u.SetValue("Publisher", "Technoscope"); u.SetValue("InstallLocation", Klasor);
+                    u.SetValue("DisplayIcon", Path.Combine(Klasor, Exe)); u.SetValue("UninstallString", "\"" + Path.Combine(Klasor, Exe) + "\" --kaldir"); u.SetValue("NoModify", 1); u.SetValue("NoRepair", 1);
+                }
+                File.WriteAllText(Path.Combine(Klasor, "kurulum.txt"), "tamam"); return 0;
+            }
+            catch (Exception ex) { try { File.WriteAllText(Path.Combine(Klasor, "kurulum.txt"), ex.Message); } catch { } return 1; }
+        }
+        static bool PawnVar()
+        {
+            foreach (var g in new[] { Microsoft.Win32.RegistryView.Registry64, Microsoft.Win32.RegistryView.Registry32 })
+                using (var lm = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, g)) using (var k = lm.OpenSubKey(Kayit + "PawnIO"))
+                { Version v; if (k != null && Version.TryParse(Convert.ToString(k.GetValue("DisplayVersion")), out v) && v >= new Version(2, 0)) return true; }
+            return false;
+        }
+        static void PawnKur(string dosya)
+        {
+            if (PawnVar()) return;
+            using (var d = File.OpenRead(dosya)) using (var h = System.Security.Cryptography.SHA256.Create())
+                if (BitConverter.ToString(h.ComputeHash(d)).Replace("-", "") != PawnOzet) throw new Exception("PawnIO: SHA256");
+            int c = Calistir(dosya, "-install -silent", false, 180000);
+            if (c != 0 && c != 3010) throw new Exception("PawnIO " + c);
+        }
+        // Tetikleyicisi yok, yalnız istenince çalışır; SYSTEM hesabıyla. Kullanıcılar başlatabilir ama değiştiremez.
+        public static string GorevXml(string exe)
+        {
+            return "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\"><RegistrationInfo><Author>Technoscope</Author><Description>Technoscope Deck: CPU, GPU, disk, fan</Description>" +
+                "<SecurityDescriptor>D:P(A;;FA;;;BA)(A;;FA;;;SY)(A;;GRGX;;;BU)</SecurityDescriptor></RegistrationInfo><Triggers /><Principals><Principal id=\"Author\"><UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel></Principal></Principals>" +
+                "<Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><AllowHardTerminate>true</AllowHardTerminate><StartWhenAvailable>false</StartWhenAvailable>" +
+                "<AllowStartOnDemand>true</AllowStartOnDemand><Enabled>true</Enabled><Hidden>false</Hidden><ExecutionTimeLimit>PT0S</ExecutionTimeLimit></Settings><Actions Context=\"Author\"><Exec><Command>" + System.Security.SecurityElement.Escape(exe) + "</Command></Exec></Actions></Task>";
+        }
+
+        // Okuyucunun satırları: kimlik, donanım türü, donanım, değer türü, ad, değer. Başa adı belli olanlar (CPU, ekran kartı, anakart, diskler), sona bütün diğerleri gelir.
+        class Satir { public string Id, Tip, Donanim, Tur, Ad; public double V; }
+        public static void Coz(string metin, List<Sensorler.Deger> bas, List<Sensorler.Deger> diger)
+        {
+            var l = new List<Satir>();
+            foreach (var x in (metin ?? "").Split('\n'))
+            {
+                var p = x.Split('\t'); double v;
+                if (p.Length == 6 && double.TryParse(p[5], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v)) l.Add(new Satir { Id = p[0], Tip = p[1], Donanim = p[2], Tur = p[3], Ad = p[4], V = v });
+            }
+            l.RemoveAll(x => x.Tip == "Storage" && (x.Tur != "Temperature" || Regex.IsMatch(x.Ad, "Warning|Critical|Limit|Threshold", RegexOptions.IgnoreCase)) || x.Ad.StartsWith("D3D") || x.Tur == "Temperature" && (x.V <= 0 || x.V > 150));
+            var kullanilan = new HashSet<Satir>();
+            // Verilen adlardan ilk uyan; hiçbiri yoksa ve "yoksaIlk" ise o türün ilki
+            Func<string, string, bool, string[], Satir> bul = (tip, tur, yoksaIlk, adlar) =>
+            {
+                var a = l.Where(x => Regex.IsMatch(x.Tip, "^(" + tip + ")$") && x.Tur == tur).ToList();
+                foreach (var ad in adlar) { var b = a.FirstOrDefault(x => Regex.IsMatch(x.Ad, ad, RegexOptions.IgnoreCase)); if (b != null) return b; }
+                return yoksaIlk ? a.FirstOrDefault() : null;
+            };
+            Action<string, string, Satir> ekle = (id, ad, x) =>
+            {
+                if (x != null) kullanilan.Add(x);
+                bas.Add(new Sensorler.Deger { Id = id, Ad = ad, Kart = x == null ? "" : x.Donanim, Yazi = x == null ? "—" : Yazi(x), Birim = x == null ? "" : Birimi(x.Tur) });
+            };
+            string sic = Dil.T(" sıcaklığı", " temperature", "-Temperatur"), kart = Dil.T("Ekran kartı", "GPU", "GPU"), mb = "Motherboard|SuperIO|EmbeddedController";
+            ekle("S:cpu:t", "CPU" + sic, bul("Cpu", "Temperature", true, new[] { "Tctl/Tdie", "Tdie", "Package", "Average", "Max" }));
+            // Birden çok ekran kartı varsa takılı olan (NVIDIA, AMD), sonra işlemcinin içindeki
+            var g = new[] { "GpuNvidia", "GpuAmd", "GpuIntel" }.FirstOrDefault(t => l.Any(x => x.Tip == t && x.Tur == "Temperature")) ?? "Gpu.*";
+            ekle("S:gpu:t", kart + sic, bul(g, "Temperature", true, new[] { "^GPU Core$" }));
+            ekle("S:gpu:l", kart + Dil.T(" yükü", " load", "-Last"), bul(g, "Load", true, new[] { "^GPU Core$" }));
+            ekle("S:mb:t", Dil.T("Anakart", "Motherboard", "Mainboard") + sic, bul(mb, "Temperature", false, new[] { "motherboard|mainboard", "^system", "system", "pch|chipset" }));
+            ekle("S:cpu:f", "CPU fan", bul(mb, "Fan", false, new[] { "cpu" }));
+            foreach (var d in l.Where(x => x.Tip == "Storage").GroupBy(x => Regex.Replace(x.Id, "/[^/]+/[^/]+$", "")))
+            {
+                var x = d.FirstOrDefault(y => Regex.IsMatch(y.Ad, "^(Composite )?Temperature$", RegexOptions.IgnoreCase)) ?? d.First();
+                ekle("S:" + x.Id, (Regex.IsMatch(x.Id, "nvme|ssd", RegexOptions.IgnoreCase) ? "SSD" : x.Id.IndexOf("hdd", StringComparison.OrdinalIgnoreCase) >= 0 ? "HDD" : "Disk") + sic, x);
+            }
+            var sira = new[] { "Temperature", "Fan", "Load", "Power", "Clock", "Voltage", "Control", "Current", "SmallData" };
+            foreach (var x in l.Where(x => !kullanilan.Contains(x) && Array.IndexOf(sira, x.Tur) >= 0).OrderBy(x => Array.IndexOf(sira, x.Tur)))
+                diger.Add(new Sensorler.Deger { Id = "S:" + x.Id, Ad = x.Ad, Kart = x.Donanim, Yazi = Yazi(x), Birim = Birimi(x.Tur) });
+        }
+        static string Yazi(Satir x) { return x.V.ToString(x.Tur == "Voltage" ? "0.00" : x.Tur == "Current" ? "0.0" : "0", System.Globalization.CultureInfo.InvariantCulture); }
+        static string Birimi(string tur) { return tur == "Temperature" ? "°C" : tur == "Fan" ? "RPM" : tur == "Load" || tur == "Control" ? "%" : tur == "Power" ? "W" : tur == "Clock" ? "MHz" : tur == "Voltage" ? "V" : tur == "Current" ? "A" : tur == "SmallData" ? "MB" : ""; }
+    }
+
+    // Bilgisayarın değerleri: Windows'tan okunanlar ve SensorServis'in verdikleri. Eskiden AIDA64'ten seçilmiş değerler de çalışmayı sürdürür.
     static class Sensorler
     {
-        public class Deger { public string Id = "", Ad = "", Yazi = "", Birim = "", Kart = "";   // Kart: seçim listesinde yazan ağ kartı
+        public class Deger { public bool Eski; public string Id = "", Ad = "", Yazi = "", Birim = "", Kart = "";   // Kart: seçim listesinde yazan ağ kartı
             public string Uzun { get { return Kart == "" ? Ad : Ad + " (" + Kart + ")"; } } public string Tam { get { return Birim == "" ? Yazi : Yazi + (Birim == "°C" || Birim == "%" ? "" : " ") + Birim; } } }
-        static List<Deger> son = new List<Deger>(); static DateTime zaman; public static bool Aida;
+        static List<Deger> son = new List<Deger>(); static DateTime zaman;
 
         public static List<Deger> Coz(string metin)
         {
             return Regex.Matches(metin ?? "", @"<(\w+)><id>(.*?)</id><label>(.*?)</label><value>(.*?)</value></\1>", RegexOptions.Singleline).Cast<Match>()
-                .Select(m => new Deger { Id = m.Groups[2].Value, Ad = m.Groups[3].Value.Trim(), Yazi = m.Groups[4].Value.Trim(), Birim = Birimi(m.Groups[1].Value, m.Groups[2].Value) }).ToList();
+                .Select(m => new Deger { Eski = true, Id = m.Groups[2].Value, Ad = m.Groups[3].Value.Trim(), Yazi = m.Groups[4].Value.Trim(), Birim = Birimi(m.Groups[1].Value, m.Groups[2].Value) }).ToList();
         }
         static string Birimi(string tur, string id)
         {
@@ -3262,30 +3445,101 @@ namespace Technoscope
             }
             catch { return null; }
         }
-        // Deck'in kendi okuyabildikleri: AIDA64 olmadan da çalışır
+        [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out long bos, out long cekirdek, out long kullanici);
+        static long cpuBos, cpuTop;
+        static string CpuYuku()
+        {
+            long b, c, k; if (!GetSystemTimes(out b, out c, out k)) return null;
+            long top = c + k, db = b - cpuBos, dt = top - cpuTop; bool ilk = cpuTop == 0; cpuBos = b; cpuTop = top;
+            return ilk || dt <= 0 ? null : Math.Max(0, Math.Min(100, Math.Round(100.0 * (dt - db) / dt))).ToString();
+        }
+        // Diskler 30 saniyede bir okunur; uyuyan disk her saniye uyandırılmasın
+        static DateTime diskZaman; static List<Deger> diskler = new List<Deger>();
+        static List<Deger> Diskler()
+        {
+            if ((DateTime.UtcNow - diskZaman).TotalSeconds < 30) return diskler;
+            diskZaman = DateTime.UtcNow; var l = new List<Deger>();
+            try
+            {
+                foreach (var d in DriveInfo.GetDrives())
+                    try
+                    {
+                        if (d.DriveType != DriveType.Fixed || !d.IsReady || d.TotalSize <= 0) continue;
+                        string ad = d.Name.TrimEnd('\\'), et = d.VolumeLabel;
+                        l.Add(new Deger { Id = "D:disk:" + d.Name[0] + ":dolu", Ad = ad + Dil.T(" doluluk", " used", " belegt"), Kart = et, Yazi = Math.Round(100.0 * (d.TotalSize - d.TotalFreeSpace) / d.TotalSize).ToString(), Birim = "%" });
+                        l.Add(new Deger { Id = "D:disk:" + d.Name[0] + ":bos", Ad = ad + Dil.T(" boş", " free", " frei"), Kart = et, Yazi = (d.TotalFreeSpace >> 30).ToString(), Birim = "GB" });
+                    }
+                    catch { }
+            }
+            catch { }
+            return diskler = l;
+        }
+        static string bios, anakart;
+        static void Kimlik()
+        {
+            if (bios != null) return; bios = anakart = "—";
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS"))
+                {
+                    if (k == null) return;
+                    Func<string, string> al = x => Convert.ToString(k.GetValue(x)).Trim();
+                    if (al("BIOSVersion") != "") bios = al("BIOSVersion");
+                    if (al("BaseBoardProduct") != "") anakart = al("BaseBoardProduct");
+                }
+            }
+            catch { }
+        }
+        // Dış IP yalnız bir tuşta seçiliyken, on dakikada bir api.ipify.org'a sorulur
+        static string wan = "—"; static DateTime wanZaman; static bool wanSoruluyor;
+        static void WanSor()
+        {
+            if (wanSoruluyor || DateTime.UtcNow < wanZaman || Guncelleme.TestModu()) return;
+            wanSoruluyor = true;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                int bekle = 1;
+                try
+                {
+                    var q = (HttpWebRequest)WebRequest.Create("https://api.ipify.org"); q.Timeout = q.ReadWriteTimeout = 8000; q.UserAgent = "Deck";
+                    ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;
+                    using (var c = q.GetResponse()) using (var o = new StreamReader(c.GetResponseStream())) { IPAddress a; var m = o.ReadToEnd().Trim(); if (IPAddress.TryParse(m, out a)) { wan = a.ToString(); bekle = 10; } }
+                }
+                catch { wan = "—"; }
+                wanZaman = DateTime.UtcNow.AddMinutes(bekle); wanSoruluyor = false;
+            });
+        }
+        // Deck'in Windows'tan kendi okuyabildikleri
         static IEnumerable<Deger> Kendi()
         {
             var t = DateTime.Now;
             yield return new Deger { Id = "D:tarih", Ad = Dil.T("Tarih", "Date", "Datum"), Yazi = t.ToString("dd.MM.yyyy") };
             yield return new Deger { Id = "D:saat", Ad = Dil.T("Saat", "Time", "Uhrzeit"), Yazi = t.ToString("HH:mm:ss") };
-            string acik = null, dolu = null, bos = null, ip = null;
+            string acik = null, dolu = null, bos = null, ip = null, yuk = null, ram = null; Kimlik();
             try
             {
                 if (Path.DirectorySeparatorChar == '\\')
                 {
                     var u = TimeSpan.FromMilliseconds(GetTickCount64()); acik = (int)u.TotalHours + u.ToString(@"\:mm\:ss");
-                    var b = new Bellek(); if (GlobalMemoryStatusEx(b)) { dolu = ((b.Toplam - b.Bos) >> 20).ToString(); bos = (b.Bos >> 20).ToString(); }
+                    var b = new Bellek(); if (GlobalMemoryStatusEx(b)) { dolu = ((b.Toplam - b.Bos) >> 20).ToString(); bos = (b.Bos >> 20).ToString(); ram = b.Yuk.ToString(); }
+                    yuk = CpuYuku();
                 }
                 ip = YerelIp();
             }
             catch { }
             yield return new Deger { Id = "D:acik", Ad = Dil.T("Açık kalma", "Up time", "Laufzeit"), Yazi = acik ?? "—" };
+            yield return new Deger { Id = "D:cpu", Ad = Dil.T("CPU yükü", "CPU load", "CPU-Last"), Yazi = yuk ?? "—", Birim = "%" };
+            yield return new Deger { Id = "D:ram", Ad = Dil.T("RAM doluluk", "RAM load", "RAM-Last"), Yazi = ram ?? "—", Birim = "%" };
             yield return new Deger { Id = "D:dolu", Ad = Dil.T("Kullanılan RAM", "Used memory", "Belegter RAM"), Yazi = dolu ?? "—", Birim = "MB" };
             yield return new Deger { Id = "D:bos", Ad = Dil.T("Boş RAM", "Free memory", "Freier RAM"), Yazi = bos ?? "—", Birim = "MB" };
             yield return new Deger { Id = "D:ip", Ad = "LAN IP", Yazi = ip ?? "—" };
+            yield return new Deger { Id = "D:wan", Ad = "WAN IP", Yazi = wan };
+            foreach (var d in Diskler()) yield return d;
+            yield return new Deger { Id = "D:anakart", Ad = Dil.T("Anakart", "Motherboard", "Mainboard"), Yazi = anakart };
+            yield return new Deger { Id = "D:bios", Ad = "BIOS", Yazi = bios };
         }
         // v2.4: ağ hızları kartın adıyla; "İnternet" olanlar ağ geçidi olan kartı kendiliğinden izler (NIC numarası gerekmez)
-        public class Kart { public string Id = "", Ad = ""; public bool Internet; public long Inen, Giden; }
+        public class Kart { public string Id = "", Ad = "", Ip = ""; public bool Internet, Kapali; public long Inen, Giden; }
         static readonly Dictionary<string, KeyValuePair<DateTime, long>> onceki = new Dictionary<string, KeyValuePair<DateTime, long>>();
         public static string KartAdi(string aciklama) { return Regex.Replace(aciklama ?? "", @"\((R|TM)\)|\b(Ethernet Controller|Family Controller|Network Adapter|Adapter)\b", "", RegexOptions.IgnoreCase).Replace("  ", " ").Trim(); }
         static string Hiz(string anahtar, long bayt, DateTime simdi)
@@ -3299,7 +3553,9 @@ namespace Technoscope
         {
             var l = new List<Deger>(); Func<long, string> mb = b => (b / 1048576.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
             var internet = kartlar.FirstOrDefault(k => k.Internet);
-            foreach (var x in (internet == null ? new Kart[0] : new[] { internet }).Select(k => new { k, on = "D:int", ad = Dil.T("İnternet", "Internet", "Internet") }).Concat(kartlar.Select(k => new { k, on = "D:net:" + k.Id, ad = KartAdi(k.Ad) })))
+            // Her kartın IP adresi, kartın adıyla
+            foreach (var k in kartlar) l.Add(new Deger { Id = "D:net:" + k.Id + ":ip", Ad = KartAdi(k.Ad) + " IP", Yazi = k.Kapali ? Dil.T("bağlı değil", "not connected", "nicht verbunden") : k.Ip == "" ? "—" : k.Ip });
+            foreach (var x in (internet == null ? new Kart[0] : new[] { internet }).Select(k => new { k, on = "D:int", ad = Dil.T("İnternet", "Internet", "Internet") }).Concat(kartlar.Where(k => !k.Kapali).Select(k => new { k, on = "D:net:" + k.Id, ad = KartAdi(k.Ad) })))
             {
                 var k = x.k; var kart = x.on == "D:int" ? KartAdi(k.Ad) : "";
                 l.Add(new Deger { Id = x.on + ":dl", Ad = x.ad + Dil.T(" indirme", " download", " Download"), Kart = kart, Yazi = Hiz(x.on + ":dl", k.Inen, simdi), Birim = "KB/s" });
@@ -3316,12 +3572,19 @@ namespace Technoscope
             {
                 foreach (var n in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
                 {
-                    if (n.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up || n.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Loopback || n.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Tunnel) continue;
+                    if (n.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Loopback || n.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Tunnel) continue;
+                    if (n.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up)
+                    {
+                        // Kablosu takılı olmayan gerçek kartlar da listede dursun; Windows'un sanal bağdaştırıcıları değil
+                        if (!Regex.IsMatch(n.Description, @"Wi-Fi Direct|Bluetooth|WAN Miniport|Kernel Debug|-\d{4}$", RegexOptions.IgnoreCase)) l.Add(new Kart { Id = n.Id, Ad = n.Description, Kapali = true });
+                        continue;
+                    }
                     try
                     {
                         var st = n.GetIPv4Statistics();
+                        var ipler = n.GetIPProperties().UnicastAddresses.Where(a => a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork).Select(a => a.Address.ToString());
                         bool gecit = n.GetIPProperties().GatewayAddresses.Any(g => g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && g.Address.ToString() != "0.0.0.0");
-                        l.Add(new Kart { Id = n.Id, Ad = n.Description, Internet = gecit, Inen = st.BytesReceived, Giden = st.BytesSent });
+                        l.Add(new Kart { Id = n.Id, Ad = n.Description, Ip = string.Join(", ", ipler), Internet = gecit, Inen = st.BytesReceived, Giden = st.BytesSent });
                     }
                     catch { }
                 }
@@ -3344,11 +3607,27 @@ namespace Technoscope
         {
             if ((DateTime.UtcNow - zaman).TotalMilliseconds < 800) return son;
             zaman = DateTime.UtcNow;
-            var aida = AidaOku(); Aida = aida != null;
-            return son = Ag(Kartlar(), DateTime.UtcNow).Concat(Coz(aida)).Concat(Kendi()).ToList();
+            var bas = new List<Deger>(); var diger = new List<Deger>(); SensorServis.Coz(SensorServis.Son, bas, diger);
+            return son = bas.Concat(Kendi()).Concat(Ag(Kartlar(), DateTime.UtcNow)).Concat(diger).Concat(Coz(AidaOku())).ToList();
         }
-        public static Deger Bul(string id) { return Hepsi().FirstOrDefault(x => x.Id == id); }
-        public static string[] Idler(VmixTus t) { return (t.Giris ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries); }
+        // Seçim listeleri: eski AIDA64 değerleri yalnız zaten seçiliyse görünür
+        public static List<Deger> Secenekler(string[] secili) { SensorServis.Iste(); return Hepsi().Where(x => !x.Eski || secili.Contains(x.Id)).ToList(); }
+        public static Deger Bul(string id)
+        {
+            if (Servisten(id)) SensorServis.Iste(); else if (id == "D:wan") WanSor();
+            return Hepsi().FirstOrDefault(x => x.Id == id);
+        }
+        public static bool Servisten(string id) { return id.StartsWith("S:"); }
+        // Tuşta saklanan: "kimlik" ya da rengiyle "kimlik~RRGGBB"
+        public static string[] Ham(VmixTus t) { return (t.Giris ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries); }
+        public static string Sade(string ham) { int i = ham.LastIndexOf('~'); return i < 0 ? ham : ham.Substring(0, i); }
+        public static Color Renk(string ham)
+        {
+            int i = ham.LastIndexOf('~'), n;
+            return i >= 0 && int.TryParse(ham.Substring(i + 1), System.Globalization.NumberStyles.HexNumber, null, out n) ? Color.FromArgb(255, Color.FromArgb(n)) : Color.White;
+        }
+        public static string Renkli(string id, Color c) { return (c.ToArgb() & 0xFFFFFF) == 0xFFFFFF ? id : id + "~" + (c.ToArgb() & 0xFFFFFF).ToString("X6"); }
+        public static string[] Idler(VmixTus t) { return Ham(t).Select(Sade).ToArray(); }
     }
 
     // v2.5: tik yalnız kutucuğa tıklayınca (ya da boşluk tuşuyla) değişir; satır adından tutulup sürüklenerek sıralanır
@@ -3357,6 +3636,16 @@ namespace Technoscope
         public List<string> Sira = new List<string>();   // satırların kimlikleri, gösterilen sırayla
         public SiraListesi() { CheckOnClick = true; }   // kutucuğa tek tık yeter; kutu dışındaki tıklar OnItemCheck'te geri çevrilir
         bool izinli; int tutulan = -1;
+        public Dictionary<string, Color> Renkler = new Dictionary<string, Color>();   // kimliğe göre değer rengi; yoksa beyaz
+        public Color RenkAl(int i) { Color c; return Renkler.TryGetValue(Sira[i], out c) ? c : Color.White; }
+        protected override void OnDrawItem(DrawItemEventArgs e)
+        {
+            base.OnDrawItem(e);
+            if (e.Index < 0 || e.Index >= Sira.Count || !GetItemChecked(e.Index)) return;
+            var k = new Rectangle(e.Bounds.Right - e.Bounds.Height - 6, e.Bounds.Y + 3, e.Bounds.Height - 6, e.Bounds.Height - 7);
+            using (var f = new SolidBrush(RenkAl(e.Index))) e.Graphics.FillRectangle(f, k);
+            e.Graphics.DrawRectangle(Pens.Gray, k);
+        }
         [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);   // yalnız deneme için
         public void Ekle(string id, string yazi, bool isaretli) { Sira.Add(id); izinli = true; Items.Add(yazi, isaretli); izinli = false; }
         public List<string> Secilenler() { return CheckedIndices.Cast<int>().Select(i => Sira[i]).ToList(); }
@@ -4409,7 +4698,7 @@ namespace Technoscope
         {
             bool liste = t.Gecis == "liste";
             float h = Math.Max(1f, tus * Halka), k = (tus - 2 * h) / 144f; var r = RectangleF.Inflate(dis, -h, -h);
-            var idler = Sensorler.Idler(t); var ad = t.Yazi.Trim() == Sistem.AdYok ? "" : t.Yazi.Trim();
+            var idler = Sensorler.Idler(t); var renkler = Sensorler.Ham(t).Select(Sensorler.Renk).ToArray(); var ad = t.Yazi.Trim() == Sistem.AdYok ? "" : t.Yazi.Trim();
             using (var yol = Yuvarlak(r, Math.Min(tus * Kose, r.Height / 2) - h))
             {
                 using (var f = new SolidBrush(Color.FromArgb(24, 26, 32))) g.FillPath(f, yol);
@@ -4431,11 +4720,11 @@ namespace Technoscope
                     else if (!liste)
                     {
                         var v = Sensorler.Bul(idler[0]);
-                        yaz(ad != "" ? ad : v != null ? v.Ad : idler[0], gri, new RectangleF(r.X + 6 * k, r.Y + 6 * k, r.Width - 12 * k, 34 * k), 24 * k, StringAlignment.Center);
-                        if (v == null) yaz("AIDA64?", turuncu, new RectangleF(r.X, r.Y + 46 * k, r.Width, 60 * k), 26 * k, StringAlignment.Center);
+                        yaz(ad != "" ? ad : v != null ? v.Ad : "…", gri, new RectangleF(r.X + 6 * k, r.Y + 6 * k, r.Width - 12 * k, 34 * k), 24 * k, StringAlignment.Center);
+                        if (v == null) yaz("—", turuncu, new RectangleF(r.X, r.Y + 46 * k, r.Width, 60 * k), 26 * k, StringAlignment.Center);
                         else
                         {
-                            yaz(v.Yazi, Brushes.White, new RectangleF(r.X + 4 * k, r.Y + 40 * k, r.Width - 8 * k, 68 * k), 58 * k, StringAlignment.Center);
+                            using (var fr = new SolidBrush(renkler[0])) yaz(v.Yazi, fr, new RectangleF(r.X + 4 * k, r.Y + 40 * k, r.Width - 8 * k, 68 * k), 58 * k, StringAlignment.Center);
                             if (v.Birim != "") yaz(v.Birim, gri, new RectangleF(r.X, r.Y + 106 * k, r.Width, 32 * k), 24 * k, StringAlignment.Center);
                         }
                     }
@@ -4444,14 +4733,14 @@ namespace Technoscope
                         float kenar = 10 * k, bas = ad != "" ? Math.Min(32 * k, r.Height / (idler.Length + 1)) : 0;
                         if (bas > 0) yaz(ad, Brushes.White, new RectangleF(r.X + kenar, r.Y + 4 * k, r.Width - 2 * kenar, bas), bas * 0.75f, StringAlignment.Center);
                         float satir = Math.Min(r.Width * 0.11f, (r.Height - bas - 2 * kenar) / idler.Length), y = r.Y + kenar + bas;   // yazı kutuyla büyür
-                        foreach (var id in idler)
+                        for (int i = 0; i < idler.Length; i++)
                         {
-                            var v = Sensorler.Bul(id);
+                            var v = Sensorler.Bul(idler[i]);
                             var alan = new RectangleF(r.X + kenar, y, r.Width - 2 * kenar, satir);
-                            string sol = v != null ? v.Ad : id, sag = v != null ? v.Tam : "—";
+                            string sol = v != null ? v.Ad : "…", sag = v != null ? v.Tam : "—";
                             float sagEn; using (var f = yazi(satir * 0.68f)) sagEn = Math.Min(alan.Width * 0.7f, g.MeasureString(sag, f).Width + 2);
                             yaz(sol, gri, new RectangleF(alan.X, y, alan.Width - sagEn, satir), satir * 0.68f, StringAlignment.Near);
-                            yaz(sag, v != null ? Brushes.White : turuncu, new RectangleF(alan.Right - sagEn, y, sagEn, satir), satir * 0.68f, StringAlignment.Far);
+                            using (var fr = new SolidBrush(v != null ? renkler[i] : turuncu.Color)) yaz(sag, fr, new RectangleF(alan.Right - sagEn, y, sagEn, satir), satir * 0.68f, StringAlignment.Far);
                             y += satir;
                         }
                     }
@@ -6608,7 +6897,9 @@ namespace Technoscope
             var cmbYuk = new ComboBox { Location = new Point(x2, 41 + 5 * 28), Size = new Size(80, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, MaxDropDownItems = 16 };
             var lblSensor = Gri("", x1, 45 + 6 * 28, 384, 40); lblSensor.Visible = false;
             var sensorIdler = new List<string>();
-            p.Controls.AddRange(new Control[] { cmbSensor, btnSensor, cmbYuk, lblSensor });
+            var btnSensorRenk = new Button { Location = new Point(x2, 40 + 3 * 28), Size = new Size(80, 26), Tag = "sabit", FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, Visible = false };
+            var btnSurucu = new Button { Location = new Point(x2, 40 + 6 * 28), Size = new Size(w2, 27), FlatStyle = FlatStyle.System, Visible = false };
+            p.Controls.AddRange(new Control[] { cmbSensor, btnSensor, cmbYuk, btnSensorRenk, btnSurucu, lblSensor });
             p.Controls.AddRange(new Control[] { cmbHa, btnHa });
             var txtDeger = new TextBox { Location = new Point(x2, 41 + 2 * 28), Size = new Size(w2, 26), Visible = false, MaxLength = 500 };
             var txtKisayol = new KisayolKutusu { Location = new Point(x2, 41 + 2 * 28), Size = new Size(w2, 26), Visible = false };
@@ -6836,18 +7127,20 @@ namespace Technoscope
                 }
                 // Sensör tuşu: hangi değer(ler); liste ise kaç tuş genişliğinde ve yüksekliğinde
                 bool sensor = t.Tur == "sensor", sListe = sensor && t.Gecis == "liste";
-                cmbSensor.Visible = sensor && !sListe; btnSensor.Visible = sListe; cmbYuk.Visible = sListe; lblSensor.Visible = sensor;
+                cmbSensor.Visible = sensor && !sListe; btnSensor.Visible = sListe; cmbYuk.Visible = sListe; btnSensorRenk.Visible = sensor && !sListe;
+                btnSurucu.Visible = sensor && SensorServis.Olur && !SensorServis.Kurulu || sensor && SensorServis.Kuruluyor; btnSurucu.Enabled = !SensorServis.Kuruluyor; lblSensor.Visible = sensor && !btnSurucu.Visible;
                 if (sensor)
                 {
                     cmbGiris.Visible = cmbNo.Visible = cmbResim.Visible = nudSure2.Visible = lblSure.Visible = btnLogo.Visible = false;
                     etiketler[1].Text = Dil.T("Görünüş", "View", "Ansicht");
                     etiketler[2].Text = sListe ? Dil.T("Değerler", "Values", "Werte") : Dil.T("Değer", "Value", "Wert");
                     etiketler[3].Text = sListe ? Dil.T("Genişlik (tuş)", "Width (buttons)", "Breite (Tasten)") : "";
-                    etiketler[5].Text = sListe ? Dil.T("Yükseklik (tuş)", "Height (buttons)", "Höhe (Tasten)") : ""; etiketler[6].Text = "";
-                    var degerListesi = Sensorler.Hepsi(); var idler = Sensorler.Idler(t);
-                    lblSensor.Text = Sensorler.Aida ? "" : Dil.T("AIDA64 değerleri için: AIDA64 açık olsun ve Preferences → External Applications → Enable shared memory işaretli olsun.",
-                        "For AIDA64 values: run AIDA64 and tick Preferences → External Applications → Enable shared memory.",
-                        "Für AIDA64-Werte: AIDA64 starten und Preferences → External Applications → Enable shared memory ankreuzen.");
+                    etiketler[5].Text = sListe ? Dil.T("Yükseklik (tuş)", "Height (buttons)", "Höhe (Tasten)") : ""; etiketler[6].Text = btnSurucu.Visible ? Dil.T("Sıcaklık, fan", "Temp., fans", "Temp., Lüfter") : "";
+                    if (!sListe) etiketler[3].Text = Dil.T("Renk", "Color", "Farbe");
+                    btnSurucu.Text = SensorServis.Kuruluyor ? Dil.T("Kuruluyor…", "Installing…", "Wird installiert…") : Dil.T("Sıcaklıkları aç", "Turn on temperatures", "Temperaturen aktivieren");
+                    lblSensor.Text = SensorServis.Sessiz ? Dil.T("Sıcaklıklar okunamadı.", "Temperatures could not be read.", "Temperaturen konnten nicht gelesen werden.") : "";
+                    var idler = Sensorler.Idler(t); var degerListesi = Sensorler.Secenekler(idler);
+                    btnSensorRenk.BackColor = Sensorler.Ham(t).Select(Sensorler.Renk).DefaultIfEmpty(Color.White).First();
                     if (sListe)
                     {
                         btnSensor.Text = idler.Length == 0 ? Dil.T("Değer seç…", "Choose values…", "Werte wählen…") : idler.Length + Dil.T(" değer seçili…", " values selected…", " Werte gewählt…");
@@ -7106,12 +7399,35 @@ namespace Technoscope
                     t.Giris = v.Id;
                 });
             };
-            cmbSensor.SelectedIndexChanged += (o, e) => { int i = cmbSensor.SelectedIndex; if (i >= 0 && i < sensorIdler.Count) degistir(t => { if (t.Tur == "sensor") t.Giris = sensorIdler[i]; }); };
+            // Sıcaklık ve fanlar: sürücü ve okuyucu bir kez kurulur (Windows izin sorar)
+            Action sensorTazele = () => { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)(() => { VmixMotor.Surum++; var t = secili(); if (t != null && t.Tur == "sensor" && !cmbSensor.DroppedDown) secimYaz(); })); };
+            if (!Demo) SensorServis.Geldi = sensorTazele;
+            Action surucuKur = () =>
+            {
+                if (SensorServis.Kuruluyor) return;
+                SensorServis.KurIste(sonuc =>
+                {
+                    sensorTazele();
+                    if (sonuc != "" && sonuc != "iptal" && IsHandleCreated && !IsDisposed) BeginInvoke((Action)(() => MessageBox.Show(this, Dil.T("Kurulamadı: ", "Could not install: ", "Installation fehlgeschlagen: ") + sonuc, Baslik, MessageBoxButtons.OK, MessageBoxIcon.Warning)));
+                });
+                secimYaz();
+            };
+            bool surucuSoruldu = false;
+            Action surucuSor = () =>
+            {
+                if (surucuSoruldu || !SensorServis.Olur || SensorServis.Kurulu || SensorServis.Kuruluyor) return; surucuSoruldu = true;
+                if (MessageBox.Show(this, Dil.T("Sıcaklık ve fan değerleri için PawnIO sürücüsü ve küçük bir okuyucu kurulacak. Windows bir kez izin isteyecek. Kurulsun mu?",
+                    "Temperature and fan values need the PawnIO driver and a small reader. Windows will ask for permission once. Install now?",
+                    "Für Temperatur- und Lüfterwerte werden der PawnIO-Treiber und ein kleines Leseprogramm installiert. Windows fragt einmal nach Erlaubnis. Jetzt installieren?"), Baslik, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) surucuKur();
+            };
+            cmbSensor.SelectedIndexChanged += (o, e) => { int i = cmbSensor.SelectedIndex; if (i >= 0 && i < sensorIdler.Count) { degistir(t => { if (t.Tur == "sensor") t.Giris = Sensorler.Renkli(sensorIdler[i], btnSensorRenk.BackColor); }); if (!yaziyor && Sensorler.Servisten(sensorIdler[i])) surucuSor(); } };
+            btnSensorRenk.Click += (o, e) => { var c = RenkSor(btnSensorRenk.BackColor); if (c != null) degistir(t => { var i = Sensorler.Idler(t); if (t.Tur == "sensor" && i.Length > 0) t.Giris = Sensorler.Renkli(i[0], c.Value); }); };
+            btnSurucu.Click += (o, e) => surucuKur();
             cmbYuk.SelectedIndexChanged += (o, e) => { if (cmbYuk.SelectedIndex >= 0) degistir(t => { if (t.Tur == "sensor") t.Sure = cmbYuk.SelectedIndex + 1; }); };
             btnSensor.Click += (o, e) =>
             {
                 var t0 = secili(); if (t0 == null || t0.Tur != "sensor") return;
-                var sec = SensorSec(Sensorler.Idler(t0)); if (sec != null) degistir(t => t.Giris = string.Join(";", sec));
+                var sec = SensorSec(Sensorler.Ham(t0)); if (sec == null) return; degistir(t => t.Giris = string.Join(";", sec)); if (sec.Any(Sensorler.Servisten)) surucuSor();
             };
             btnHa.Click += (o, e) => { if (!HaBaglantisi()) return; HomeAssistant.Liste = null; HomeAssistant.ListeHatasi = ""; HomeAssistant.ListeIste(haListeGeldi, true); secimYaz(); };
             cmbDeger.SelectedIndexChanged += (o, e) =>
@@ -7262,23 +7578,32 @@ namespace Technoscope
         }
 
         // Listede yazacak değerler ve sıraları
-        List<string> SensorSec(string[] secili)
+        Color? RenkSor(Color simdiki)
         {
-            var hepsi = Sensorler.Hepsi();
+            using (var d = new ColorDialog { FullOpen = true, Color = simdiki }) return d.ShowDialog(this) == DialogResult.OK ? d.Color : (Color?)null;
+        }
+
+        List<string> SensorSec(string[] ham)
+        {
+            var secili = ham.Select(Sensorler.Sade).ToArray();
+            var hepsi = Sensorler.Secenekler(secili);
             var sira = secili.Concat(hepsi.Select(x => x.Id).Where(x => !secili.Contains(x))).ToList();
-            using (var f = new Form { Text = Dil.T("Listedeki değerler", "Values in the list", "Werte in der Liste"), Font = Font, ClientSize = new Size(520, 470), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, AutoScaleMode = AutoScaleMode.Dpi })
+            using (var f = new Form { Text = Dil.T("Listedeki değerler", "Values in the list", "Werte in der Liste"), Font = Font, ClientSize = new Size(600, 510), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, AutoScaleMode = AutoScaleMode.Dpi })
             {
-                var lb = new SiraListesi { Location = new Point(12, 12), Size = new Size(496, 404), IntegralHeight = false };
+                var lb = new SiraListesi { Location = new Point(12, 12), Size = new Size(576, 444), IntegralHeight = false };
                 foreach (var id in sira) { var v = hepsi.FirstOrDefault(x => x.Id == id); lb.Ekle(id, v != null ? v.Uzun + "  ·  " + v.Tam : id, secili.Contains(id)); }
-                var yukari = new Button { Text = "▲", Location = new Point(12, 426), Size = new Size(40, 30) };
-                var asagi = new Button { Text = "▼", Location = new Point(58, 426), Size = new Size(40, 30) };
+                foreach (var h in ham) lb.Renkler[Sensorler.Sade(h)] = Sensorler.Renk(h);
+                var yukari = new Button { Text = "▲", Location = new Point(12, 466), Size = new Size(40, 30) };
+                var asagi = new Button { Text = "▼", Location = new Point(58, 466), Size = new Size(40, 30) };
                 yukari.Click += (o, e) => lb.Tasi(lb.SelectedIndex, lb.SelectedIndex - 1); asagi.Click += (o, e) => lb.Tasi(lb.SelectedIndex, lb.SelectedIndex + 1);
-                var ip2 = new Label { Text = Dil.T("Adından tutup sürükleyin", "Drag a row by its name", "Zeile am Namen ziehen"), Location = new Point(106, 433), Size = new Size(210, 20), Tag = "sabit", ForeColor = Tema.Ikincil };
+                var renk = new Button { Text = Dil.T("Renk", "Color", "Farbe"), Location = new Point(104, 466), Size = new Size(76, 30) };
+                renk.Click += (o, e) => { int i = lb.SelectedIndex; if (i < 0) return; var c = RenkSor(lb.RenkAl(i)); if (c != null) { lb.Renkler[lb.Sira[i]] = c.Value; lb.Invalidate(); } };
+                var ip2 = new Label { Text = Dil.T("Adından tutup sürükleyin", "Drag a row by its name", "Zeile am Namen ziehen"), Location = new Point(188, 473), Size = new Size(206, 20), Tag = "sabit", ForeColor = Tema.Ikincil };
                 f.Controls.Add(ip2);
-                var tamam = new Button { Text = Dil.T("Tamam", "OK", "OK"), DialogResult = DialogResult.OK, Location = new Point(322, 426), Size = new Size(90, 30) };
-                var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(418, 426), Size = new Size(90, 30) };
-                f.Controls.AddRange(new Control[] { lb, yukari, asagi, tamam, vazgec }); f.AcceptButton = tamam; f.CancelButton = vazgec; f.Load += (o, e) => Tema.Uygula(f);
-                return f.ShowDialog(this) != DialogResult.OK ? null : lb.Secilenler();
+                var tamam = new Button { Text = Dil.T("Tamam", "OK", "OK"), DialogResult = DialogResult.OK, Location = new Point(402, 466), Size = new Size(90, 30) };
+                var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(498, 466), Size = new Size(90, 30) };
+                f.Controls.AddRange(new Control[] { lb, yukari, asagi, renk, tamam, vazgec }); f.AcceptButton = tamam; f.CancelButton = vazgec; f.Load += (o, e) => Tema.Uygula(f);
+                return f.ShowDialog(this) != DialogResult.OK ? null : lb.Secilenler().Select(id => Sensorler.Renkli(id, lb.RenkAl(lb.Sira.IndexOf(id)))).ToList();
             }
         }
 
@@ -7944,6 +8269,12 @@ namespace Technoscope
         static int Main(string[] args)
         {
             if (args.Length > 0 && args[0] == "--selftest") return Sinama.Calis(args.Length > 1 ? args[1] : "selftest.txt");
+            if (args.Length > 0 && args[0] == "--sensor-kur") return SensorServis.Kur();
+            if (args.Length > 1 && args[0] == "--sensor-oku")   // deneme: kurulu okuyucudan gelenleri dosyaya yazar
+            {
+                for (int i = 0; i < 40 && SensorServis.Son == ""; i++) { SensorServis.Iste(); Thread.Sleep(1000); }
+                File.WriteAllLines(args[1], Sensorler.Hepsi().Select(x => x.Id + " | " + x.Uzun + " | " + x.Tam), Encoding.UTF8); return SensorServis.Son == "" ? 1 : 0;
+            }
             if (args.Length > 0 && args[0] == "--ekran") return EkranGoruntusu(args);
             if (args.Length > 1 && args[0] == "--dongu") Dongu = int.Parse(args[1]);
             if (args.Length == 0 && AnaForm.TepsidekiniGoster()) return 0;
@@ -8122,7 +8453,7 @@ namespace Technoscope
                         var kartlar = new List<Sensorler.Kart> { new Sensorler.Kart { Id = "a", Ad = "Hyper-V Virtual Ethernet Adapter" }, new Sensorler.Kart { Id = "b", Ad = "Intel(R) Ethernet Controller I226-V", Internet = true, Inen = 1048576, Giden = 0 } };
                         var t0 = DateTime.UtcNow; Sensorler.Ag(kartlar, t0); kartlar[1].Inen += 2048 * 2; var ag = Sensorler.Ag(kartlar, t0.AddSeconds(2));
                         var idl = ag.First(x => x.Id == "D:int:dl");
-                        kontrol(ag[0] == idl && idl.Yazi == "2.0" && idl.Kart == "Intel I226-V" && ag.First(x => x.Id == "D:int:tdl").Tam == "1.0 MB" && ag.Any(x => x.Id == "D:net:a:ul"), "İnternet kartının hızı numarasız okunur");
+                        kontrol(idl.Yazi == "2.0" && idl.Kart == "Intel I226-V" && ag.First(x => x.Id == "D:int:tdl").Tam == "1.0 MB" && ag.Any(x => x.Id == "D:net:a:ul"), "İnternet kartının hızı numarasız okunur");
                         if (Path.DirectorySeparatorChar == '\\')
                             using (var f = new Form { ClientSize = new Size(300, 200), StartPosition = FormStartPosition.Manual, Location = new Point(0, 0), ShowInTaskbar = false })
                             {
@@ -8139,7 +8470,18 @@ namespace Technoscope
                                 f.Close();
                             }
                         kontrol(gk != null && gk.Tur == "sensor" && gk.Gecis == "liste" && gk.Giris == "TCPU;D:saat" && en == 3 && boy == 3 && geri.Kaplananlar().Count == 8 && Birakma.IlkBos(geri) == "0,3", "Sensör listesi kaydedilir, boş yerleri kaplar, dolu tuşu örtmez (" + en + "x" + boy + ")");
-                        kontrol(Sensorler.Bul("D:saat") != null && Sensorler.Bul("D:tarih") != null && (Path.DirectorySeparatorChar != '\\' || Sensorler.Bul("D:dolu").Yazi != "—"), "Saat, tarih ve RAM AIDA64 olmadan okunur");
+                        {
+                            var bas = new List<Sensorler.Deger>(); var diger = new List<Sensorler.Deger>();
+                            SensorServis.Coz("#1\n/amdcpu/0/temperature/2\tCpu\tAMD Ryzen\tTemperature\tCore (Tctl/Tdie)\t61.4\n/lpc/nct/0/temperature/1\tSuperIO\tNuvoton\tTemperature\tSystem\t38\n/lpc/nct/0/fan/1\tSuperIO\tNuvoton\tFan\tCPU Fan\t812.4\n/gpu-nvidia/0/temperature/0\tGpuNvidia\tRTX\tTemperature\tGPU Core\t44\n/nvme/0/temperature/3\tStorage\tDisk A\tTemperature\tWarning Temperature\t80\n/nvme/0/temperature/0\tStorage\tDisk A\tTemperature\tComposite Temperature\t47\n/lpc/nct/0/voltage/0\tSuperIO\tNuvoton\tVoltage\tVcore\t1.234\n", bas, diger);
+                            Func<string, string> tam = id => bas.Where(x => x.Id == id).Select(x => x.Tam).FirstOrDefault();
+                            kontrol(tam("S:cpu:t") == "61°C" && tam("S:mb:t") == "38°C" && tam("S:cpu:f") == "812 RPM" && tam("S:gpu:t") == "44°C" && tam("S:/nvme/0/temperature/0") == "47°C" && tam("S:gpu:l") == "—" && diger.Count == 1 && diger[0].Tam == "1.23 V", "Okuyucunun sıcaklık ve fan satırları çözülür");
+                            var rt = new VmixTus { Tur = "sensor", Giris = Sensorler.Renkli("S:cpu:t", Color.FromArgb(255, 0, 16)) + ";" + Sensorler.Renkli("D:saat", Color.White) };
+                            kontrol(rt.Giris == "S:cpu:t~FF0010;D:saat" && Sensorler.Idler(rt).SequenceEqual(new[] { "S:cpu:t", "D:saat" }) && Sensorler.Renk(Sensorler.Ham(rt)[0]).ToArgb() == Color.FromArgb(255, 0, 16).ToArgb() && Sensorler.Renk("D:saat") == Color.White, "Sensör değerinin rengi tuşta saklanır");
+                            var kt = Sensorler.Ag(new List<Sensorler.Kart> { new Sensorler.Kart { Id = "x", Ad = "Kart 1", Ip = "10.0.0.5" }, new Sensorler.Kart { Id = "y", Ad = "Kart 2", Kapali = true } }, DateTime.UtcNow);
+                            kontrol(kt.First(x => x.Id == "D:net:x:ip").Yazi == "10.0.0.5" && kt.Any(x => x.Id == "D:net:y:ip") && !kt.Any(x => x.Id == "D:net:y:dl"), "Her ağ kartının IP adresi listelenir");
+                            var gx = new System.Xml.XmlDocument(); gx.LoadXml(SensorServis.GorevXml("C:\\A & B\\x.exe")); kontrol(gx.InnerText.Contains("A & B"), "Okuyucu görevi geçerli");
+                        }
+                        kontrol(Sensorler.Bul("D:saat") != null && Sensorler.Bul("D:tarih") != null && (Path.DirectorySeparatorChar != '\\' || Sensorler.Bul("D:dolu").Yazi != "—"), "Saat, tarih ve RAM Windows'tan okunur");
                     }
                     Func<Action<Graphics>, Rectangle> alan = ciz => { using (var b = new Bitmap(256, 256)) { using (var g = Graphics.FromImage(b)) ciz(g); return TusLogo.SimgeAlani(b); } };
                     var cerceveli = alan(g => { using (var p = new Pen(Color.FromArgb(60, 128, 128, 128), 2)) g.DrawRectangle(p, 1, 1, 253, 253); g.FillRectangle(Brushes.Orange, 112, 112, 32, 32); });

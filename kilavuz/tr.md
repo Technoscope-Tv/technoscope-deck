@@ -136,4 +136,8 @@ Anahtar bu bilgisayarda şifreli saklanır, yedeğe girmez; başka bilgisayarda 
 
 ## Sensör tuşu
 
-**Tuş türü: Sensör** bilgisayarın değerlerini gösterir. **Görünüş: Tek değer** bir değeri büyük yazar; **Liste** seçtiğiniz değerleri alt alta yazar (genişlik ve yüksekliği tuş sayısıyla verilir, yalnız boş yerleri kaplar). Sıcaklık, yük, fan gibi değerler AIDA64'ten gelir: AIDA64 açık olmalı ve **Preferences → External Applications → Enable shared memory** işaretli olmalı; paylaşılacak değerleri de orada seçersiniz. Tarih, saat, açık kalma, RAM, LAN IP ve ağ hızları AIDA64 olmadan da çalışır. **İnternet indirme / yükleme** değerleri internete bağlı kartı kendiliğinden izler; diğer kartlar adlarıyla listelenir.
+**Tuş türü: Sensör** bilgisayarın değerlerini gösterir. **Görünüş: Tek değer** bir değeri büyük yazar; **Liste** seçtiğiniz değerleri alt alta yazar (genişlik ve yüksekliği tuş sayısıyla verilir, yalnız boş yerleri kaplar). Her değere ayrı renk verebilirsiniz: tek değerde **Renk** kutusu, listede satırı seçip **Renk** düğmesi.
+
+Tarih, saat, açık kalma, CPU yükü, RAM, disk doluluğu, anakart ve BIOS adı, bütün ağ kartlarının IP adresi ve hızı hemen çalışır; başka program gerekmez. **İnternet indirme / yükleme** internete bağlı kartı kendiliğinden izler. **WAN IP** yalnız seçtiyseniz api.ipify.org adresine sorularak bulunur.
+
+**Sıcaklıklar ve fanlar** için **Sıcaklıkları aç** düğmesine basın. Windows bir kez izin ister; PawnIO sürücüsü ile küçük bir okuyucu kurulur. Okuyucu yalnız gerektiğinde çalışır. Hangi değerlerin çıktığı bilgisayarınızın anakartına bağlıdır. Kaldırmak için: Windows Ayarlar → Uygulamalar → **Technoscope Deck Sensor** (ve isterseniz **PawnIO**). 64 bit Windows 10 ya da 11 gerekir.

@@ -25,9 +25,10 @@ jobs:
           if (-not $csc) { throw "csc.exe bulunamadı" }
           $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
           $exe = "${ad}_$v.exe"
+          ./sensor/paketle.ps1 $csc $fw
           & $csc /nologo /target:winexe /platform:anycpu /optimize+ /langversion:7.3 /codepage:65001 `
             /lib:$fw /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.IO.Compression.dll /r:System.Xml.dll /r:System.Security.dll `
-            /win32icon:app.ico /resource:logo_small.png,logo.png /resource:ikon\gecisler.png,gecisler.png /resource:ikon\platformlar.png,platformlar.png /resource:ikon\logolar.png,logolar.png /resource:ikon\sozluk.txt,sozluk.txt /resource:ikon\ikonlar.zip,ikonlar.zip /resource:ikon\altyazi.png,altyazi.png /resource:kilavuz\tr.md,kilavuz-tr.md /resource:kilavuz\en.md,kilavuz-en.md /resource:kilavuz\de.md,kilavuz-de.md /out:$exe $kaynak
+            /win32icon:app.ico /resource:logo_small.png,logo.png /resource:ikon\gecisler.png,gecisler.png /resource:ikon\platformlar.png,platformlar.png /resource:ikon\logolar.png,logolar.png /resource:ikon\sozluk.txt,sozluk.txt /resource:ikon\ikonlar.zip,ikonlar.zip /resource:ikon\altyazi.png,altyazi.png /resource:sensor.zip,sensor.zip /resource:kilavuz\tr.md,kilavuz-tr.md /resource:kilavuz\en.md,kilavuz-en.md /resource:kilavuz\de.md,kilavuz-de.md /out:$exe $kaynak
           if ($LASTEXITCODE -ne 0) { throw "Derleme başarısız" }
           "EXE=$exe" >> $env:GITHUB_ENV
           "AD=$ad" >> $env:GITHUB_ENV
@@ -38,6 +39,41 @@ jobs:
           $p = Start-Process -FilePath ".\$env:EXE" -ArgumentList "--selftest","selftest.txt" -Wait -PassThru
           Get-Content selftest.txt
           if ($p.ExitCode -ne 0) { throw "Test başarısız" }
+      - name: Sıcaklık okuyucu testi
+        shell: pwsh
+        run: |
+          # Kurulum (derleme makinesi yönetici), görev, sürücü; sonra yetkisiz bir kullanıcı okuyucuyu başlatıp değerleri alabiliyor mu
+          $p = Start-Process -FilePath ".\$env:EXE" -ArgumentList "--sensor-kur" -Wait -PassThru
+          $k = Join-Path $env:ProgramFiles "Technoscope\Deck Sensor"
+          Get-ChildItem $k -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name) $($_.Length)" }
+          Get-Content (Join-Path $k "kurulum.txt")
+          if ($p.ExitCode -ne 0) { throw "Kurulum başarısız" }
+          Get-Service PawnIO -ErrorAction SilentlyContinue | Format-List Name, Status
+          Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO" | Format-List DisplayName, DisplayVersion
+          $sifre = "Aa1!" + [guid]::NewGuid().ToString("N").Substring(0, 12)
+          $kimlik = New-Object pscredential("deckdeneme", (ConvertTo-SecureString $sifre -AsPlainText -Force))
+          New-LocalUser "deckdeneme" -Password $kimlik.Password | Out-Null
+          Add-LocalGroupMember -SID "S-1-5-32-545" -Member "deckdeneme"
+          $d = "C:\deckdeneme"; New-Item -ItemType Directory -Force $d | Out-Null; icacls $d /grant "deckdeneme:(OI)(CI)M" | Out-Null
+          Copy-Item ".\$env:EXE" "$d\Deck.exe"
+          $p = Start-Process -FilePath "$d\Deck.exe" -ArgumentList "--sensor-oku", "$d\s.txt" -WorkingDirectory $d -Credential $kimlik -LoadUserProfile -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(90000)) { throw "Okuma bitmedi" }
+          Get-Content "$d\s.txt" -ErrorAction SilentlyContinue
+          Get-Content (Join-Path $k "hata.txt") -ErrorAction SilentlyContinue
+          schtasks /query /tn "Technoscope Deck Sensor" /v /fo list
+          "Okuma çıkış kodu: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "Yetkisiz kullanıcı değer alamadı" }
+          # Yetkisiz kullanıcı okuyucuyu değiştirememeli
+          $y = Start-Process cmd.exe -ArgumentList "/c", "echo x> `"$k\TechnoscopeSensor.exe`"" -WorkingDirectory $d -Credential $kimlik -Wait -PassThru
+          if ((Get-Item "$k\TechnoscopeSensor.exe").Length -lt 1000) { throw "Okuyucu korunmuyor" }
+          # Üstüne yeniden kurulum ve kaldırma
+          $p = Start-Process -FilePath ".\$env:EXE" -ArgumentList "--sensor-kur" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content (Join-Path $k "kurulum.txt"); throw "Üstüne kurulum başarısız" }
+          $p = Start-Process -FilePath "$k\TechnoscopeSensor.exe" -ArgumentList "--kaldir" -Wait -PassThru
+          Start-Sleep 8
+          if ($p.ExitCode -ne 0 -or (Test-Path $k)) { throw "Kaldırma başarısız" }
+          Remove-LocalUser "deckdeneme"
       - name: Pencere açılış testi
         shell: pwsh
         run: |

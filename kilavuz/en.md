@@ -136,4 +136,8 @@ The token is stored encrypted on this computer and is not part of backups; enter
 
 ## Sensor button
 
-**Button type: Sensor** shows values of the computer. **View: Single value** shows one value large; **List** shows the chosen values one below the other (width and height are given in buttons; it covers only empty places). Temperatures, load, fans etc. come from AIDA64: it must be running with **Preferences → External Applications → Enable shared memory** ticked; choose the shared values there. Date, time, up time, RAM, LAN IP and network speeds work without AIDA64. The **Internet download / upload** values follow the adapter connected to the internet by themselves; the other adapters are listed by name.
+**Button type: Sensor** shows values of the computer. **View: Single value** shows one value large; **List** shows the chosen values one below the other (width and height are given in buttons; it covers only empty places). Each value can have its own color: the **Color** box for a single value; in a list select the row and press **Color**.
+
+Date, time, up time, CPU load, RAM, disk usage, motherboard and BIOS name, and the IP address and speed of every network adapter work right away; no other program is needed. **Internet download / upload** follow the adapter connected to the internet by themselves. **WAN IP** is found by asking api.ipify.org, only if you have chosen it.
+
+For **temperatures and fans** press **Turn on temperatures**. Windows asks for permission once; the PawnIO driver and a small reader are installed. The reader runs only when needed. Which values appear depends on your motherboard. To remove: Windows Settings → Apps → **Technoscope Deck Sensor** (and **PawnIO** if you like). 64-bit Windows 10 or 11 is required.
