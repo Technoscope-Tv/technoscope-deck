@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.9.0.0")]
-[assembly: AssemblyFileVersion("3.9.0.0")]
+[assembly: AssemblyVersion("3.10.0.0")]
+[assembly: AssemblyFileVersion("3.10.0.0")]
 
 namespace Technoscope
 {
@@ -965,7 +965,7 @@ namespace Technoscope
             new[] { "altyazi", "ca_orijinal", "" }, new[] { "altyazi", "ca_kaynak", "" }, new[] { "altyazi", "ca_takip", "" }, new[] { "altyazi", "ca_kilit", "" }, new[] { "altyazi", "ca_temizle", "" },
             new[] { "cihaz", "cgiris", "" }, new[] { "cihaz", "ccikis", "" },
             new[] { "ha", "varlik", "" },
-            new[] { "sensor", "tek", "" }, new[] { "sensor", "liste", "" },
+            new[] { "sensor", "tek", "" }, new[] { "sensor", "buyuk", "" }, new[] { "sensor", "liste", "" },
             // Stream Deck'in kendi eylemleri (vMix gerekmez)
             new[] { "sistem", "sprogram", "" }, new[] { "sistem", "sdosya", "" }, new[] { "sistem", "sweb", "" }, new[] { "sistem", "skisayol", "" }, new[] { "sistem", "smetin", "" }, new[] { "sistem", "slogo", "" },
             new[] { "sistem", "mplay", "" }, new[] { "sistem", "msonraki", "" }, new[] { "sistem", "monceki", "" }, new[] { "sistem", "msesac", "" }, new[] { "sistem", "mseskis", "" }, new[] { "sistem", "msessiz", "" },
@@ -983,6 +983,7 @@ namespace Technoscope
             if (id.StartsWith("ca_")) return CanliAltyazi.UzunAd(id.Substring(3));
             if (id == "varlik") return "Home Assistant";
             if (id == "tek") return Dil.T("Tek değer", "Single value", "Ein Wert");
+            if (id == "buyuk") return Dil.T("Tek değer, adsız (büyük)", "Single value, no name (large)", "Ein Wert ohne Namen (groß)");
             if (id == "liste") return Dil.T("Liste", "List", "Liste");
             if (id == "ackapat") return Dil.T("Mikrofon: ses aç / kapat", "Microphone: audio on / off", "Mikrofon: Ton ein / aus");
             if (Sistem.Liste.Any(x => x[0] == id)) return Sistem.UzunAd(id);
@@ -3528,6 +3529,7 @@ namespace Technoscope
             var t = DateTime.Now;
             yield return new Deger { Id = "D:tarih", Ad = Dil.T("Tarih", "Date", "Datum"), Yazi = t.ToString("dd.MM.yyyy") };
             yield return new Deger { Id = "D:saat", Ad = Dil.T("Saat", "Time", "Uhrzeit"), Yazi = t.ToString("HH:mm:ss") };
+            yield return new Deger { Id = "D:saatk", Ad = Dil.T("Saat (saniyesiz)", "Time (no seconds)", "Uhrzeit (ohne Sekunden)"), Yazi = t.ToString("HH:mm") };
             string acik = null, dolu = null, bos = null, ip = null, yuk = null, ram = null; Kimlik();
             try
             {
@@ -4784,6 +4786,14 @@ namespace Technoscope
                         }
                     };
                     if (idler.Length == 0) yaz(Dil.T("Değer seç", "Choose value", "Wert wählen"), turuncu, r, 22 * k, StringAlignment.Center);
+                    else if (t.Gecis == "buyuk")   // v3.10: ad yazılmaz, değer tuşu doldurur
+                    {
+                        var v = Sensorler.Bul(idler[0]); string deger = v != null ? v.Yazi : "—", alt = v != null ? v.Birim : "";
+                        if (v != null && v.Id == "D:tarih") { alt = deger.Substring(6); deger = deger.Substring(0, 5); }   // gün.ay büyük, yıl altta
+                        bool birim = alt != "";
+                        using (var fr = new SolidBrush(v != null ? renkler[0] : turuncu.Color)) yaz(deger, fr, new RectangleF(r.X + 2 * k, r.Y + 2 * k, r.Width - 4 * k, r.Height - (birim ? 34 : 4) * k), 96 * k, StringAlignment.Center);
+                        if (birim) yaz(alt, gri, new RectangleF(r.X, r.Bottom - 38 * k, r.Width, 32 * k), 24 * k, StringAlignment.Center);
+                    }
                     else if (!liste)
                     {
                         var v = Sensorler.Bul(idler[0]);
@@ -8682,7 +8692,7 @@ namespace Technoscope
                             kontrol(kt.First(x => x.Id == "D:net:x:ip").Yazi == "10.0.0.5" && kt.Any(x => x.Id == "D:net:y:ip") && !kt.Any(x => x.Id == "D:net:y:dl"), "Her ağ kartının IP adresi listelenir");
                             var gx = new System.Xml.XmlDocument(); gx.LoadXml(SensorServis.GorevXml("C:\\A & B\\x.exe")); kontrol(gx.InnerText.Contains("A & B"), "Okuyucu görevi geçerli");
                         }
-                        kontrol(Sensorler.Bul("D:saat") != null && Sensorler.Bul("D:tarih") != null && (Path.DirectorySeparatorChar != '\\' || Sensorler.Bul("D:dolu").Yazi != "—"), "Saat, tarih ve RAM Windows'tan okunur");
+                        kontrol(Sensorler.Bul("D:saat") != null && Sensorler.Bul("D:saatk") != null && Sensorler.Bul("D:saatk").Yazi.Length == 5 && Sensorler.Bul("D:tarih") != null && (Path.DirectorySeparatorChar != '\\' || Sensorler.Bul("D:dolu").Yazi != "—"), "Saat, tarih ve RAM Windows'tan okunur");
                     }
                     Func<Action<Graphics>, Rectangle> alan = ciz => { using (var b = new Bitmap(256, 256)) { using (var g = Graphics.FromImage(b)) ciz(g); return TusLogo.SimgeAlani(b); } };
                     var cerceveli = alan(g => { using (var p = new Pen(Color.FromArgb(60, 128, 128, 128), 2)) g.DrawRectangle(p, 1, 1, 253, 253); g.FillRectangle(Brushes.Orange, 112, 112, 32, 32); });
