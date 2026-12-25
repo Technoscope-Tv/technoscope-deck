@@ -33,6 +33,7 @@ Page 1 is the vMix page: it cannot be moved or deleted.
 | Preview / Program | Puts the chosen input into Preview or on air. Thumbnails appear only if vMix runs on this computer. |
 | Function | Key, transitions (Cut, Fade, Stinger, Merge…), recording, streaming, fullscreen, video play / restart / loop, PTZ camera, microphone audio on / off, sound effect (choose the file, output device and volume). |
 | Panel | Buttons of Technoscope vMix Panel (question card, ticker, LIVE badge, name tag, presets…). The Panel must be running. |
+| Voicemeeter | Presses a button from your Voicemeeter button file. |
 | Page | Goes to another button page or shows the page number. |
 | Logo | A picture that cannot be pressed. |
 
@@ -40,7 +41,6 @@ Page 1 is the vMix page: it cannot be moved or deleted.
 
 | Type | What it does |
 |---|---|
-| Voicemeeter | Presses a button from your Voicemeeter button file. |
 | Live Subtitles | Controls Technoscope Live Subtitles (start, language, recording, subtitle bar…). That program must be installed. |
 | Audio device | Changes the Windows microphone or speaker / headphones. |
 | Page | Goes to another button page. |
