@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.10.0.0")]
-[assembly: AssemblyFileVersion("3.10.0.0")]
+[assembly: AssemblyVersion("3.11.0.0")]
+[assembly: AssemblyFileVersion("3.11.0.0")]
 
 namespace Technoscope
 {
@@ -3418,7 +3418,7 @@ namespace Technoscope
     static class Sensorler
     {
         public class Deger { public bool Eski; public string Id = "", Ad = "", Yazi = "", Birim = "", Kart = "";   // Kart: seçim listesinde yazan ağ kartı
-            public string Uzun { get { return Kart == "" ? Ad : Ad + " (" + Kart + ")"; } } public string Tam { get { return Birim == "" || Yazi == "—" ? Yazi : Yazi + (Birim == "°C" || Birim == "%" ? "" : " ") + Birim; } } }
+            public string Uzun { get { return Kart == "" ? Ad : Ad + " (" + Kart + ")"; } } public string Kutuda { get { return Id == "D:saatk" ? Ad.Substring(0, Ad.IndexOf(' ')) : Ad; } } public string Tam { get { return Birim == "" || Yazi == "—" ? Yazi : Yazi + (Birim == "°C" || Birim == "%" ? "" : " ") + Birim; } } }
         static List<Deger> son = new List<Deger>(); static DateTime zaman;
 
         public static List<Deger> Coz(string metin)
@@ -4797,7 +4797,7 @@ namespace Technoscope
                     else if (!liste)
                     {
                         var v = Sensorler.Bul(idler[0]);
-                        using (var fa = new SolidBrush(renkler[0].ToArgb() == Color.White.ToArgb() ? gri.Color : renkler[0])) yaz(ad != "" ? ad : adlar[0] != "" ? adlar[0] : v != null ? v.Ad : "…", fa, new RectangleF(r.X + 6 * k, r.Y + 6 * k, r.Width - 12 * k, 34 * k), 24 * k, StringAlignment.Center);
+                        using (var fa = new SolidBrush(renkler[0].ToArgb() == Color.White.ToArgb() ? gri.Color : renkler[0])) yaz(ad != "" ? ad : adlar[0] != "" ? adlar[0] : v != null ? v.Kutuda : "…", fa, new RectangleF(r.X + 6 * k, r.Y + 6 * k, r.Width - 12 * k, 34 * k), 24 * k, StringAlignment.Center);
                         if (v == null) yaz("—", turuncu, new RectangleF(r.X, r.Y + 46 * k, r.Width, 60 * k), 26 * k, StringAlignment.Center);
                         else
                         {
@@ -4814,7 +4814,7 @@ namespace Technoscope
                         {
                             var v = Sensorler.Bul(idler[i]);
                             var alan = new RectangleF(r.X + kenar, y, r.Width - 2 * kenar, satir);
-                            string sol = adlar[i] != "" ? adlar[i] : v != null ? v.Ad : "…", sag = v != null ? v.Tam : "—";
+                            string sol = adlar[i] != "" ? adlar[i] : v != null ? v.Kutuda : "…", sag = v != null ? v.Tam : "—";
                             float sagEn; using (var f = yazi(satir * 0.68f)) sagEn = Math.Min(alan.Width * 0.7f, g.MeasureString(sag, f).Width + 2);
                             using (var fa = new SolidBrush(renkler[i].ToArgb() == Color.White.ToArgb() ? gri.Color : renkler[i])) yaz(sol, fa, new RectangleF(alan.X, y, alan.Width - sagEn, satir), satir * 0.68f, StringAlignment.Near);
                             using (var fr = new SolidBrush(v != null ? renkler[i] : turuncu.Color)) yaz(sag, fr, new RectangleF(alan.Right - sagEn, y, sagEn, satir), satir * 0.68f, StringAlignment.Far);
@@ -8692,7 +8692,7 @@ namespace Technoscope
                             kontrol(kt.First(x => x.Id == "D:net:x:ip").Yazi == "10.0.0.5" && kt.Any(x => x.Id == "D:net:y:ip") && !kt.Any(x => x.Id == "D:net:y:dl"), "Her ağ kartının IP adresi listelenir");
                             var gx = new System.Xml.XmlDocument(); gx.LoadXml(SensorServis.GorevXml("C:\\A & B\\x.exe")); kontrol(gx.InnerText.Contains("A & B"), "Okuyucu görevi geçerli");
                         }
-                        kontrol(Sensorler.Bul("D:saat") != null && Sensorler.Bul("D:saatk") != null && Sensorler.Bul("D:saatk").Yazi.Length == 5 && Sensorler.Bul("D:tarih") != null && (Path.DirectorySeparatorChar != '\\' || Sensorler.Bul("D:dolu").Yazi != "—"), "Saat, tarih ve RAM Windows'tan okunur");
+                        kontrol(Sensorler.Bul("D:saat") != null && Sensorler.Bul("D:saatk") != null && Sensorler.Bul("D:saatk").Yazi.Length == 5 && !Sensorler.Bul("D:saatk").Kutuda.Contains("(") && Sensorler.Bul("D:tarih") != null && (Path.DirectorySeparatorChar != '\\' || Sensorler.Bul("D:dolu").Yazi != "—"), "Saat, tarih ve RAM Windows'tan okunur");
                     }
                     Func<Action<Graphics>, Rectangle> alan = ciz => { using (var b = new Bitmap(256, 256)) { using (var g = Graphics.FromImage(b)) ciz(g); return TusLogo.SimgeAlani(b); } };
                     var cerceveli = alan(g => { using (var p = new Pen(Color.FromArgb(60, 128, 128, 128), 2)) g.DrawRectangle(p, 1, 1, 253, 253); g.FillRectangle(Brushes.Orange, 112, 112, 32, 32); });
