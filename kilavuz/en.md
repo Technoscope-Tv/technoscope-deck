@@ -136,4 +136,4 @@ The token is stored encrypted on this computer and is not part of backups; enter
 
 ## Sensor button
 
-**Button type: Sensor** shows values of the computer. **View: Single value** shows one value large; **List** shows the chosen values one below the other (width and height are given in buttons; it covers only empty places). Temperatures, load, fans etc. come from AIDA64: it must be running with **Preferences → External Applications → Enable shared memory** ticked; choose the shared values there. Date, time, up time, RAM and LAN IP work without AIDA64.
+**Button type: Sensor** shows values of the computer. **View: Single value** shows one value large; **List** shows the chosen values one below the other (width and height are given in buttons; it covers only empty places). Temperatures, load, fans etc. come from AIDA64: it must be running with **Preferences → External Applications → Enable shared memory** ticked; choose the shared values there. Date, time, up time, RAM, LAN IP and network speeds work without AIDA64. The **Internet download / upload** values follow the adapter connected to the internet by themselves; the other adapters are listed by name.

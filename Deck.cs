@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("2.3.0.0")]
-[assembly: AssemblyFileVersion("2.3.0.0")]
+[assembly: AssemblyVersion("2.4.0.0")]
+[assembly: AssemblyFileVersion("2.4.0.0")]
 
 namespace Technoscope
 {
@@ -3220,7 +3220,8 @@ namespace Technoscope
     // v2.3: AIDA64 değerleri (AIDA64 > Preferences > External Applications > Enable shared memory) ve Windows'tan okunabilenler
     static class Sensorler
     {
-        public class Deger { public string Id = "", Ad = "", Yazi = "", Birim = ""; public string Tam { get { return Birim == "" ? Yazi : Yazi + (Birim == "°C" || Birim == "%" ? "" : " ") + Birim; } } }
+        public class Deger { public string Id = "", Ad = "", Yazi = "", Birim = "", Kart = "";   // Kart: seçim listesinde yazan ağ kartı
+            public string Uzun { get { return Kart == "" ? Ad : Ad + " (" + Kart + ")"; } } public string Tam { get { return Birim == "" ? Yazi : Yazi + (Birim == "°C" || Birim == "%" ? "" : " ") + Birim; } } }
         static List<Deger> son = new List<Deger>(); static DateTime zaman; public static bool Aida;
 
         public static List<Deger> Coz(string metin)
@@ -3283,6 +3284,51 @@ namespace Technoscope
             yield return new Deger { Id = "D:bos", Ad = Dil.T("Boş RAM", "Free memory", "Freier RAM"), Yazi = bos ?? "—", Birim = "MB" };
             yield return new Deger { Id = "D:ip", Ad = "LAN IP", Yazi = ip ?? "—" };
         }
+        // v2.4: ağ hızları kartın adıyla; "İnternet" olanlar ağ geçidi olan kartı kendiliğinden izler (NIC numarası gerekmez)
+        public class Kart { public string Id = "", Ad = ""; public bool Internet; public long Inen, Giden; }
+        static readonly Dictionary<string, KeyValuePair<DateTime, long>> onceki = new Dictionary<string, KeyValuePair<DateTime, long>>();
+        public static string KartAdi(string aciklama) { return Regex.Replace(aciklama ?? "", @"\((R|TM)\)|\b(Ethernet Controller|Family Controller|Network Adapter|Adapter)\b", "", RegexOptions.IgnoreCase).Replace("  ", " ").Trim(); }
+        static string Hiz(string anahtar, long bayt, DateTime simdi)
+        {
+            KeyValuePair<DateTime, long> e; double kb = 0;
+            if (onceki.TryGetValue(anahtar, out e) && (simdi - e.Key).TotalSeconds > 0.1) kb = Math.Max(0, bayt - e.Value) / 1024.0 / (simdi - e.Key).TotalSeconds;
+            onceki[anahtar] = new KeyValuePair<DateTime, long>(simdi, bayt);
+            return kb.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+        }
+        public static List<Deger> Ag(List<Kart> kartlar, DateTime simdi)
+        {
+            var l = new List<Deger>(); Func<long, string> mb = b => (b / 1048576.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+            var internet = kartlar.FirstOrDefault(k => k.Internet);
+            foreach (var x in (internet == null ? new Kart[0] : new[] { internet }).Select(k => new { k, on = "D:int", ad = Dil.T("İnternet", "Internet", "Internet") }).Concat(kartlar.Select(k => new { k, on = "D:net:" + k.Id, ad = KartAdi(k.Ad) })))
+            {
+                var k = x.k; var kart = x.on == "D:int" ? KartAdi(k.Ad) : "";
+                l.Add(new Deger { Id = x.on + ":dl", Ad = x.ad + Dil.T(" indirme", " download", " Download"), Kart = kart, Yazi = Hiz(x.on + ":dl", k.Inen, simdi), Birim = "KB/s" });
+                l.Add(new Deger { Id = x.on + ":ul", Ad = x.ad + Dil.T(" yükleme", " upload", " Upload"), Kart = kart, Yazi = Hiz(x.on + ":ul", k.Giden, simdi), Birim = "KB/s" });
+                l.Add(new Deger { Id = x.on + ":tdl", Ad = x.ad + Dil.T(" toplam indirme", " total download", " Download gesamt"), Kart = kart, Yazi = mb(k.Inen), Birim = "MB" });
+                l.Add(new Deger { Id = x.on + ":tul", Ad = x.ad + Dil.T(" toplam yükleme", " total upload", " Upload gesamt"), Kart = kart, Yazi = mb(k.Giden), Birim = "MB" });
+            }
+            return l;
+        }
+        static List<Kart> Kartlar()
+        {
+            var l = new List<Kart>();
+            try
+            {
+                foreach (var n in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (n.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up || n.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Loopback || n.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Tunnel) continue;
+                    try
+                    {
+                        var st = n.GetIPv4Statistics();
+                        bool gecit = n.GetIPProperties().GatewayAddresses.Any(g => g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && g.Address.ToString() != "0.0.0.0");
+                        l.Add(new Kart { Id = n.Id, Ad = n.Description, Internet = gecit, Inen = st.BytesReceived, Giden = st.BytesSent });
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+            return l;
+        }
         static string ipSon; static DateTime ipZaman;
         static string YerelIp()
         {
@@ -3299,7 +3345,7 @@ namespace Technoscope
             if ((DateTime.UtcNow - zaman).TotalMilliseconds < 800) return son;
             zaman = DateTime.UtcNow;
             var aida = AidaOku(); Aida = aida != null;
-            return son = Coz(aida).Concat(Kendi()).ToList();
+            return son = Ag(Kartlar(), DateTime.UtcNow).Concat(Coz(aida)).Concat(Kendi()).ToList();
         }
         public static Deger Bul(string id) { return Hepsi().FirstOrDefault(x => x.Id == id); }
         public static string[] Idler(VmixTus t) { return (t.Giris ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries); }
@@ -6509,7 +6555,7 @@ namespace Technoscope
             var cmbHa = new ComboBox { Location = new Point(x2, 41 + 2 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, DropDownWidth = 340, MaxDropDownItems = 20 };
             var btnHa = new Button { Location = new Point(x2, 40 + 3 * 28), Size = new Size(w2, 27), FlatStyle = FlatStyle.System, Visible = false, Text = Dil.T("Bağlantı…", "Connection…", "Verbindung…") };
             var haVarliklar = new List<HomeAssistant.Varlik>(); Action haListeGeldi = null;
-            var cmbSensor = new ComboBox { Location = new Point(x2, 41 + 2 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, DropDownWidth = 340, MaxDropDownItems = 20 };
+            var cmbSensor = new ComboBox { Location = new Point(x2, 41 + 2 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, DropDownWidth = 460, MaxDropDownItems = 20 };
             var btnSensor = new Button { Location = new Point(x2, 40 + 2 * 28), Size = new Size(w2, 27), FlatStyle = FlatStyle.System, Visible = false };
             var cmbYuk = new ComboBox { Location = new Point(x2, 41 + 5 * 28), Size = new Size(80, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, MaxDropDownItems = 16 };
             var lblSensor = Gri("", x1, 45 + 6 * 28, 384, 40); lblSensor.Visible = false;
@@ -6763,7 +6809,7 @@ namespace Technoscope
                     else
                     {
                         sensorIdler.Clear(); cmbSensor.BeginUpdate(); cmbSensor.Items.Clear();
-                        foreach (var v in degerListesi) { sensorIdler.Add(v.Id); cmbSensor.Items.Add(v.Ad + "  ·  " + v.Tam); }
+                        foreach (var v in degerListesi) { sensorIdler.Add(v.Id); cmbSensor.Items.Add(v.Uzun + "  ·  " + v.Tam); }
                         if (idler.Length > 0 && !sensorIdler.Contains(idler[0])) { sensorIdler.Add(idler[0]); cmbSensor.Items.Add(idler[0]); }
                         cmbSensor.SelectedIndex = idler.Length > 0 ? sensorIdler.IndexOf(idler[0]) : -1; cmbSensor.EndUpdate();
                     }
@@ -7172,10 +7218,10 @@ namespace Technoscope
         {
             var hepsi = Sensorler.Hepsi();
             var sira = secili.Concat(hepsi.Select(x => x.Id).Where(x => !secili.Contains(x))).ToList();
-            using (var f = new Form { Text = Dil.T("Listedeki değerler", "Values in the list", "Werte in der Liste"), Font = Font, ClientSize = new Size(420, 470), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, AutoScaleMode = AutoScaleMode.Dpi })
+            using (var f = new Form { Text = Dil.T("Listedeki değerler", "Values in the list", "Werte in der Liste"), Font = Font, ClientSize = new Size(520, 470), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, AutoScaleMode = AutoScaleMode.Dpi })
             {
-                var lb = new CheckedListBox { Location = new Point(12, 12), Size = new Size(396, 404), CheckOnClick = true, IntegralHeight = false };
-                foreach (var id in sira) { var v = hepsi.FirstOrDefault(x => x.Id == id); lb.Items.Add(v != null ? v.Ad + "  ·  " + v.Tam : id, secili.Contains(id)); }
+                var lb = new CheckedListBox { Location = new Point(12, 12), Size = new Size(496, 404), CheckOnClick = true, IntegralHeight = false };
+                foreach (var id in sira) { var v = hepsi.FirstOrDefault(x => x.Id == id); lb.Items.Add(v != null ? v.Uzun + "  ·  " + v.Tam : id, secili.Contains(id)); }
                 var yukari = new Button { Text = "▲", Location = new Point(12, 426), Size = new Size(40, 30) };
                 var asagi = new Button { Text = "▼", Location = new Point(58, 426), Size = new Size(40, 30) };
                 Action<int> tasi = yon =>
@@ -7185,8 +7231,8 @@ namespace Technoscope
                     var yazi = lb.Items[i]; bool isaret = lb.GetItemChecked(i); lb.Items.RemoveAt(i); lb.Items.Insert(j, yazi); lb.SetItemChecked(j, isaret); lb.SelectedIndex = j;
                 };
                 yukari.Click += (o, e) => tasi(-1); asagi.Click += (o, e) => tasi(1);
-                var tamam = new Button { Text = Dil.T("Tamam", "OK", "OK"), DialogResult = DialogResult.OK, Location = new Point(222, 426), Size = new Size(90, 30) };
-                var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(318, 426), Size = new Size(90, 30) };
+                var tamam = new Button { Text = Dil.T("Tamam", "OK", "OK"), DialogResult = DialogResult.OK, Location = new Point(322, 426), Size = new Size(90, 30) };
+                var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(418, 426), Size = new Size(90, 30) };
                 f.Controls.AddRange(new Control[] { lb, yukari, asagi, tamam, vazgec }); f.AcceptButton = tamam; f.CancelButton = vazgec; f.Load += (o, e) => Tema.Uygula(f);
                 return f.ShowDialog(this) != DialogResult.OK ? null : lb.CheckedIndices.Cast<int>().Select(i => sira[i]).ToList();
             }
@@ -8029,6 +8075,10 @@ namespace Technoscope
                         var geri = new TusAyar(); foreach (var x in sa.Satirlar()) { var p = x.Split(new[] { '|' }, 3); geri.Oku(p[1], p[2]); }
                         int en, boy; geri.Alan(0, 0, out en, out boy); var gk = geri.Al("0,0");
                         kontrol(cozulen.Count == 3 && cozulen[1].Tam == "32°C" && cozulen[2].Tam == "900 RPM" && cozulen[0].Tam == "7%", "AIDA64 değerleri okunur");
+                        var kartlar = new List<Sensorler.Kart> { new Sensorler.Kart { Id = "a", Ad = "Hyper-V Virtual Ethernet Adapter" }, new Sensorler.Kart { Id = "b", Ad = "Intel(R) Ethernet Controller I226-V", Internet = true, Inen = 1048576, Giden = 0 } };
+                        var t0 = DateTime.UtcNow; Sensorler.Ag(kartlar, t0); kartlar[1].Inen += 2048 * 2; var ag = Sensorler.Ag(kartlar, t0.AddSeconds(2));
+                        var idl = ag.First(x => x.Id == "D:int:dl");
+                        kontrol(ag[0] == idl && idl.Yazi == "2.0" && idl.Kart == "Intel I226-V" && ag.First(x => x.Id == "D:int:tdl").Tam == "1.0 MB" && ag.Any(x => x.Id == "D:net:a:ul"), "İnternet kartının hızı numarasız okunur");
                         kontrol(gk != null && gk.Tur == "sensor" && gk.Gecis == "liste" && gk.Giris == "TCPU;D:saat" && en == 3 && boy == 3 && geri.Kaplananlar().Count == 8 && Birakma.IlkBos(geri) == "0,3", "Sensör listesi kaydedilir, boş yerleri kaplar, dolu tuşu örtmez (" + en + "x" + boy + ")");
                         kontrol(Sensorler.Bul("D:saat") != null && Sensorler.Bul("D:tarih") != null && (Path.DirectorySeparatorChar != '\\' || Sensorler.Bul("D:dolu").Yazi != "—"), "Saat, tarih ve RAM AIDA64 olmadan okunur");
                     }
