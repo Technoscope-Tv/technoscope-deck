@@ -133,3 +133,7 @@ Das Token wird auf diesem Rechner verschlüsselt gespeichert und ist nicht Teil 
 | Panel-Tasten ausgegraut / ohne Wirkung | Technoscope vMix Panel starten. |
 | Kürzel zum Ein- / Ausblenden wirkt nicht | Vielleicht nutzt ein anderes Programm dasselbe Kürzel; ein anderes wählen. |
 | Neue Version lässt sich nicht laden | Die exe in einen beschreibbaren Ordner legen oder das Zip von der Release-Seite laden. |
+
+## Sensor-Taste
+
+**Tastentyp: Sensor** zeigt Werte des Computers. **Ansicht: Ein Wert** zeigt einen Wert groß; **Liste** zeigt die gewählten Werte untereinander (Breite und Höhe in Tasten; es werden nur leere Plätze belegt). Temperaturen, Auslastung, Lüfter usw. kommen von AIDA64: AIDA64 muss laufen und **Preferences → External Applications → Enable shared memory** angekreuzt sein; dort wählen Sie auch die Werte. Datum, Uhrzeit, Laufzeit, RAM und LAN-IP funktionieren auch ohne AIDA64.

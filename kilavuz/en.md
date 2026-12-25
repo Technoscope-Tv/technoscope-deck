@@ -133,3 +133,7 @@ The token is stored encrypted on this computer and is not part of backups; enter
 | Panel buttons dimmed / not working | Start Technoscope vMix Panel. |
 | Show / hide hotkey does not work | Another program may use the same hotkey; choose another. |
 | New version cannot be downloaded | Move the exe to a writable folder or download the zip from the release page. |
+
+## Sensor button
+
+**Button type: Sensor** shows values of the computer. **View: Single value** shows one value large; **List** shows the chosen values one below the other (width and height are given in buttons; it covers only empty places). Temperatures, load, fans etc. come from AIDA64: it must be running with **Preferences → External Applications → Enable shared memory** ticked; choose the shared values there. Date, time, up time, RAM and LAN IP work without AIDA64.

@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("2.2.0.0")]
-[assembly: AssemblyFileVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyFileVersion("2.3.0.0")]
 
 namespace Technoscope
 {
@@ -759,7 +759,7 @@ namespace Technoscope
         public static List<string> Turler(bool vmixSayfasi, bool evSayfasi = false)
         {
             if (evSayfasi) return new List<string> { "", "ha", "sayfa", "logo" };
-            var l = vmixSayfasi ? new List<string> { "", "onizle", "yayin", "islev", "panel", "vm", "altyazi", "sayfa", "sistem", "logo" } : new List<string> { "", "cihaz", "sayfa", "sistem", "pencere", "logo" };
+            var l = vmixSayfasi ? new List<string> { "", "onizle", "yayin", "islev", "panel", "vm", "altyazi", "sayfa", "sistem", "sensor", "logo" } : new List<string> { "", "cihaz", "sayfa", "sistem", "pencere", "sensor", "logo" };
             return l;
         }
         public static string Yer(int satir, int sutun) { return satir + "," + sutun; }
@@ -788,6 +788,28 @@ namespace Technoscope
             }
         }
         public VmixTus Al(string yer) { VmixTus t; return T.TryGetValue(yer, out t) ? t : null; }
+        public static bool ListeMi(VmixTus t) { return t != null && t.Tur == "sensor" && t.Gecis == "liste"; }
+        // v2.3: liste tuşu (genişlik No, yükseklik Sure) sağındaki ve altındaki BOŞ tuş yerlerini de kaplar; dolu tuşu örtmez
+        public void Alan(int r, int c, out int en, out int boy)
+        {
+            var yer = Yer(r, c); var l = Kaplananlar().Where(x => x.Value == yer).Select(x => x.Key.Split(',')).ToList();
+            en = l.Count == 0 ? 1 : Math.Max(1, l.Max(p => int.Parse(p[1]) - c + 1)); boy = l.Count == 0 ? 1 : Math.Max(1, l.Max(p => int.Parse(p[0]) - r + 1));
+        }
+        // Liste tuşlarının örttüğü boş yerler -> listenin yeri (okuma sırasıyla; önce gelen alır)
+        public Dictionary<string, string> Kaplananlar()
+        {
+            var d = new Dictionary<string, string>();
+            foreach (var x in T.Where(kv => ListeMi(kv.Value)).Select(kv => kv.Key.Split(',')).Select(p => new[] { int.Parse(p[0]), int.Parse(p[1]) }).OrderBy(p => p[0]).ThenBy(p => p[1]))
+            {
+                int r = x[0], c = x[1], en = 1, boy = 1; var t = Al(Yer(r, c)); string yer = Yer(r, c);
+                if (r >= Satir || c >= Sutun || d.ContainsKey(yer)) continue;
+                Func<int, int, bool> bos = (y, z) => { var o = Al(Yer(y, z)); return (o == null || o.Tur == "") && !d.ContainsKey(Yer(y, z)); };
+                while (en < t.No && c + en < Sutun && bos(r, c + en)) en++;
+                while (boy < Math.Max(1, t.Sure) && r + boy < Satir && Enumerable.Range(c, en).All(z => bos(r + boy, z))) boy++;
+                for (int y = r; y < r + boy; y++) for (int z = c; z < c + en; z++) if (y != r || z != c) d[Yer(y, z)] = yer;
+            }
+            return d;
+        }
 
         public List<string> Satirlar()
         {
@@ -829,7 +851,7 @@ namespace Technoscope
             else if (Regex.IsMatch(ad, @"^k\d+,\d+$"))
             {
                 var p = deger.Split(new[] { '|' }, 7); int no, sure, resim;
-                if (p.Length != 7 || !new[] { "onizle", "yayin", "key", "islev", "komut", "video", "ptz", "keyon", "panel", "efekt", "vm", "ses", "altyazi", "cihaz", "sayfa", "sistem", "ha" }.Contains(p[0]) || !int.TryParse(p[1], out no) || !int.TryParse(p[3], out sure) || !int.TryParse(p[4], out resim)) return;
+                if (p.Length != 7 || !new[] { "onizle", "yayin", "key", "islev", "komut", "video", "ptz", "keyon", "panel", "efekt", "vm", "ses", "altyazi", "cihaz", "sayfa", "sistem", "ha", "sensor" }.Contains(p[0]) || !int.TryParse(p[1], out no) || !int.TryParse(p[3], out sure) || !int.TryParse(p[4], out resim)) return;
                 T[ad.Substring(1)] = new VmixTus
                 {
                     Tur = p[0], No = p[0] == "ptz" ? Math.Max(0, Math.Min(Ptz.EnCok, no)) : Math.Max(1, Math.Min(p[0] == "vm" ? Voicemeeter.EnCok : p[0] == "sayfa" ? TusAyar.EnCokSayfa : 8, no)), Gecis = VmixMotor.Gecisler.Any(g => g[0] == p[2]) || VmixMotor.Ekler.Any(g => g[0] == p[0] && g[1] == p[2]) ? p[2] : "cut",
@@ -939,6 +961,7 @@ namespace Technoscope
             new[] { "altyazi", "ca_orijinal", "" }, new[] { "altyazi", "ca_kaynak", "" }, new[] { "altyazi", "ca_takip", "" }, new[] { "altyazi", "ca_kilit", "" }, new[] { "altyazi", "ca_temizle", "" },
             new[] { "cihaz", "cgiris", "" }, new[] { "cihaz", "ccikis", "" },
             new[] { "ha", "varlik", "" },
+            new[] { "sensor", "tek", "" }, new[] { "sensor", "liste", "" },
             // Stream Deck'in kendi eylemleri (vMix gerekmez)
             new[] { "sistem", "sprogram", "" }, new[] { "sistem", "sdosya", "" }, new[] { "sistem", "sweb", "" }, new[] { "sistem", "skisayol", "" }, new[] { "sistem", "smetin", "" }, new[] { "sistem", "slogo", "" },
             new[] { "sistem", "mplay", "" }, new[] { "sistem", "msonraki", "" }, new[] { "sistem", "monceki", "" }, new[] { "sistem", "msesac", "" }, new[] { "sistem", "mseskis", "" }, new[] { "sistem", "msessiz", "" },
@@ -955,6 +978,8 @@ namespace Technoscope
             if (PanelTus.Ad(id) != null) return "Panel: " + PanelTus.UzunAd(id);
             if (id.StartsWith("ca_")) return CanliAltyazi.UzunAd(id.Substring(3));
             if (id == "varlik") return "Home Assistant";
+            if (id == "tek") return Dil.T("Tek değer", "Single value", "Ein Wert");
+            if (id == "liste") return Dil.T("Liste", "List", "Liste");
             if (id == "ackapat") return Dil.T("Mikrofon: ses aç / kapat", "Microphone: audio on / off", "Mikrofon: Ton ein / aus");
             if (Sistem.Liste.Any(x => x[0] == id)) return Sistem.UzunAd(id);
             if (id == "sayfagit") return Dil.T("Sayfaya git", "Go to page", "Zu Seite gehen");
@@ -1223,6 +1248,7 @@ namespace Technoscope
 
         public static void Bas(string yer, VmixTus t)
         {
+            if (t.Tur == "sensor") return;
             if (t.Tur == "panel") { if (!PanelTus.Bas(t)) HataVer(yer); Surum++; return; }
             if (t.Tur == "ha" && HomeAssistant.Kamera(t.Giris))
             {
@@ -3171,7 +3197,8 @@ namespace Technoscope
         // Tuşa denk gelmeyen yere bırakılan, sayfadaki ilk boş yere gider
         public static string IlkBos(TusAyar a)
         {
-            for (int r = 0; r < a.Satir; r++) for (int c = 0; c < a.Sutun; c++) { var t = a.Al(TusAyar.Yer(r, c)); if (t == null || t.Tur == "") return TusAyar.Yer(r, c); }
+            var ortulu = a.Kaplananlar();
+            for (int r = 0; r < a.Satir; r++) for (int c = 0; c < a.Sutun; c++) { var t = a.Al(TusAyar.Yer(r, c)); if ((t == null || t.Tur == "") && !ortulu.ContainsKey(TusAyar.Yer(r, c))) return TusAyar.Yer(r, c); }
             return "";
         }
         // Denetimi bırakmaya açar; "birak" dosyanın yolunu ve bırakıldığı noktayı alır
@@ -3188,6 +3215,94 @@ namespace Technoscope
                 c.BeginInvoke((Action)(() => birak(yol, nokta)));   // sürükleyen pencere beklemesin
             };
         }
+    }
+
+    // v2.3: AIDA64 değerleri (AIDA64 > Preferences > External Applications > Enable shared memory) ve Windows'tan okunabilenler
+    static class Sensorler
+    {
+        public class Deger { public string Id = "", Ad = "", Yazi = "", Birim = ""; public string Tam { get { return Birim == "" ? Yazi : Yazi + (Birim == "°C" || Birim == "%" ? "" : " ") + Birim; } } }
+        static List<Deger> son = new List<Deger>(); static DateTime zaman; public static bool Aida;
+
+        public static List<Deger> Coz(string metin)
+        {
+            return Regex.Matches(metin ?? "", @"<(\w+)><id>(.*?)</id><label>(.*?)</label><value>(.*?)</value></\1>", RegexOptions.Singleline).Cast<Match>()
+                .Select(m => new Deger { Id = m.Groups[2].Value, Ad = m.Groups[3].Value.Trim(), Yazi = m.Groups[4].Value.Trim(), Birim = Birimi(m.Groups[1].Value, m.Groups[2].Value) }).ToList();
+        }
+        static string Birimi(string tur, string id)
+        {
+            if (tur == "temp") return "°C";
+            if (tur == "fan") return "RPM";
+            if (tur == "duty") return "%";
+            if (tur == "volt") return "V";
+            if (tur == "curr") return "A";
+            if (tur == "pwr") return "W";
+            if (id.EndsWith("UTI")) return "%";
+            if (id.EndsWith("CLK")) return "MHz";
+            if (id == "SUSEDMEM" || id == "SFREEMEM" || id == "SUSEDVMEM" || id == "SFREEVMEM") return "MB";
+            if (Regex.IsMatch(id, @"^SNIC\d+(DL|UL)RATE$")) return "KB/s";
+            if (Regex.IsMatch(id, @"^SNIC\d+TOT(DL|UL)$")) return "MB";
+            return "";
+        }
+
+        [StructLayout(LayoutKind.Sequential)] class Bellek { public int Boy = 64; public int Yuk; public ulong Toplam, Bos, SayfaT, SayfaB, SanalT, SanalB, Ek; }
+        [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx([In, Out] Bellek b);
+        [DllImport("kernel32.dll")] static extern ulong GetTickCount64();
+
+        static string AidaOku()
+        {
+            try
+            {
+                using (var m = System.IO.MemoryMappedFiles.MemoryMappedFile.OpenExisting("AIDA64_SensorValues", System.IO.MemoryMappedFiles.MemoryMappedFileRights.Read))
+                using (var a = m.CreateViewStream(0, 0, System.IO.MemoryMappedFiles.MemoryMappedFileAccess.Read))
+                {
+                    var veri = new byte[a.Length]; int n = a.Read(veri, 0, veri.Length), son0 = Array.IndexOf(veri, (byte)0, 0, n);
+                    return Encoding.Default.GetString(veri, 0, son0 < 0 ? n : son0);
+                }
+            }
+            catch { return null; }
+        }
+        // Deck'in kendi okuyabildikleri: AIDA64 olmadan da çalışır
+        static IEnumerable<Deger> Kendi()
+        {
+            var t = DateTime.Now;
+            yield return new Deger { Id = "D:tarih", Ad = Dil.T("Tarih", "Date", "Datum"), Yazi = t.ToString("dd.MM.yyyy") };
+            yield return new Deger { Id = "D:saat", Ad = Dil.T("Saat", "Time", "Uhrzeit"), Yazi = t.ToString("HH:mm:ss") };
+            string acik = null, dolu = null, bos = null, ip = null;
+            try
+            {
+                if (Path.DirectorySeparatorChar == '\\')
+                {
+                    var u = TimeSpan.FromMilliseconds(GetTickCount64()); acik = (int)u.TotalHours + u.ToString(@"\:mm\:ss");
+                    var b = new Bellek(); if (GlobalMemoryStatusEx(b)) { dolu = ((b.Toplam - b.Bos) >> 20).ToString(); bos = (b.Bos >> 20).ToString(); }
+                }
+                ip = YerelIp();
+            }
+            catch { }
+            yield return new Deger { Id = "D:acik", Ad = Dil.T("Açık kalma", "Up time", "Laufzeit"), Yazi = acik ?? "—" };
+            yield return new Deger { Id = "D:dolu", Ad = Dil.T("Kullanılan RAM", "Used memory", "Belegter RAM"), Yazi = dolu ?? "—", Birim = "MB" };
+            yield return new Deger { Id = "D:bos", Ad = Dil.T("Boş RAM", "Free memory", "Freier RAM"), Yazi = bos ?? "—", Birim = "MB" };
+            yield return new Deger { Id = "D:ip", Ad = "LAN IP", Yazi = ip ?? "—" };
+        }
+        static string ipSon; static DateTime ipZaman;
+        static string YerelIp()
+        {
+            if ((DateTime.UtcNow - ipZaman).TotalSeconds < 15) return ipSon;
+            ipZaman = DateTime.UtcNow;
+            // Ağ geçidi olan bağlantının adresi (sanal ağ kartları değil)
+            return ipSon = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up && n.GetIPProperties().GatewayAddresses.Count > 0)
+                .SelectMany(n => n.GetIPProperties().UnicastAddresses)
+                .Where(a => a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork).Select(a => a.Address.ToString()).FirstOrDefault();
+        }
+        public static List<Deger> Hepsi()
+        {
+            if ((DateTime.UtcNow - zaman).TotalMilliseconds < 800) return son;
+            zaman = DateTime.UtcNow;
+            var aida = AidaOku(); Aida = aida != null;
+            return son = Coz(aida).Concat(Kendi()).ToList();
+        }
+        public static Deger Bul(string id) { return Hepsi().FirstOrDefault(x => x.Id == id); }
+        public static string[] Idler(VmixTus t) { return (t.Giris ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries); }
     }
 
     static class Sistem
@@ -3913,7 +4028,9 @@ namespace Technoscope
             var a = Al(); var satirlar = GorunenSatirlar(a, Ayar); int sira = satirlar.IndexOf(r), n = satirlar.Count, su = GorunenSutun(a, Ayar); if (sira < 0 || c >= su) return RectangleF.Empty;
             float o = Ara, kn = Ayar ? 0.06f : Kenar, boy = Math.Min(Width / (su + o * (su - 1) + 2 * kn), Height / (n + o * (n - 1) + 2 * kn));
             float x = (Width - boy * (su + o * (su - 1))) / 2, y = (Height - boy * (n + o * (n - 1))) / 2;
-            return new RectangleF(x + c * boy * (1 + o), y + sira * boy * (1 + o), boy, boy);
+            if (a.Kaplananlar().ContainsKey(TusAyar.Yer(r, c))) return RectangleF.Empty;   // liste tuşunun altında
+            int en = 1, yuk = 1; if (TusAyar.ListeMi(a.Al(TusAyar.Yer(r, c)))) a.Alan(r, c, out en, out yuk);
+            return new RectangleF(x + c * boy * (1 + o), y + sira * boy * (1 + o), boy * (en + o * (en - 1)), boy * (yuk + o * (yuk - 1)));
         }
         // Tuş penceresinde "Boş tuşları gizle" açıkken hiç tuşu olmayan satır yer tutmaz: pencere sayfaya göre kısalır, uzar
         public static List<int> GorunenSatirlar(TusAyar a, bool ayar)
@@ -3921,8 +4038,8 @@ namespace Technoscope
             var l = new List<int>();
             for (int r = 0; r < a.Satir; r++)
             {
-                bool dolu = ayar || !a.BosGizle;
-                for (int c = 0; !dolu && c < a.Sutun; c++) { var t = a.Al(TusAyar.Yer(r, c)); dolu = t != null && t.Tur != ""; }
+                bool dolu = ayar || !a.BosGizle; var ortulu = dolu ? null : a.Kaplananlar();
+                for (int c = 0; !dolu && c < a.Sutun; c++) { var t = a.Al(TusAyar.Yer(r, c)); dolu = t != null && t.Tur != "" || ortulu.ContainsKey(TusAyar.Yer(r, c)); }
                 if (dolu) l.Add(r);
             }
             if (l.Count == 0) l.Add(0);   // bomboş sayfada tek satırlık yer kalır
@@ -3932,8 +4049,9 @@ namespace Technoscope
         public static int GorunenSutun(TusAyar a, bool ayar)
         {
             if (ayar || !a.BosGizle) return a.Sutun;
+            var ortulu = a.Kaplananlar();
             for (int c = a.Sutun - 1; c > 0; c--)
-                for (int r = 0; r < a.Satir; r++) { var t = a.Al(TusAyar.Yer(r, c)); if (t != null && t.Tur != "") return c + 1; }
+                for (int r = 0; r < a.Satir; r++) { var t = a.Al(TusAyar.Yer(r, c)); if (t != null && t.Tur != "" || ortulu.ContainsKey(TusAyar.Yer(r, c))) return c + 1; }
             return 1;
         }
         // Virtual Stream Deck'in ölçüleri: 104 piksellik tuşta ara 22, kenar 28, halka 4, köşe 22
@@ -4053,13 +4171,14 @@ namespace Technoscope
                 var tus = ModifierKeys & (Keys.Control | Keys.Shift);
                 Sec(y, tus); surukle = tus == Keys.None && Dolu(y) ? y : ""; suruBas = e.Location; return;
             }
-            var t = Al().Al(y); if (t == null || t.Tur == "" || Sistem.YalnizLogo(t)) return;
+            var t = Al().Al(y); if (t == null || t.Tur == "" || Basilmaz(t)) return;
             basili = y; kisaYer = "";
             if (VmixMotor.BasiliIster(t)) { TutmaBasla(y, t); Tazele(); return; }
             Tazele();
             if (!AnaForm.Demo) VmixMotor.Bas(y, t);
             if (Kullanildi != null && t.Tur != "sayfa" && !(t.Tur == "ha" && HomeAssistant.Kamera(t.Giris))) Kullanildi();   // sayfa değiştirince ve kamera açınca pencere gizlenmesin
         }
+        static bool Basilmaz(VmixTus t) { return Sistem.YalnizLogo(t) || t != null && t.Tur == "sensor"; }   // yalnız gösterir
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
@@ -4125,7 +4244,7 @@ namespace Technoscope
             z.Start();
         }
         protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); FareOynat(e); }
-        public void FareOynat(MouseEventArgs e) { string y = Neresi(e.Location); if (!Ayar && y != "" && Sistem.YalnizLogo(Al().Al(y))) y = ""; Cursor = surukle != "" && (Math.Abs(e.X - suruBas.X) > 6 || Math.Abs(e.Y - suruBas.Y) > 6) ? Cursors.SizeAll : y == "" ? (Ayar ? Cursors.Default : Cursors.SizeAll) : Cursors.Hand; if (y != uzerinde) { uzerinde = y; Tazele(); } }
+        public void FareOynat(MouseEventArgs e) { string y = Neresi(e.Location); if (!Ayar && y != "" && Basilmaz(Al().Al(y))) y = ""; Cursor = surukle != "" && (Math.Abs(e.X - suruBas.X) > 6 || Math.Abs(e.Y - suruBas.Y) > 6) ? Cursors.SizeAll : y == "" ? (Ayar ? Cursors.Default : Cursors.SizeAll) : Cursors.Hand; if (y != uzerinde) { uzerinde = y; Tazele(); } }
         protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); FareCik(); }
         public void FareCik() { if (uzerinde != "") { uzerinde = ""; Tazele(); } }
 
@@ -4191,6 +4310,63 @@ namespace Technoscope
             return p;
         }
 
+        // Sensör tuşu: tek değer (üstte ad, ortada büyük değer) ya da alt alta liste
+        void SensorCiz(Graphics g, VmixTus t, RectangleF dis, float tus, bool secili)
+        {
+            bool liste = t.Gecis == "liste";
+            float h = Math.Max(1f, tus * Halka), k = (tus - 2 * h) / 144f; var r = RectangleF.Inflate(dis, -h, -h);
+            var idler = Sensorler.Idler(t); var ad = t.Yazi.Trim() == Sistem.AdYok ? "" : t.Yazi.Trim();
+            using (var yol = Yuvarlak(r, Math.Min(tus * Kose, r.Height / 2) - h))
+            {
+                using (var f = new SolidBrush(Color.FromArgb(24, 26, 32))) g.FillPath(f, yol);
+                var eski = g.Save(); g.SetClip(yol, System.Drawing.Drawing2D.CombineMode.Intersect);
+                using (var gri = new SolidBrush(Color.FromArgb(175, 182, 194)))
+                using (var turuncu = new SolidBrush(Color.FromArgb(255, 170, 70)))
+                using (var orta = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter })
+                {
+                    Func<float, Font> yazi = px => new Font("Arial", Math.Max(6f, px), FontStyle.Bold, GraphicsUnit.Pixel);
+                    Action<string, Brush, RectangleF, float, StringAlignment> yaz = (m, firca, alan, px, hiza) =>
+                    {
+                        using (var f0 = yazi(px))
+                        {
+                            float w = g.MeasureString(m, f0).Width;
+                            using (var f = yazi(w > alan.Width ? px * alan.Width / w : px)) { orta.Alignment = hiza; g.DrawString(m, f, firca, alan, orta); }
+                        }
+                    };
+                    if (idler.Length == 0) yaz(Dil.T("Değer seç", "Choose value", "Wert wählen"), turuncu, r, 22 * k, StringAlignment.Center);
+                    else if (!liste)
+                    {
+                        var v = Sensorler.Bul(idler[0]);
+                        yaz(ad != "" ? ad : v != null ? v.Ad : idler[0], gri, new RectangleF(r.X + 6 * k, r.Y + 6 * k, r.Width - 12 * k, 34 * k), 24 * k, StringAlignment.Center);
+                        if (v == null) yaz("AIDA64?", turuncu, new RectangleF(r.X, r.Y + 46 * k, r.Width, 60 * k), 26 * k, StringAlignment.Center);
+                        else
+                        {
+                            yaz(v.Yazi, Brushes.White, new RectangleF(r.X + 4 * k, r.Y + 40 * k, r.Width - 8 * k, 68 * k), 58 * k, StringAlignment.Center);
+                            if (v.Birim != "") yaz(v.Birim, gri, new RectangleF(r.X, r.Y + 106 * k, r.Width, 32 * k), 24 * k, StringAlignment.Center);
+                        }
+                    }
+                    else
+                    {
+                        float kenar = 10 * k, bas = ad != "" ? Math.Min(32 * k, r.Height / (idler.Length + 1)) : 0;
+                        if (bas > 0) yaz(ad, Brushes.White, new RectangleF(r.X + kenar, r.Y + 4 * k, r.Width - 2 * kenar, bas), bas * 0.75f, StringAlignment.Center);
+                        float satir = Math.Min(36 * k, (r.Height - bas - 2 * kenar) / idler.Length), y = r.Y + kenar + bas;
+                        foreach (var id in idler)
+                        {
+                            var v = Sensorler.Bul(id);
+                            var alan = new RectangleF(r.X + kenar, y, r.Width - 2 * kenar, satir);
+                            string sol = v != null ? v.Ad : id, sag = v != null ? v.Tam : "—";
+                            float sagEn; using (var f = yazi(satir * 0.68f)) sagEn = Math.Min(alan.Width * 0.7f, g.MeasureString(sag, f).Width + 2);
+                            yaz(sol, gri, new RectangleF(alan.X, y, alan.Width - sagEn, satir), satir * 0.68f, StringAlignment.Near);
+                            yaz(sag, v != null ? Brushes.White : turuncu, new RectangleF(alan.Right - sagEn, y, sagEn, satir), satir * 0.68f, StringAlignment.Far);
+                            y += satir;
+                        }
+                    }
+                }
+                g.Restore(eski);
+                if (secili) using (var p = new Pen(Color.FromArgb(30, 144, 255), h * 2)) g.DrawPath(p, yol);
+            }
+        }
+
         // Eklentideki tuşların aynısı: üstte renkli şerit, ortada görüntü, altta isim; geçişlerde ikon (144 piksellik tuşa göre ölçülü)
         void TusCiz(Graphics g, TusAyar a, VmixMotor.Durum s, string yer, RectangleF r)
         {
@@ -4211,6 +4387,7 @@ namespace Technoscope
                 else g.DrawImage(lg, ly);
                 return;
             }
+            if (!bos && t.Tur == "sensor") { int sen = 1, sboy = 1; if (TusAyar.ListeMi(t)) { var p = yer.Split(','); a.Alan(int.Parse(p[0]), int.Parse(p[1]), out sen, out sboy); } SensorCiz(g, t, r, r.Width / (sen + Ara * (sen - 1)), secili); return; }
             var dis = r; float h = Math.Max(1f, r.Width * Halka); r.Inflate(-h, -h);   // halka tuşun içinde
             float k = r.Width / 144f; Color serit = Color.FromArgb(90, 90, 96), kirmizi = Color.FromArgb(214, 32, 24);
             string ust = "", isim = "", simge = "", buyukYazi = ""; bool cizgili = false; Color isimRenk = Color.White; Image resim = null; bool ikon = false, buyuk = false, logoResim = false, programSimge = false; Image kapak = null;
@@ -4456,7 +4633,7 @@ namespace Technoscope
                         if (isim != "") using (var f = new Font("Arial", 22 * k, FontStyle.Bold, GraphicsUnit.Pixel)) using (var z = new SolidBrush(isimRenk))
                             AralikliYaz(g, isim, f, z, new RectangleF(r.X + 4 * k, r.Y + 112 * k, r.Width - 8 * k, 35 * k), 1.6f * k, of);
                     }
-                    if ((s.D == null && t.Tur != "ptz" && t.Tur != "panel" && t.Tur != "efekt" && t.Tur != "vm" && t.Tur != "altyazi" && t.Tur != "cihaz" && t.Tur != "sayfa" && t.Tur != "sistem" && t.Tur != "ha") || (t.Tur == "altyazi" && CanliAltyazi.Bak() == null)) using (var f = new SolidBrush(Color.FromArgb(130, 0, 0, 0))) g.FillRectangle(f, r);
+                    if ((s.D == null && t.Tur != "ptz" && t.Tur != "panel" && t.Tur != "efekt" && t.Tur != "vm" && t.Tur != "altyazi" && t.Tur != "cihaz" && t.Tur != "sayfa" && t.Tur != "sistem" && t.Tur != "ha" && t.Tur != "sensor") || (t.Tur == "altyazi" && CanliAltyazi.Bak() == null)) using (var f = new SolidBrush(Color.FromArgb(130, 0, 0, 0))) g.FillRectangle(f, r);
                     // basılı tutarken alttan dolan şerit; erken bırakınca uyarı
                     if (!Ayar && (tutYer == yer || kisaYer == yer && DateTime.UtcNow < kisaBitis))
                     {
@@ -5055,7 +5232,7 @@ namespace Technoscope
             };
             baslik(Dil.T("Genel", "General", "Allgemein"));
             etiket(Dil.T("Sütun × satır", "Columns × rows", "Spalten × Zeilen")); sayi(190, 1, TusAyar.EnCokSutun, a.Sutun, a.SutunDegistir); sayi(262, 1, TusAyar.EnCokSatir, a.Satir, a.SatirDegistir); y += 32;
-            etiket(Dil.T("Tuş boyutu (px)", "Key size (px)", "Tastengröße (px)")); var nBoy = sayi(190, 40, 200, a.TusBoy, v => a.TusBoy = v); nBoy.Increment = 4; y += 40;
+            etiket(Dil.T("Tuş boyutu (px)", "Key size (px)", "Tastengröße (px)")); var nBoy = sayi(190, 40, 200, a.TusBoy, v => a.TusBoy = v); nBoy.Increment = 1; y += 40;
             BoyutYaz = () => { if (nBoy.Value != a.TusBoy) nBoy.Value = a.TusBoy; };
             baslik(Dil.T("Çerçeve", "Frame", "Rahmen"));
             kutu(Dil.T("Çerçeve ve arka plan", "Frame and background", "Rahmen und Hintergrund"), a.Cerceve, v => a.Cerceve = v);
@@ -6200,7 +6377,7 @@ namespace Technoscope
         TusPencere tusPencere;
         Action sayfaListesiYaz;
         Control[] vmixAdres = new Control[0]; Action altDuzen, sayfaDiz;
-        System.Windows.Forms.Timer tusSaat;
+        System.Windows.Forms.Timer tusSaat; int sensorSn = -1;
         Action<bool> tusSayfaYaz = b => { };   // true: ayarlar değişti (açılış, içe aktarma), her şeyi yeniden yaz
 
         class TusSecim { public string Key, Ad, Yazi; public override string ToString() { return Yazi; } }
@@ -6266,8 +6443,8 @@ namespace Technoscope
             Func<int, string, Label> etiket = (i, t) => { var l = new Label { Text = t, Location = new Point(x1, 45 + i * 28), AutoSize = true }; p.Controls.Add(l); etiketler[i] = l; return l; };
             Func<int, ComboBox> kutu = i => { var c = new ComboBox { Location = new Point(x2, 41 + i * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList }; p.Controls.Add(c); return c; };
             etiket(0, Dil.T("Tuş türü", "Button type", "Tastentyp")); var cmbTur = kutu(0);
-            string[] turler = { "", "onizle", "yayin", "islev", "panel", "efekt", "vm", "altyazi", "cihaz", "sayfa", "sistem", "pencere", "ha", "logo" };   // Key de Fonksiyon'un içinden seçilir; "pencere" ve "logo" kayıtta "sistem" türüdür
-            var turAdlari = new[] { Dil.T("Boş", "Empty", "Leer"), "Preview", "Program", Dil.T("Fonksiyon", "Function", "Funktion"), "Panel", Dil.T("Ses efekti", "Sound effect", "Soundeffekt"), "Voicemeeter", Dil.T("Canlı Altyazı", "Live Subtitles", "Live-Untertitel"), Dil.T("Ses cihazı", "Audio device", "Audiogerät"), Dil.T("Sayfa", "Page", "Seite"), Dil.T("Sistem", "System", "System"), Dil.T("Pencere yerleşimi", "Window placement", "Fensterplatz"), "Home Assistant", "Logo" };
+            string[] turler = { "", "onizle", "yayin", "islev", "panel", "efekt", "vm", "altyazi", "cihaz", "sayfa", "sistem", "pencere", "ha", "sensor", "logo" };   // Key de Fonksiyon'un içinden seçilir; "pencere" ve "logo" kayıtta "sistem" türüdür
+            var turAdlari = new[] { Dil.T("Boş", "Empty", "Leer"), "Preview", "Program", Dil.T("Fonksiyon", "Function", "Funktion"), "Panel", Dil.T("Ses efekti", "Sound effect", "Soundeffekt"), "Voicemeeter", Dil.T("Canlı Altyazı", "Live Subtitles", "Live-Untertitel"), Dil.T("Ses cihazı", "Audio device", "Audiogerät"), Dil.T("Sayfa", "Page", "Seite"), Dil.T("Sistem", "System", "System"), Dil.T("Pencere yerleşimi", "Window placement", "Fensterplatz"), "Home Assistant", Dil.T("Sensör", "Sensor", "Sensor"), "Logo" };
             // v1.7: vMix sayfasında (1) yalnız vMix'le ilgili türler, öbür sayfalarda vMix dışındakiler; seçili tuşun kendi türü hep listede
             var turSirasi = new List<string>();
             Action<string> turDoldur = kendi =>
@@ -6286,7 +6463,7 @@ namespace Technoscope
                 secenekTuru = kategori; secenekler.Clear(); cmbGecis.Items.Clear();
                 Action<string, string, string> ekle = (tur, id, ad) => { secenekler.Add(new[] { tur, id }); cmbGecis.Items.Add(ad); };
                 if (kategori == "panel") foreach (var g in VmixMotor.Ekler.Where(x => x[0] == "panel")) ekle(g[0], g[1], PanelTus.UzunAd(g[1]));
-                else if (kategori == "altyazi" || kategori == "cihaz" || kategori == "sayfa") foreach (var g in VmixMotor.Ekler.Where(x => x[0] == kategori)) ekle(g[0], g[1], VmixMotor.EkAdi(g[1]));
+                else if (kategori == "altyazi" || kategori == "cihaz" || kategori == "sayfa" || kategori == "sensor") foreach (var g in VmixMotor.Ekler.Where(x => x[0] == kategori)) ekle(g[0], g[1], VmixMotor.EkAdi(g[1]));
                 else if (kategori == "sistem" || kategori == "pencere") foreach (var g in VmixMotor.Ekler.Where(x => x[0] == "sistem" && x[1] != "slogo" && Sistem.PencereMi(x[1]) == (kategori == "pencere"))) ekle(g[0], g[1], VmixMotor.EkAdi(g[1]).Replace(Dil.T("Pencere: ", "Window: ", "Fenster: "), ""));
                 else
                 {
@@ -6297,7 +6474,7 @@ namespace Technoscope
             };
             cmbGecis.DropDownWidth = 260; cmbGecis.MaxDropDownItems = 16;
             Func<string, bool> fonk = tur => tur == "key" || tur == "islev" || tur == "komut" || tur == "video" || tur == "ptz" || tur == "keyon" || tur == "efekt" || tur == "ses";   // "Fonksiyon" altında toplananlar
-            Func<string, bool> islevli = tur => fonk(tur) || tur == "panel" || tur == "altyazi" || tur == "cihaz" || tur == "sayfa" || tur == "sistem";
+            Func<string, bool> islevli = tur => fonk(tur) || tur == "panel" || tur == "altyazi" || tur == "cihaz" || tur == "sayfa" || tur == "sistem" || tur == "sensor";
             etiket(2, Dil.T("Giriş", "Input", "Eingang")); var cmbGiris = kutu(2);
             etiket(3, Dil.T("Key / Stinger no", "Key / Stinger no.", "Key-/Stinger-Nr.")); var cmbNo = kutu(3);
             string adIsim = Dil.T("Tuşta yazan isim", "Name on button", "Name auf der Taste"); etiket(4, adIsim);
@@ -6332,6 +6509,12 @@ namespace Technoscope
             var cmbHa = new ComboBox { Location = new Point(x2, 41 + 2 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, DropDownWidth = 340, MaxDropDownItems = 20 };
             var btnHa = new Button { Location = new Point(x2, 40 + 3 * 28), Size = new Size(w2, 27), FlatStyle = FlatStyle.System, Visible = false, Text = Dil.T("Bağlantı…", "Connection…", "Verbindung…") };
             var haVarliklar = new List<HomeAssistant.Varlik>(); Action haListeGeldi = null;
+            var cmbSensor = new ComboBox { Location = new Point(x2, 41 + 2 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, DropDownWidth = 340, MaxDropDownItems = 20 };
+            var btnSensor = new Button { Location = new Point(x2, 40 + 2 * 28), Size = new Size(w2, 27), FlatStyle = FlatStyle.System, Visible = false };
+            var cmbYuk = new ComboBox { Location = new Point(x2, 41 + 5 * 28), Size = new Size(80, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, MaxDropDownItems = 16 };
+            var lblSensor = Gri("", x1, 45 + 6 * 28, 384, 40); lblSensor.Visible = false;
+            var sensorIdler = new List<string>();
+            p.Controls.AddRange(new Control[] { cmbSensor, btnSensor, cmbYuk, lblSensor });
             p.Controls.AddRange(new Control[] { cmbHa, btnHa });
             var txtDeger = new TextBox { Location = new Point(x2, 41 + 2 * 28), Size = new Size(w2, 26), Visible = false, MaxLength = 500 };
             var txtKisayol = new KisayolKutusu { Location = new Point(x2, 41 + 2 * 28), Size = new Size(w2, 26), Visible = false };
@@ -6446,9 +6629,9 @@ namespace Technoscope
                 for (int i = 1; i <= (stream ? VmixMotor.EnCokStream : stinger ? 4 : 8); i++) cmbNo.Items.Add(stream ? "Stream " + i : i.ToString());
                 cmbNo.SelectedIndex = stream ? VmixMotor.StreamNo(t) : Math.Min(cmbNo.Items.Count, t.No) - 1;
                 bool yalnizLogo = tur_ == "logo";
-                gecisDoldur(yalnizLogo ? "sistem" : t.Tur == "panel" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem" ? tur_ : "islev");
+                gecisDoldur(yalnizLogo ? "sistem" : t.Tur == "panel" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem" || t.Tur == "sensor" ? tur_ : "islev");
                 cmbGecis.SelectedIndex = !islevli(t.Tur) ? -1 : secenekler.FindIndex(x => x[0] == t.Tur && (t.Tur == "key" || x[1] == t.Gecis));
-                var kutuAdi = Sistem.KutuAdi(t); if (txtYazi.Text != kutuAdi) txtYazi.Text = kutuAdi; txtYazi.Enabled = t.Tur == "key" || t.Tur == "keyon" || t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm" || t.Tur == "ses" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem" || t.Tur == "ha";
+                var kutuAdi = Sistem.KutuAdi(t); if (txtYazi.Text != kutuAdi) txtYazi.Text = kutuAdi; txtYazi.Enabled = t.Tur == "sensor" || t.Tur == "key" || t.Tur == "keyon" || t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm" || t.Tur == "ses" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem" || t.Tur == "ha";
                 nudSure2.Value = t.Tur == "cihaz" ? 0 : t.Sure;
                 int r = Array.IndexOf(sureler, t.Resim); cmbResim.SelectedIndex = r < 0 ? 2 : r;
                 cmbGiris.Enabled = t.GirisIster; cmbNo.Enabled = t.Tur == "key" || t.Tur == "keyon" || stinger || stream; cmbGecis.Enabled = islevli(t.Tur);
@@ -6557,6 +6740,35 @@ namespace Technoscope
                         : HomeAssistant.ListeHatasi != "" ? Dil.T("(bağlanılamadı)", "(could not connect)", "(keine Verbindung)") : Dil.T("(liste alınıyor…)", "(loading…)", "(wird geladen…)"));
                     cmbHa.SelectedIndex = haVarliklar.FindIndex(x => x.Id == t.Giris); cmbHa.EndUpdate();
                 }
+                // Sensör tuşu: hangi değer(ler); liste ise kaç tuş genişliğinde ve yüksekliğinde
+                bool sensor = t.Tur == "sensor", sListe = sensor && t.Gecis == "liste";
+                cmbSensor.Visible = sensor && !sListe; btnSensor.Visible = sListe; cmbYuk.Visible = sListe; lblSensor.Visible = sensor;
+                if (sensor)
+                {
+                    cmbGiris.Visible = cmbNo.Visible = cmbResim.Visible = nudSure2.Visible = lblSure.Visible = btnLogo.Visible = false;
+                    etiketler[1].Text = Dil.T("Görünüş", "View", "Ansicht");
+                    etiketler[2].Text = sListe ? Dil.T("Değerler", "Values", "Werte") : Dil.T("Değer", "Value", "Wert");
+                    etiketler[3].Text = sListe ? Dil.T("Genişlik (tuş)", "Width (buttons)", "Breite (Tasten)") : "";
+                    etiketler[5].Text = sListe ? Dil.T("Yükseklik (tuş)", "Height (buttons)", "Höhe (Tasten)") : ""; etiketler[6].Text = "";
+                    var degerListesi = Sensorler.Hepsi(); var idler = Sensorler.Idler(t);
+                    lblSensor.Text = Sensorler.Aida ? "" : Dil.T("AIDA64 değerleri için: AIDA64 açık olsun ve Preferences → External Applications → Enable shared memory işaretli olsun.",
+                        "For AIDA64 values: run AIDA64 and tick Preferences → External Applications → Enable shared memory.",
+                        "Für AIDA64-Werte: AIDA64 starten und Preferences → External Applications → Enable shared memory ankreuzen.");
+                    if (sListe)
+                    {
+                        btnSensor.Text = idler.Length == 0 ? Dil.T("Değer seç…", "Choose values…", "Werte wählen…") : idler.Length + Dil.T(" değer seçili…", " values selected…", " Werte gewählt…");
+                        cmbNo.Visible = cmbNo.Enabled = true; cmbNo.Items.Clear(); for (int i = 1; i <= 8; i++) cmbNo.Items.Add(i.ToString()); cmbNo.SelectedIndex = Math.Max(1, Math.Min(8, t.No)) - 1;
+                        cmbYuk.Items.Clear(); for (int i = 1; i <= TusAyar.EnCokSatir; i++) cmbYuk.Items.Add(i.ToString()); cmbYuk.SelectedIndex = Math.Max(1, Math.Min(TusAyar.EnCokSatir, t.Sure)) - 1;
+                    }
+                    else
+                    {
+                        sensorIdler.Clear(); cmbSensor.BeginUpdate(); cmbSensor.Items.Clear();
+                        foreach (var v in degerListesi) { sensorIdler.Add(v.Id); cmbSensor.Items.Add(v.Ad + "  ·  " + v.Tam); }
+                        if (idler.Length > 0 && !sensorIdler.Contains(idler[0])) { sensorIdler.Add(idler[0]); cmbSensor.Items.Add(idler[0]); }
+                        cmbSensor.SelectedIndex = idler.Length > 0 ? sensorIdler.IndexOf(idler[0]) : -1; cmbSensor.EndUpdate();
+                    }
+                }
+
                 // Sayfa tuşu: hangi sayfa
                 if (t.Tur == "sayfa")
                 {
@@ -6636,6 +6848,7 @@ namespace Technoscope
                 if (t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "ses" && t.Giris.Contains(";")) { t.Giris = ""; t.Ad = ""; }
                 if (t.Tur == "cihaz" || yeni == "cihaz" || yeni == "altyazi" || yeni == "sayfa") { t.Giris = ""; t.Ad = ""; t.Sure = 0; }
                 if (t.Tur == "sayfa" || yeni == "sayfa") t.No = 1;
+                if (t.Tur == "sensor" || yeni == "sensor") { t.Giris = ""; t.Ad = ""; t.Yazi = ""; t.No = 1; t.Sure = 0; t.Resim = 0; }
                 if (t.Tur == "sistem" || yeni == "sistem") { t.Giris = ""; t.Ad = ""; }
                 if (yeni == "ses" && !t.GirisIster) { t.Giris = ""; t.Ad = ""; }
                 if (t.Tur == "vm" || yeni == "vm") { t.No = 1; t.Sure = 0; }
@@ -6799,6 +7012,13 @@ namespace Technoscope
                     t.Giris = v.Id;
                 });
             };
+            cmbSensor.SelectedIndexChanged += (o, e) => { int i = cmbSensor.SelectedIndex; if (i >= 0 && i < sensorIdler.Count) degistir(t => { if (t.Tur == "sensor") t.Giris = sensorIdler[i]; }); };
+            cmbYuk.SelectedIndexChanged += (o, e) => { if (cmbYuk.SelectedIndex >= 0) degistir(t => { if (t.Tur == "sensor") t.Sure = cmbYuk.SelectedIndex + 1; }); };
+            btnSensor.Click += (o, e) =>
+            {
+                var t0 = secili(); if (t0 == null || t0.Tur != "sensor") return;
+                var sec = SensorSec(Sensorler.Idler(t0)); if (sec != null) degistir(t => t.Giris = string.Join(";", sec));
+            };
             btnHa.Click += (o, e) => { if (!HaBaglantisi()) return; HomeAssistant.Liste = null; HomeAssistant.ListeHatasi = ""; HomeAssistant.ListeIste(haListeGeldi, true); secimYaz(); };
             cmbDeger.SelectedIndexChanged += (o, e) =>
             {
@@ -6823,6 +7043,7 @@ namespace Technoscope
                 if (t.Tur != yeni) turYaz(t, yeni);
                 if (yeni == "key") return;
                 t.Gecis = islev;
+                if (yeni == "sensor" && islev == "liste" && t.Sure == 0) { t.No = 3; t.Sure = 4; }
                 if (yeni == "komut" || yeni == "panel" || yeni == "altyazi" || yeni == "cihaz" || yeni == "sayfa" || yeni == "sistem" || yeni == "efekt" && t.Giris != "" && !File.Exists(t.Giris)) { t.Giris = ""; t.Ad = ""; }
             });
             nudSure2.ValueChanged += (o, e) => degistir(t => t.Sure = (int)nudSure2.Value);
@@ -6896,6 +7117,8 @@ namespace Technoscope
                 VmixMotor.AtikTemizle();
                 VmixMotor.Kok = VmixApi.Kok(A.VmixAdres);
                 VmixMotor.Calistir(sayfa || pencere);
+                // Sensör tuşu olan sayfa saniyede bir yeniden çizilir
+                if ((sayfa || pencere) && DateTime.UtcNow.Second != sensorSn && A.Tus.T.Values.Any(x => x.Tur == "sensor")) { sensorSn = DateTime.UtcNow.Second; VmixMotor.Surum++; }
                 HomeAssistant.Izle((sayfa || pencere) ? A.Tus.T.Values.Where(x => x.Tur == "ha" && x.Giris != "").Select(x => x.Giris).Distinct().ToArray() : new string[0]);
                 SayfaProgram.Izle(pencere && A.Tus.Sayfa > 0 ? A.Tus.AcikBilgi.Program : "");
                 if (!sayfa && !pencere) return;
@@ -6942,6 +7165,31 @@ namespace Technoscope
             try { A.Tus.T[yer] = Birakma.Tus(yol); }
             catch (Exception ex) { MessageBox.Show(Dil.T("Eklenemedi: ", "Could not add: ", "Nicht hinzugefügt: ") + ex.Message, baslik); return; }
             TuslarYenilendi(); TusDegisti();
+        }
+
+        // Listede yazacak değerler ve sıraları
+        List<string> SensorSec(string[] secili)
+        {
+            var hepsi = Sensorler.Hepsi();
+            var sira = secili.Concat(hepsi.Select(x => x.Id).Where(x => !secili.Contains(x))).ToList();
+            using (var f = new Form { Text = Dil.T("Listedeki değerler", "Values in the list", "Werte in der Liste"), Font = Font, ClientSize = new Size(420, 470), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, AutoScaleMode = AutoScaleMode.Dpi })
+            {
+                var lb = new CheckedListBox { Location = new Point(12, 12), Size = new Size(396, 404), CheckOnClick = true, IntegralHeight = false };
+                foreach (var id in sira) { var v = hepsi.FirstOrDefault(x => x.Id == id); lb.Items.Add(v != null ? v.Ad + "  ·  " + v.Tam : id, secili.Contains(id)); }
+                var yukari = new Button { Text = "▲", Location = new Point(12, 426), Size = new Size(40, 30) };
+                var asagi = new Button { Text = "▼", Location = new Point(58, 426), Size = new Size(40, 30) };
+                Action<int> tasi = yon =>
+                {
+                    int i = lb.SelectedIndex, j = i + yon; if (i < 0 || j < 0 || j >= sira.Count) return;
+                    var id = sira[i]; sira.RemoveAt(i); sira.Insert(j, id);
+                    var yazi = lb.Items[i]; bool isaret = lb.GetItemChecked(i); lb.Items.RemoveAt(i); lb.Items.Insert(j, yazi); lb.SetItemChecked(j, isaret); lb.SelectedIndex = j;
+                };
+                yukari.Click += (o, e) => tasi(-1); asagi.Click += (o, e) => tasi(1);
+                var tamam = new Button { Text = Dil.T("Tamam", "OK", "OK"), DialogResult = DialogResult.OK, Location = new Point(222, 426), Size = new Size(90, 30) };
+                var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(318, 426), Size = new Size(90, 30) };
+                f.Controls.AddRange(new Control[] { lb, yukari, asagi, tamam, vazgec }); f.AcceptButton = tamam; f.CancelButton = vazgec; f.Load += (o, e) => Tema.Uygula(f);
+                return f.ShowDialog(this) != DialogResult.OK ? null : lb.CheckedIndices.Cast<int>().Select(i => sira[i]).ToList();
+            }
         }
 
         static string Kisalt(string ad) { return ad.Length > 30 ? ad.Substring(0, 30) : ad; }   // ad kutusu 30 harf alır
@@ -7773,6 +8021,17 @@ namespace Technoscope
                     float px; Point arti;
                     var sar = SayfaNumaralari.Sar(new[] { "V Mix", "Mix", "Ses", "Oyunlar", "Programlar", "Pencereler", "Ev", "TECHNOSCOPE" }, 27, 3, 400, 30, out px, out arti);
                     kontrol(sar.All(r => r.Right <= 400) && sar.Last().Top > 0 && arti.X + 30 <= 400 && SayfaNumaralari.BirakmaYeri(sar, 1, sar.Last().Right, sar.Last().Top + 5) == sar.Count - 1, "Sığmayan sayfa sekmesi alt satıra geçer");
+                    {
+                        var aida = "<sys><id>SCPUUTI</id><label>CPU Utilization</label><value>7</value></sys><temp><id>TCPU</id><label>CPU</label><value>32</value></temp><fan><id>FCPU</id><label>CPU Fan</label><value>900</value></fan>";
+                        var cozulen = Sensorler.Coz(aida);
+                        var sa = new TusAyar { Sutun = 4, Satir = 4 };
+                        sa.T["0,0"] = new VmixTus { Tur = "sensor", Gecis = "liste", No = 3, Sure = 4, Giris = "TCPU;D:saat", Yazi = "PC" }; sa.T["3,0"] = new VmixTus { Tur = "sensor", Gecis = "tek", Giris = "TCPU" };
+                        var geri = new TusAyar(); foreach (var x in sa.Satirlar()) { var p = x.Split(new[] { '|' }, 3); geri.Oku(p[1], p[2]); }
+                        int en, boy; geri.Alan(0, 0, out en, out boy); var gk = geri.Al("0,0");
+                        kontrol(cozulen.Count == 3 && cozulen[1].Tam == "32°C" && cozulen[2].Tam == "900 RPM" && cozulen[0].Tam == "7%", "AIDA64 değerleri okunur");
+                        kontrol(gk != null && gk.Tur == "sensor" && gk.Gecis == "liste" && gk.Giris == "TCPU;D:saat" && en == 3 && boy == 3 && geri.Kaplananlar().Count == 8 && Birakma.IlkBos(geri) == "0,3", "Sensör listesi kaydedilir, boş yerleri kaplar, dolu tuşu örtmez (" + en + "x" + boy + ")");
+                        kontrol(Sensorler.Bul("D:saat") != null && Sensorler.Bul("D:tarih") != null && (Path.DirectorySeparatorChar != '\\' || Sensorler.Bul("D:dolu").Yazi != "—"), "Saat, tarih ve RAM AIDA64 olmadan okunur");
+                    }
                     Func<Action<Graphics>, Rectangle> alan = ciz => { using (var b = new Bitmap(256, 256)) { using (var g = Graphics.FromImage(b)) ciz(g); return TusLogo.SimgeAlani(b); } };
                     var cerceveli = alan(g => { using (var p = new Pen(Color.FromArgb(60, 128, 128, 128), 2)) g.DrawRectangle(p, 1, 1, 253, 253); g.FillRectangle(Brushes.Orange, 112, 112, 32, 32); });
                     var siyahZemin = alan(g => { g.Clear(Color.Black); g.FillRectangle(Brushes.Orange, 112, 112, 32, 32); });

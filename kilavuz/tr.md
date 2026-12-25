@@ -133,3 +133,7 @@ Anahtar bu bilgisayarda şifreli saklanır, yedeğe girmez; başka bilgisayarda 
 | Panel tuşları soluk / çalışmıyor | Technoscope vMix Panel'i açın. |
 | Kısayol (aç / gizle) çalışmıyor | Başka bir program aynı kısayolu kullanıyor olabilir; başka bir tane seçin. |
 | Yeni sürüm indirilemiyor | Exe'yi yazılabilen bir klasöre taşıyın ya da zip'i sürüm sayfasından indirin. |
+
+## Sensör tuşu
+
+**Tuş türü: Sensör** bilgisayarın değerlerini gösterir. **Görünüş: Tek değer** bir değeri büyük yazar; **Liste** seçtiğiniz değerleri alt alta yazar (genişlik ve yüksekliği tuş sayısıyla verilir, yalnız boş yerleri kaplar). Sıcaklık, yük, fan gibi değerler AIDA64'ten gelir: AIDA64 açık olmalı ve **Preferences → External Applications → Enable shared memory** işaretli olmalı; paylaşılacak değerleri de orada seçersiniz. Tarih, saat, açık kalma, RAM ve LAN IP AIDA64 olmadan da çalışır.
