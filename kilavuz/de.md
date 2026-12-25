@@ -45,7 +45,7 @@ Seite 1 ist die vMix-Seite: sie kann nicht verschoben oder gelöscht werden.
 |---|---|
 | Audiogerät | Wechselt das Windows-Mikrofon bzw. Lautsprecher / Kopfhörer. |
 | Seite | Wechselt zu einer anderen Tastenseite. |
-| System | Öffnet Programm, Datei, Ordner oder Webseite; sendet ein Tastenkürzel; schreibt einen Text; Medientasten. |
+| System | Öffnet Programm, Datei, Ordner oder Webseite; sendet ein Tastenkürzel; schreibt einen Text; Medientasten. Tippen Sie im Feld Programm den Namen, um eine installierte App zu wählen. |
 | Fensterplatz | Setzt das vordere Fenster auf eine Hälfte, ein Drittel, Vollbild oder eine gespeicherte Position; der Bildschirm ist wählbar. |
 | Logo | Ein Bild, das sich nicht drücken lässt. |
 

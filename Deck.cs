@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.26.0.0")]
-[assembly: AssemblyFileVersion("1.26.0.0")]
+[assembly: AssemblyVersion("1.27.0.0")]
+[assembly: AssemblyFileVersion("1.27.0.0")]
 
 namespace Technoscope
 {
@@ -2976,6 +2976,94 @@ namespace Technoscope
         }
     }
 
+    // Bilgisayarda kurulu bütün uygulamalar (mağazadakiler dahil): Windows'un "Uygulamalar" klasörü
+    static class Uygulamalar
+    {
+        public const string Onek = "shell:AppsFolder\\";
+        public class Uyg { public string Ad, Kimlik; }
+        static volatile List<Uyg> liste; static int aliyor;
+        public static List<Uyg> Liste { get { return liste; } }
+        public static bool Mi(string yol) { return yol != null && yol.StartsWith(Onek, StringComparison.OrdinalIgnoreCase); }
+        public static string Ad(string yol)
+        {
+            var l = liste; if (l == null || !Mi(yol)) return "";
+            var u = l.FirstOrDefault(x => string.Equals(x.Kimlik, yol.Substring(Onek.Length), StringComparison.OrdinalIgnoreCase));
+            return u == null ? "" : u.Ad;
+        }
+        // Yazılana uyanlar: adı yazılanla başlayanlar önce
+        public static List<Uyg> Ara(List<Uyg> l, string yazi)
+        {
+            var c = System.Globalization.CultureInfo.CurrentCulture.CompareInfo; var secenek = System.Globalization.CompareOptions.IgnoreCase;
+            yazi = (yazi ?? "").Trim();
+            if (l == null || yazi == "" || yazi.IndexOfAny(new[] { '\\', ':', '/' }) >= 0) return new List<Uyg>();   // yol yazılıyorsa öneri yok
+            return l.Where(x => c.IndexOf(x.Ad, yazi, secenek) >= 0).OrderBy(x => c.IsPrefix(x.Ad, yazi, secenek) ? 0 : 1).ThenBy(x => x.Ad, StringComparer.CurrentCultureIgnoreCase).Take(60).ToList();
+        }
+        public static List<Uyg> Oku()
+        {
+            var l = new List<Uyg>();
+            Func<object, string, System.Reflection.BindingFlags, object[], object> cagir = (o, ad, tur, p) => o.GetType().InvokeMember(ad, tur, null, o, p);
+            var kabuk = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
+            var klasor = cagir(kabuk, "NameSpace", System.Reflection.BindingFlags.InvokeMethod, new object[] { "shell:AppsFolder" });
+            var ogeler = cagir(klasor, "Items", System.Reflection.BindingFlags.InvokeMethod, null);
+            int n = Convert.ToInt32(cagir(ogeler, "Count", System.Reflection.BindingFlags.GetProperty, null));
+            for (int i = 0; i < n; i++)
+            {
+                var o = cagir(ogeler, "Item", System.Reflection.BindingFlags.InvokeMethod, new object[] { i }); if (o == null) continue;
+                var ad = cagir(o, "Name", System.Reflection.BindingFlags.GetProperty, null) as string; var kimlik = cagir(o, "Path", System.Reflection.BindingFlags.GetProperty, null) as string;
+                if (!string.IsNullOrEmpty(ad) && !string.IsNullOrEmpty(kimlik)) l.Add(new Uyg { Ad = ad, Kimlik = kimlik });
+            }
+            return l;
+        }
+        public static void Yukle(Action bitti)
+        {
+            if (Path.DirectorySeparatorChar != '\\' || Interlocked.CompareExchange(ref aliyor, 1, 0) != 0) return;
+            var is_ = new Thread(() =>
+            {
+                try { liste = Oku(); } catch { }
+                finally { Interlocked.Exchange(ref aliyor, 0); }
+                try { if (bitti != null) bitti(); } catch { }
+            }) { IsBackground = true };
+            is_.SetApartmentState(ApartmentState.STA); is_.Start();
+        }
+
+        [StructLayout(LayoutKind.Sequential)] struct Boyut { public int En, Boy; }
+        [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IResimVeren { [PreserveSig] int GetImage(Boyut boyut, int bayrak, out IntPtr resim); }
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)] static extern void SHCreateItemFromParsingName(string yol, IntPtr baglam, ref Guid kimlik, [MarshalAs(UnmanagedType.Interface)] out IResimVeren oge);
+        [StructLayout(LayoutKind.Sequential)] struct BmpBilgi { public int Boyu, En, Boy; public short Duzlem, Bit; public int Sikistirma, ResimBoyu, X, Y, Renk, Onemli; }
+        [StructLayout(LayoutKind.Sequential)] struct Bmp { public int Tur, En, Boy, SatirByte; public short Duzlem, Bit; public IntPtr Veri; }
+        [DllImport("gdi32.dll")] static extern int GetObject(IntPtr n, int boy, out Bmp bmp);
+        [DllImport("gdi32.dll")] static extern int GetDIBits(IntPtr dc, IntPtr bmp, int ilk, int satir, byte[] veri, ref BmpBilgi bilgi, int kullanim);
+        [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr n);
+        [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+        [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+        // Uygulamanın simgesi (saydamlığıyla)
+        public static Bitmap Simge(string yol)
+        {
+            IntPtr h = IntPtr.Zero, dc = IntPtr.Zero;
+            try
+            {
+                var kimlik = typeof(IResimVeren).GUID; IResimVeren oge;
+                SHCreateItemFromParsingName(yol, IntPtr.Zero, ref kimlik, out oge);
+                if (oge.GetImage(new Boyut { En = 256, Boy = 256 }, 4 /* yalnız simge */, out h) != 0 || h == IntPtr.Zero) return null;
+                Bmp bmp; if (GetObject(h, Marshal.SizeOf(typeof(Bmp)), out bmp) == 0) return null;
+                int en = bmp.En, boy = Math.Abs(bmp.Boy);
+                var bilgi = new BmpBilgi { Boyu = 40, En = en, Boy = -boy, Duzlem = 1, Bit = 32 };
+                var veri = new byte[en * boy * 4];
+                dc = GetDC(IntPtr.Zero);
+                if (GetDIBits(dc, h, 0, boy, veri, ref bilgi, 0) != boy) return null;
+                bool saydam = false; for (int i = 3; i < veri.Length; i += 4) if (veri[i] != 0) { saydam = true; break; }
+                if (!saydam) for (int i = 3; i < veri.Length; i += 4) veri[i] = 255;
+                var b = new Bitmap(en, boy, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                var k = b.LockBits(new Rectangle(0, 0, en, boy), System.Drawing.Imaging.ImageLockMode.WriteOnly, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                try { Marshal.Copy(veri, 0, k.Scan0, veri.Length); } finally { b.UnlockBits(k); }
+                return b;
+            }
+            catch { return null; }
+            finally { if (h != IntPtr.Zero) DeleteObject(h); if (dc != IntPtr.Zero) ReleaseDC(IntPtr.Zero, dc); }
+        }
+    }
+
     static class Sistem
     {
         // id, tuştaki ad (TR/EN/DE), listedeki ad (TR/EN/DE), simge, medya tuş kodu
@@ -3017,7 +3105,7 @@ namespace Technoscope
             try
             {
                 if (t.Gecis == "sweb") return new Uri(Adres(v)).Host.Replace("www.", "");
-                if (t.Gecis == "sprogram") return Path.GetFileNameWithoutExtension(v);
+                if (t.Gecis == "sprogram") return Uygulamalar.Ad(v) != "" ? Uygulamalar.Ad(v) : Path.GetFileNameWithoutExtension(v);
                 if (t.Gecis == "sdosya") { var ad = Path.GetFileName(v.TrimEnd('\\', '/')); return ad == "" ? v : ad; }
             }
             catch { }
@@ -3118,7 +3206,8 @@ namespace Technoscope
             Bitmap b; if (simgeler.TryGetValue(yol, out b)) return b;
             try
             {
-                if (Path.DirectorySeparatorChar == '\\' && File.Exists(yol))
+                if (Path.DirectorySeparatorChar == '\\' && Uygulamalar.Mi(yol)) b = Uygulamalar.Simge(yol);
+                else if (Path.DirectorySeparatorChar == '\\' && File.Exists(yol))
                 {
                     var h = new IntPtr[1]; var no = new int[1];
                     if (PrivateExtractIcons(yol, 0, 256, 256, h, no, 1, 0) == 1 && h[0] != IntPtr.Zero)
@@ -5885,6 +5974,13 @@ namespace Technoscope
             var chkTepsi = new CheckBox { Text = Dil.T("Çarpıya basınca kapanmasın, saatin yanında çalışsın (tuş penceresi açık kalır)", "Close button keeps it running next to the clock (button window stays open)", "Schließen: neben der Uhr weiterlaufen (Tastenfenster bleibt offen)"), Location = new Point(14, 596), AutoSize = true, Checked = Tema.Tepsi };
             chkTepsi.CheckedChanged += (o, e) => { Tema.Tepsi = chkTepsi.Checked; Kaydet(); };
             Controls.Add(chkTepsi);
+            // vMix sayfası dışında adres satırı yoktur: onay kutusu yukarı çıkar, pencere kısalır
+            Load += (o, e) =>
+            {
+                int ust = chkTepsi.Top, alt = ClientSize.Height - chkTepsi.Top;
+                altDuzen = () => { chkTepsi.Top = A.Tus.Sayfa == 0 ? ust : lblAdres.Top; ClientSize = new Size(ClientSize.Width, chkTepsi.Top + alt); };
+                altDuzen();
+            };
             vmixAdres = new Control[] { lblAdres, txtAdres }; lblAdres.Visible = txtAdres.Visible = A.Tus.Sayfa == 0;
             Shown += (o, e) => { if (Program.Dongu > 0) DonguTesti(); };
 
@@ -5923,7 +6019,7 @@ namespace Technoscope
         // ---- vMix tuşları (v6.3): tuşlar bu sekmede ayarlanır, ayrı pencerede çalışır ----
         TusPencere tusPencere;
         Action sayfaListesiYaz;
-        Control[] vmixAdres = new Control[0];
+        Control[] vmixAdres = new Control[0]; Action altDuzen;
         System.Windows.Forms.Timer tusSaat;
         Action<bool> tusSayfaYaz = b => { };   // true: ayarlar değişti (açılış, içe aktarma), her şeyi yeniden yaz
 
@@ -5960,6 +6056,7 @@ namespace Technoscope
             sayfaListesiYaz = () =>
             {
                 lblVmix.Visible = A.Tus.Sayfa == 0; foreach (var c in vmixAdres) c.Visible = A.Tus.Sayfa == 0;   // vMix durumu ve adresi yalnız vMix sayfasında
+                if (altDuzen != null) altDuzen();
                 sayfaSirasi.Goster(A.Tus.SayfaAdlari(), A.Tus.Sayfa);
                 btnSayfaSil.Enabled = A.Tus.Sayfa > 0; btnSayfaEkle.Enabled = A.Tus.Sayfalar.Count < TusAyar.EnCokSayfa;
             };
@@ -6297,7 +6394,7 @@ namespace Technoscope
                         : sis == "skisayol" ? Dil.T("Kısayol (basın)", "Shortcut (press)", "Kürzel (drücken)") : metin ? Dil.T("Metin", "Text", "Text") : "";
                     etiketler[3].Text = etiketler[6].Text = "";
                     if (txtDeger.Multiline != metin) { txtDeger.Multiline = metin; txtDeger.AcceptsReturn = metin; } txtDeger.Height = metin ? cmbNo.Bottom - cmbGiris.Top : cmbGiris.Height;
-                    var deger = ozel ? (t.Giris.Contains(",") ? t.Giris.Split(';').Last() : "") : t.Giris;
+                    var deger = ozel ? (t.Giris.Contains(",") ? t.Giris.Split(';').Last() : "") : sis == "sprogram" && Uygulamalar.Ad(t.Giris) != "" ? Uygulamalar.Ad(t.Giris) : t.Giris;
                     if (txtDeger.Text != deger) txtDeger.Text = deger;
                     if (pen)
                     {
@@ -6409,7 +6506,60 @@ namespace Technoscope
                     degistir(x => { x.Giris = string.Join(";", sec.Select(y => y[0])); x.Ad = string.Join(VmixMotor.AdAyraci.ToString(), sec.Select(y => y[1])); });
                 }
             };
-            txtDeger.TextChanged += (o, e) => degistir(t => t.Giris = t.Gecis == "wozel" && t.Tur == "sistem" ? PencereYeri.Yaz(PencereYeri.EkranNo(t.Giris), txtDeger.Text) : txtDeger.Text);
+            // Program kutusuna yazınca kurulu uygulamalar altında listelenir; seçilince adı ve simgesi tuşa gelir
+            var lstUyg = new ListBox { Visible = false, IntegralHeight = false };
+            p.Controls.Add(lstUyg);
+            var oneri = new List<Uygulamalar.Uyg>(); string oneriYeri = "";
+            Action oneriYaz = () =>
+            {
+                var t = secili();
+                if (t == null || t.Tur != "sistem" || t.Gecis != "sprogram" || !txtDeger.Visible) { lstUyg.Visible = false; return; }
+                bool hazir = Uygulamalar.Liste != null;
+                oneri = Uygulamalar.Ara(Uygulamalar.Liste, txtDeger.Text);
+                lstUyg.BeginUpdate(); lstUyg.Items.Clear(); foreach (var u in oneri) lstUyg.Items.Add(u.Ad);
+                if (!hazir && Path.DirectorySeparatorChar == '\\' && txtDeger.Text.Trim() != "") lstUyg.Items.Add(Dil.T("Uygulamalar aranıyor…", "Looking for apps…", "Apps werden gesucht…"));
+                lstUyg.EndUpdate();
+                if (lstUyg.Items.Count == 0) { lstUyg.Visible = false; return; }
+                if (oneri.Count > 0) lstUyg.SelectedIndex = 0;
+                lstUyg.SetBounds(txtDeger.Left, txtDeger.Bottom + 1, txtDeger.Width, Math.Min(p.ClientSize.Height - txtDeger.Bottom - 8, lstUyg.ItemHeight * Math.Min(12, lstUyg.Items.Count) + 6));
+                oneriYeri = A.Tus.Sayfa + ":" + izgara.Secili; lstUyg.Visible = true; lstUyg.BringToFront();
+            };
+            Action uygSec = () =>
+            {
+                int i = lstUyg.SelectedIndex; if (!lstUyg.Visible || i < 0 || i >= oneri.Count) return;
+                var u = oneri[i]; lstUyg.Visible = false;
+                degistir(t =>
+                {
+                    // Tuştaki ad elle yazılmadıysa uygulamanın adı olur
+                    if (t.Yazi == "" || t.Yazi == Kisalt(Uygulamalar.Ad(t.Giris))) t.Yazi = Kisalt(u.Ad);
+                    t.Giris = Uygulamalar.Onek + u.Kimlik;
+                });
+                txtDeger.SelectionStart = txtDeger.TextLength;
+            };
+            Action uygHazir = () => { try { BeginInvoke((Action)(() => { secimYaz(); if (txtDeger.Focused && lstUyg.Visible) oneriYaz(); izgara.Invalidate(); if (tusPencere != null) tusPencere.Yenile(); })); } catch { } };
+            Load += (o, e) => Uygulamalar.Yukle(uygHazir);
+            txtDeger.TextChanged += (o, e) =>
+            {
+                var s0 = secili();
+                if (s0 != null && s0.Tur == "sistem" && s0.Gecis == "sprogram" && Uygulamalar.Ad(s0.Giris) != "" && txtDeger.Text == Uygulamalar.Ad(s0.Giris)) return;   // kutuda uygulamanın adı gösteriliyor
+                bool elle = s0 != null && s0.Tur == "sistem" && s0.Gecis == "sprogram" && txtDeger.Focused && s0.Giris != txtDeger.Text;
+                degistir(t => t.Giris = t.Gecis == "wozel" && t.Tur == "sistem" ? PencereYeri.Yaz(PencereYeri.EkranNo(t.Giris), txtDeger.Text) : txtDeger.Text);
+                if (elle) oneriYaz(); else if (lstUyg.Visible && oneriYeri != A.Tus.Sayfa + ":" + izgara.Secili) lstUyg.Visible = false;
+            };
+            txtDeger.Enter += (o, e) => { if (Uygulamalar.Liste == null) Uygulamalar.Yukle(uygHazir); };
+            txtDeger.KeyDown += (o, e) =>
+            {
+                if (!lstUyg.Visible) return;
+                if (e.KeyCode == Keys.Down || e.KeyCode == Keys.Up) { if (oneri.Count > 0) lstUyg.SelectedIndex = Math.Max(0, Math.Min(oneri.Count - 1, lstUyg.SelectedIndex + (e.KeyCode == Keys.Down ? 1 : -1))); }
+                else if (e.KeyCode == Keys.Enter) uygSec();
+                else if (e.KeyCode == Keys.Escape) lstUyg.Visible = false;
+                else return;
+                e.Handled = e.SuppressKeyPress = true;
+            };
+            lstUyg.MouseClick += (o, e) => uygSec();
+            EventHandler oneriKapat = (o, e) => BeginInvoke((Action)(() => { if (!txtDeger.Focused && !lstUyg.Focused) lstUyg.Visible = false; }));
+            txtDeger.Leave += oneriKapat; lstUyg.Leave += oneriKapat;
+            izgara.MouseDown += (o, e) => lstUyg.Visible = false;
             cmbEkran.SelectedIndexChanged += (o, e) => degistir(t =>
             {
                 int i = cmbEkran.SelectedIndex; if (i < 0 || i >= ekranlar.Count) return;
@@ -7404,6 +7554,13 @@ namespace Technoscope
                 }
                 kontrol(HomeAssistant.AyarVarliklari("{\"id\":1,\"success\":true,\"result\":{\"entities\":[{\"ei\":\"switch.a\"},{\"ei\":\"switch.a_auto_update_enabled\",\"ec\":0},{\"ei\":\"switch.gizli\",\"hb\":true}]}}").SetEquals(new[] { "switch.a_auto_update_enabled", "switch.gizli" }), "Cihaz ayar anahtarları listeden ayrılır");
                 kontrol(HomeAssistant.AyarVarliklari("{\"result\":{\"entities\":[{\"ei\":\"vacuum.d\",\"di\":\"d1\"},{\"ei\":\"button.d_go_home\",\"di\":\"d1\"},{\"ei\":\"switch.a\",\"di\":\"d2\"}]}}").SetEquals(new[] { "vacuum.d", "button.d_go_home" }), "Süpürgenin satırları listeden ayrılır");
+                var uygl = new List<Uygulamalar.Uyg> { new Uygulamalar.Uyg { Ad = "Not Defteri", Kimlik = "a" }, new Uygulamalar.Uyg { Ad = "WhatsApp", Kimlik = "b!App" }, new Uygulamalar.Uyg { Ad = "Sticky Notes", Kimlik = "c" } };
+                kontrol(Uygulamalar.Ara(uygl, "not").Select(x => x.Kimlik).SequenceEqual(new[] { "a", "c" }) && Uygulamalar.Ara(uygl, "wha").Count == 1 && Uygulamalar.Ara(uygl, "C:\\x").Count == 0 && Uygulamalar.Ara(uygl, "").Count == 0, "Uygulama adı yazınca öneriler");
+                if (Path.DirectorySeparatorChar == '\\')
+                {
+                    var kurulu = Uygulamalar.Oku(); int simgeli = kurulu.Take(15).Count(x => Sistem.Simge(Uygulamalar.Onek + x.Kimlik) != null);
+                    kontrol(kurulu.Count > 5 && simgeli > 0, "Kurulu uygulamalar ve simgeleri okunur (" + kurulu.Count + " uygulama, ilk 15'te " + simgeli + " simge)");
+                }
                 var tcok = new Ayar(); tcok.Tus.SayfaSayisi(3); tcok.Tus.Sayfa = 1;
                 tcok.Tus.T["0,0"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "I" }; tcok.Tus.T["0,1"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "O" }; tcok.Tus.T["1,1"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "B" };
                 using (var iz = new TusIzgara { Al = () => tcok.Tus, Ayar = true })
