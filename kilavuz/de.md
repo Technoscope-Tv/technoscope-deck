@@ -99,14 +99,14 @@ Spalten × Zeilen, Tastengröße, Rahmen und Farben, Deckkraft, **Kürzel zum Ei
 
 ## Home Assistant {#evotomasyonu}
 
-Home Assistant hat eine eigene Seite: den Reiter **Home Assistant**. Home-Assistant-Tasten gibt es nur dort, und andere Tastentypen kommen nicht darauf (außer Seitenpfeilen und Logo). Wurde der Reiter gelöscht, bei einer Seite unter **Seite…** das **Programm: Home Assistant** wählen.
+Home Assistant hat eine eigene Seite: den Reiter **Home Assistant**. Home-Assistant-Tasten und Kameras gibt es nur dort, und andere Tastentypen kommen nicht darauf (außer Seitenpfeilen und Logo). Wurde der Reiter gelöscht, bei einer Seite unter **Seite…** das **Programm: Home Assistant** wählen.
 
 Auf diesem Reiter eine leere Taste anklicken und **Tastentyp: Home Assistant** wählen.
 
 1. **Verbindung…**: Adresse und Zugriffstoken eingeben. Token: in Home Assistant unten links auf den Namen → **Sicherheit** → **Langlebige Zugriffstoken** → **Token erstellen**. Mit **Testen** prüfen.
 2. In der Liste **Gerät** Licht, Schalter, Szene, Skript, Rollladen, Schloss usw. wählen. Der Name kommt auf die Taste; er kann geändert werden.
 
-Die Taste ist **grün**, wenn das Gerät an ist, und **rot**, wenn es aus ist; oben steht der Zustand. Schlösser und Rollläden / Garagentore müssen **gehalten** werden, damit sie nicht versehentlich öffnen.
+Die Taste ist **grün**, wenn das Gerät an ist, und **rot**, wenn es aus ist; oben steht der Zustand. Schlösser und Rollläden / Garagentore müssen **gehalten** werden, damit sie nicht versehentlich öffnen. Bei einer **Kamera** erscheint nach einem Druck auf die Taste das Bild rechts im Tastenfenster (jede Sekunde neu). Ein Klick auf das Bild öffnet es größer; das ✕ auf dem Bild oder ein weiterer Druck auf die Taste schließt es. Es sind Einzelbilder, kein flüssiges Video.
 
 Das Token wird auf diesem Rechner verschlüsselt gespeichert und ist nicht Teil der Sicherung.
 

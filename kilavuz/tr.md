@@ -99,14 +99,14 @@ Sütun × satır, tuş boyutu, çerçeve ve renkler, opaklık, **aç / gizle kı
 
 ## Home Assistant {#evotomasyonu}
 
-Home Assistant'ın kendi sayfası vardır: **Home Assistant** sekmesi. Home Assistant tuşları yalnız orada olur; o sayfaya başka tür tuş konmaz (sayfa okları ve logo dışında). Sekmeyi silerseniz bir sayfanın **Sayfa ayarı…** penceresinde **Program: Home Assistant** seçin.
+Home Assistant'ın kendi sayfası vardır: **Home Assistant** sekmesi. Home Assistant tuşları ve kamera yalnız orada olur; o sayfaya başka tür tuş konmaz (sayfa okları ve logo dışında). Sekmeyi silerseniz bir sayfanın **Sayfa ayarı…** penceresinde **Program: Home Assistant** seçin.
 
 O sekmede boş tuşa tıklayın, **Tuş türü: Home Assistant** seçin.
 
 1. **Bağlantı…**: Home Assistant adresinizi ve erişim anahtarınızı yazın. Anahtar: Home Assistant'ta sol altta adınız → **Güvenlik** → **Uzun ömürlü erişim anahtarları** → **Anahtar oluştur**. **Dene** ile kontrol edin.
 2. **Cihaz** listesinden ışık, priz, sahne, betik, perde, kilit vb. seçin. Adı tuşa kendiliğinden yazılır; değiştirebilirsiniz.
 
-Tuş, cihaz açıkken **yeşil**, kapalıyken **kırmızı** olur; üstünde durumu yazar. Kilit ve perde / garaj kapısı yanlışlıkla açılmasın diye **basılı tutulur**.
+Tuş, cihaz açıkken **yeşil**, kapalıyken **kırmızı** olur; üstünde durumu yazar. Kilit ve perde / garaj kapısı yanlışlıkla açılmasın diye **basılı tutulur**. **Kamera** seçerseniz tuşa basınca görüntü tuş penceresinin sağında açılır (saniyede bir yenilenir). Görüntüye tıklayınca büyük pencerede açılır; sağ üstündeki ✕ ya da tuşa yeniden basmak kapatır. Akıcı video değil, kare karedir.
 
 Anahtar bu bilgisayarda şifreli saklanır, yedeğe girmez; başka bilgisayarda yeniden girin.
 
