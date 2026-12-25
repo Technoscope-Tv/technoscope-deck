@@ -21,6 +21,7 @@ On first start the buttons are taken from the control panel of Technoscope vMix 
 
 - Click an empty or used button to see its settings on the right.
 - Drag a button to an empty place to move it, or onto another button to swap them.
+- Select several buttons: **Ctrl + click** one by one, **Shift + click** selects the block from the selected button to the clicked one. **Ctrl+C** copies, **Ctrl+X** cuts, **Ctrl+V** pastes (also in the right-click menu). Switch to another page and press **Ctrl+V** to paste at the same positions, or click a button first to paste starting there. **Del** deletes the selection.
 - **Delete** removes the selected button.
 - **Name on button** gives the button your own label.
 

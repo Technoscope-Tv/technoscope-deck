@@ -20,8 +20,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.13.0.0")]
-[assembly: AssemblyFileVersion("1.13.0.0")]
+[assembly: AssemblyVersion("1.14.0.0")]
+[assembly: AssemblyFileVersion("1.14.0.0")]
 
 namespace Technoscope
 {
@@ -3625,12 +3625,103 @@ namespace Technoscope
             return "";
         }
 
-        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); FareBas(e); }
+        // v1.14: çoklu seçim, kopyala / kes / yapıştır (yalnız ayar ızgarasında). Ctrl: tek tek, Shift: seçili tuştan tıklanana kadar olan blok.
+        readonly HashSet<string> cok = new HashSet<string>();
+        Dictionary<string, VmixTus> secimSayfasi;   // seçimin yapıldığı sayfa
+        class PanoTus { public int R, C; public string Yer; public VmixTus T; }
+        List<PanoTus> pano; Dictionary<string, VmixTus> kesilen;   // kesilen: tuşlar yapıştırılana kadar yerinde durur
+        bool hedefSecildi;   // yapıştırılacak yer tıklandı mı; tıklanmadıysa tuşlar geldikleri yerlere yapışır
+        public Func<string, bool> Onay;
+        bool Dolu(string y) { var t = Al().Al(y); return t != null && t.Tur != ""; }
+        void SayfaBak() { if (secimSayfasi == Al().T) return; secimSayfasi = Al().T; cok.Clear(); hedefSecildi = false; }
+        static int[] Coz(string y) { var p = y.Split(','); return new[] { int.Parse(p[0]), int.Parse(p[1]) }; }
+        public List<string> SeciliYerler()
+        {
+            SayfaBak();
+            var l = cok.Count > 0 ? cok.ToList() : new List<string> { Secili };
+            return l.Where(Dolu).OrderBy(y => Coz(y)[0]).ThenBy(y => Coz(y)[1]).ToList();
+        }
+        public int SecimSayisi { get { SayfaBak(); return cok.Count; } }
+        public void Sec(string y, Keys tus)
+        {
+            SayfaBak();
+            if ((tus & Keys.Shift) != 0)
+            {
+                int[] a = Coz(Secili), b = Coz(y);
+                if ((tus & Keys.Control) == 0) cok.Clear();
+                for (int r = Math.Min(a[0], b[0]); r <= Math.Max(a[0], b[0]); r++)
+                    for (int c = Math.Min(a[1], b[1]); c <= Math.Max(a[1], b[1]); c++) if (Dolu(TusAyar.Yer(r, c))) cok.Add(TusAyar.Yer(r, c));
+            }
+            else if ((tus & Keys.Control) != 0)
+            {
+                if (cok.Count == 0 && Dolu(Secili)) cok.Add(Secili);
+                if (cok.Remove(y)) Secili = cok.FirstOrDefault() ?? y;
+                else { Secili = y; if (Dolu(y)) cok.Add(y); }
+            }
+            else { cok.Clear(); Secili = y; hedefSecildi = true; }
+            Tazele(); if (SecimDegisti != null) SecimDegisti();
+        }
+        public void Kopyala(bool kes)
+        {
+            var l = SeciliYerler(); if (l.Count == 0) return;
+            int r0 = l.Min(y => Coz(y)[0]), c0 = l.Min(y => Coz(y)[1]);
+            pano = l.Select(y => new PanoTus { Yer = y, R = Coz(y)[0] - r0, C = Coz(y)[1] - c0, T = kes ? Al().T[y] : Al().T[y].Kopya() }).ToList();
+            kesilen = kes ? Al().T : null; hedefSecildi = false; Tazele();
+        }
+        public bool Yapistir()
+        {
+            SayfaBak(); if (pano == null) return false;
+            var a = Al(); var sayfa = a.T;
+            // Tıklanan tuştan başlar (kenardan taşacaksa içeri kayar); tıklanmadıysa eski yerleri
+            var bas = hedefSecildi ? Coz(Secili) : new[] { Coz(pano[0].Yer)[0] - pano[0].R, Coz(pano[0].Yer)[1] - pano[0].C };
+            int r0 = Math.Max(0, Math.Min(bas[0], a.Satir - 1 - pano.Max(x => x.R))), c0 = Math.Max(0, Math.Min(bas[1], a.Sutun - 1 - pano.Max(x => x.C)));
+            var hedef = pano.Select(x => new { x, yer = TusAyar.Yer(r0 + x.R, c0 + x.C) }).Where(h => r0 + h.x.R < a.Satir && c0 + h.x.C < a.Sutun).ToList();
+            var tasinan = kesilen == null ? new List<PanoTus>() : hedef.Select(h => h.x).Where(x => { VmixTus t; return kesilen.TryGetValue(x.Yer, out t) && t == x.T; }).ToList();
+            int ustune = hedef.Count(h => Dolu(h.yer) && !(kesilen == sayfa && tasinan.Any(x => x.Yer == h.yer)) && !(kesilen == null && sayfa[h.yer] == h.x.T));
+            if (ustune > 0 && Onay != null && !Onay(ustune + Dil.T(" dolu tuşun üstüne yazılsın mı?", " buttons will be overwritten. Continue?", " belegte Tasten überschreiben?"))) return false;
+            foreach (var x in tasinan) kesilen.Remove(x.Yer);
+            foreach (var h in hedef) sayfa[h.yer] = h.x.T.Kopya();
+            if (kesilen != null) { foreach (var h in hedef) { h.x.Yer = h.yer; h.x.T = sayfa[h.yer].Kopya(); } kesilen = null; }   // ikinci yapıştırma kopyadır
+            cok.Clear(); foreach (var h in hedef) cok.Add(h.yer);
+            if (hedef.Count > 0) Secili = hedef[0].yer;
+            hedefSecildi = false; Tazele(); if (SecimDegisti != null) SecimDegisti(); if (Tasindi != null) Tasindi();
+            return true;
+        }
+        public bool SeciliSil()
+        {
+            var l = SeciliYerler(); if (l.Count == 0) return false;
+            if (l.Count > 1 && Onay != null && !Onay(l.Count + Dil.T(" tuş silinsin mi?", " buttons will be deleted. Continue?", " Tasten löschen?"))) return false;
+            foreach (var y in l) Al().T.Remove(y);
+            cok.Clear(); Tazele(); if (SecimDegisti != null) SecimDegisti(); if (Tasindi != null) Tasindi();
+            return true;
+        }
+        ContextMenuStrip secimMenu;
+        void SecimMenusu(Point p)
+        {
+            string y = Neresi(p); if (y == "") return;
+            SayfaBak(); if (y != Secili && !cok.Contains(y)) Sec(y, Keys.None); else if (!cok.Contains(y)) hedefSecildi = true;
+            if (secimMenu != null) secimMenu.Dispose();
+            secimMenu = new ContextMenuStrip();
+            Action<string, string, bool, Action> ekle = (ad, tus, acik, is_) => secimMenu.Items.Add(new ToolStripMenuItem(ad, null, (o, e) => is_()) { ShortcutKeyDisplayString = tus, Enabled = acik });
+            bool var_ = SeciliYerler().Count > 0;
+            ekle(Dil.T("Kopyala", "Copy", "Kopieren"), "Ctrl+C", var_, () => Kopyala(false));
+            ekle(Dil.T("Kes", "Cut", "Ausschneiden"), "Ctrl+X", var_, () => Kopyala(true));
+            ekle(Dil.T("Yapıştır", "Paste", "Einfügen"), "Ctrl+V", pano != null, () => { hedefSecildi = true; Secili = y; Yapistir(); });
+            ekle(Dil.T("Sil", "Delete", "Löschen"), "Del", var_, () => SeciliSil());
+            secimMenu.Show(this, p);
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); if (Ayar && e.Button == MouseButtons.Right) SecimMenusu(e.Location); else FareBas(e); }
         public void FareBas(MouseEventArgs e)
         {
             if (e.Button != MouseButtons.Left) return;
             string y = Neresi(e.Location); if (y == "") return;
-            if (Ayar) { var ana = FindForm(); if (ana != null) ana.ActiveControl = null; Secili = y; surukle = Al().Al(y) != null && Al().Al(y).Tur != "" ? y : ""; suruBas = e.Location; Tazele(); if (SecimDegisti != null) SecimDegisti(); return; }
+            if (Ayar)
+            {
+                var ana = FindForm(); if (ana != null) ana.ActiveControl = null;
+                var tus = ModifierKeys & (Keys.Control | Keys.Shift);
+                Sec(y, tus); surukle = tus == Keys.None && Dolu(y) ? y : ""; suruBas = e.Location; return;
+            }
             var t = Al().Al(y); if (t == null || t.Tur == "" || Sistem.YalnizLogo(t)) return;
             basili = y; kisaYer = "";
             if (VmixMotor.BasiliIster(t)) { TutmaBasla(y, t); Tazele(); return; }
@@ -3664,7 +3755,7 @@ namespace Technoscope
             if (hedef == "" || hedef == kaynak || !T.ContainsKey(kaynak)) return;
             VmixTus a = T[kaynak], b; bool dolu = T.TryGetValue(hedef, out b) && b.Tur != "";
             T[hedef] = a; if (dolu) T[kaynak] = b; else T.Remove(kaynak);
-            Secili = hedef; Tazele();
+            Secili = hedef; cok.Clear(); Tazele();
             if (SecimDegisti != null) SecimDegisti();
             if (Tasindi != null) Tasindi();
         }
@@ -3732,7 +3823,14 @@ namespace Technoscope
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
             var a = Al(); var s = VmixMotor.Son;
-            for (int r = 0; r < a.Satir; r++) for (int c = 0; c < a.Sutun; c++) { var h = Hucre(r, c); if (!h.IsEmpty) TusCiz(g, a, s, TusAyar.Yer(r, c), h); }
+            if (Ayar) SayfaBak();
+            for (int r = 0; r < a.Satir; r++) for (int c = 0; c < a.Sutun; c++)
+            {
+                var h = Hucre(r, c); if (h.IsEmpty) continue;
+                string y = TusAyar.Yer(r, c); TusCiz(g, a, s, y, h);
+                if (Ayar && kesilen == a.T && pano.Any(x => x.Yer == y && a.Al(y) == x.T))   // kesilen tuş soluk görünür
+                    using (var yl = Yuvarlak(h, h.Width * Kose)) using (var f = new SolidBrush(Color.FromArgb(150, ColorTranslator.FromHtml(a.Zemin)))) g.FillPath(f, yl);
+            }
         }
 
         public static System.Drawing.Drawing2D.GraphicsPath Yuvarlak(RectangleF r, float y)
@@ -3745,7 +3843,7 @@ namespace Technoscope
         // Eklentideki tuşların aynısı: üstte renkli şerit, ortada görüntü, altta isim; geçişlerde ikon (144 piksellik tuşa göre ölçülü)
         void TusCiz(Graphics g, TusAyar a, VmixMotor.Durum s, string yer, RectangleF r)
         {
-            var t = a.Al(yer); bool bos = t == null || t.Tur == "", secili = Ayar && Secili == yer;
+            var t = a.Al(yer); bool bos = t == null || t.Tur == "", secili = Ayar && (Secili == yer || cok.Contains(yer));
             if (bos && !Ayar && a.BosGizle) return;
             if (!Ayar && Sistem.YalnizLogo(t))
             {
@@ -5559,7 +5657,8 @@ namespace Technoscope
             {
                 yaziyor = true;
                 var t = secili() ?? new VmixTus(); var yer = izgara.Secili.Split(',');
-                lblSecili.Text = Dil.T("Seçili tuş: ", "Selected button: ", "Gewählte Taste: ") + (int.Parse(yer[0]) + 1) + Dil.T(". satır, ", ". row, ", ". Zeile, ") + (int.Parse(yer[1]) + 1) + Dil.T(". sütun", ". column", ". Spalte");
+                lblSecili.Text = izgara.SecimSayisi > 1 ? izgara.SecimSayisi + Dil.T(" tuş seçili  ·  Ctrl+C / X / V", " buttons selected  ·  Ctrl+C / X / V", " Tasten gewählt  ·  Strg+C / X / V")
+                    : Dil.T("Seçili tuş: ", "Selected button: ", "Gewählte Taste: ") + (int.Parse(yer[0]) + 1) + Dil.T(". satır, ", ". row, ", ". Zeile, ") + (int.Parse(yer[1]) + 1) + Dil.T(". sütun", ". column", ". Spalte");
                 bool stinger = t.Tur == "islev" && t.Gecis == "stinger";
                 string tur_ = t.Tur == "efekt" && A.Tus.Sayfa > 0 ? "efekt" : fonk(t.Tur) ? "islev" : t.Tur == "sistem" && Sistem.PencereMi(t.Gecis) ? "pencere" : t.Tur == "sistem" && t.Gecis == "slogo" ? "logo" : t.Tur;
                 turDoldur(tur_); cmbTur.SelectedIndex = Math.Max(0, turSirasi.IndexOf(tur_));
@@ -5721,15 +5820,19 @@ namespace Technoscope
             };
             izgara.SecimDegisti = secimYaz; olceklendi = secimYaz;
             izgara.Tasindi = TusDegisti;
-            // Delete: seçili tuşu siler (yazı ya da sayı kutusunda yazarken kutuya aittir)
+            izgara.Onay = soru => MessageBox.Show(this, soru, Baslik, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+            ipucu.SetToolTip(izgara, Dil.T("Ctrl / Shift + tıkla: çoklu seçim · sağ tık: kopyala, kes, yapıştır", "Ctrl / Shift + click: select several · right-click: copy, cut, paste", "Strg / Umschalt + Klick: Mehrfachauswahl · Rechtsklick: kopieren, ausschneiden, einfügen"));
+            // Delete: seçili tuşları siler; Ctrl+C / X / V: kopyala, kes, yapıştır (yazı ya da sayı kutusunda yazarken kutuya aittir)
             KeyDown += (o, e) =>
             {
-                if (e.KeyCode != Keys.Delete || e.Modifiers != Keys.None || !p.Visible) return;
+                bool sil = e.KeyCode == Keys.Delete && e.Modifiers == Keys.None;
+                bool pano = e.Modifiers == Keys.Control && (e.KeyCode == Keys.C || e.KeyCode == Keys.X || e.KeyCode == Keys.V);
+                if (!(sil || pano) || !p.Visible) return;
                 Control c = this; while (c is ContainerControl && !(c is UpDownBase) && ((ContainerControl)c).ActiveControl != null) c = ((ContainerControl)c).ActiveControl;
                 var liste = c as ComboBox;
                 if (c is TextBoxBase || c is UpDownBase || liste != null && (liste.DropDownStyle != ComboBoxStyle.DropDownList || liste.DroppedDown)) return;
-                e.Handled = true; if (secili() == null) return;
-                A.Tus.T.Remove(izgara.Secili); secimYaz(); TusDegisti();
+                e.Handled = true;
+                if (sil) izgara.SeciliSil(); else if (e.KeyCode == Keys.V) izgara.Yapistir(); else izgara.Kopyala(e.KeyCode == Keys.X);
             };
             Action<VmixTus, string> turYaz = (t, yeni) =>
             {
@@ -6661,6 +6764,23 @@ namespace Technoscope
                 {
                     iz.Tasi("0,0", "0,1"); bool degisti = tsur.Tus.T["0,1"].Gecis == "stream" && tsur.Tus.T["0,0"].Gecis == "kayit";
                     iz.Tasi("0,1", "1,1"); kontrol(degisti && tsur.Tus.T["1,1"].Ad == "@youtube" && !tsur.Tus.T.ContainsKey("0,1"), "Tuş sürüklenerek taşınır, dolu tuşla yer değiştirir");
+                }
+                var tcok = new Ayar(); tcok.Tus.SayfaSayisi(3); tcok.Tus.Sayfa = 1;
+                tcok.Tus.T["0,0"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "I" }; tcok.Tus.T["0,1"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "O" }; tcok.Tus.T["1,1"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "B" };
+                using (var iz = new TusIzgara { Al = () => tcok.Tus, Ayar = true })
+                {
+                    iz.Sec("0,0", Keys.None); iz.Sec("1,1", Keys.Shift); bool blok = iz.SeciliYerler().Count == 3;
+                    iz.Sec("0,1", Keys.Control); bool tekTek = iz.SeciliYerler().SequenceEqual(new[] { "0,0", "1,1" });
+                    iz.Kopyala(false); tcok.Tus.Sayfa = 2; iz.Secili = "0,0"; iz.Yapistir();
+                    kontrol(blok && tekTek && tcok.Tus.T.Count == 2 && tcok.Tus.T["1,1"].Giris == "B" && tcok.Tus.T["0,0"] != tcok.Tus.Sayfalar[1]["0,0"], "Ctrl ve Shift ile seçilen tuşlar başka sayfaya aynı yerlere kopyalanır");
+                    tcok.Tus.Sayfa = 1; iz.Sec("0,0", Keys.None); iz.Sec("1,1", Keys.Shift); iz.Kopyala(true); bool duruyor = tcok.Tus.T.Count == 3;
+                    tcok.Tus.Sayfa = 2; iz.Sec("2,3", Keys.None); iz.Yapistir();
+                    kontrol(duruyor && tcok.Tus.Sayfalar[1].Count == 0 && tcok.Tus.T.Count == 5 && tcok.Tus.T["2,3"].Giris == "I" && tcok.Tus.T["3,4"].Giris == "B", "Kesilen tuşlar tıklanan yere taşınır");
+                    int soruldu = 0; iz.Onay = x => { soruldu++; return false; };
+                    iz.Sec("0,0", Keys.None); iz.Kopyala(false); iz.Sec("2,3", Keys.None);
+                    kontrol(!iz.Yapistir() && soruldu == 1 && tcok.Tus.T["2,3"].Giris == "I", "Dolu tuşun üstüne sormadan yazılmaz");
+                    iz.Sec("5,7", Keys.None); iz.Sec("0,0", Keys.None); iz.Sec("1,1", Keys.Control); iz.Kopyala(false); iz.Sec("5,7", Keys.None); iz.Onay = null; iz.Yapistir();
+                    kontrol(tcok.Tus.T["4,6"].Giris == "I" && tcok.Tus.T["5,7"].Giris == "B", "Kenarda yapıştırılan blok içeri kayar");
                 }
                 var tsure = VmixMotor.Coz("<vmix><transitions><transition number=\"2\" effect=\"Wipe\" duration=\"700\"/></transitions></vmix>");
                 kontrol(VmixMotor.GecisSuresi(new VmixTus { Tur = "islev", Gecis = "wipe" }, tsure) == 700 && VmixMotor.GecisSuresi(new VmixTus { Tur = "islev", Gecis = "wipe", Sure = 300 }, tsure) == 300

@@ -21,6 +21,7 @@ Fiziksel Stream Deck olmadan, ekrandaki tuşlarla vMix'i, programları, sesleri 
 
 - Boş ya da dolu bir tuşa tıklayınca ayarları sağda açılır.
 - Tuşu sürükleyip boş yere bırakırsanız taşınır, dolu tuşun üstüne bırakırsanız yer değiştirirler.
+- Birden çok tuş seçin: **Ctrl + tık** tek tek, **Shift + tık** seçili tuştan tıklanana kadar olan bloğu seçer. **Ctrl+C** kopyalar, **Ctrl+X** keser, **Ctrl+V** yapıştırır (sağ tık menüsünde de var). Başka sayfaya geçip **Ctrl+V** derseniz tuşlar aynı yerlere gelir; önce bir tuşa tıklarsanız oradan başlar. **Del** seçilenleri siler.
 - Seçili tuşu **Delete** siler.
 - **Tuşta yazan isim** ile tuşa kendi adınızı verebilirsiniz.
 

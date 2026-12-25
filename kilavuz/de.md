@@ -21,6 +21,7 @@ Beim ersten Start werden die Tasten aus dem Steuerpanel von Technoscope vMix Pan
 
 - Eine leere oder belegte Taste anklicken; die Einstellungen erscheinen rechts.
 - Eine Taste auf einen freien Platz ziehen, um sie zu verschieben, oder auf eine andere, um beide zu tauschen.
+- Mehrere Tasten wählen: **Strg + Klick** einzeln, **Umschalt + Klick** wählt den Block von der gewählten bis zur angeklickten Taste. **Strg+C** kopiert, **Strg+X** schneidet aus, **Strg+V** fügt ein (auch im Rechtsklickmenü). Auf einer anderen Seite fügt **Strg+V** an denselben Stellen ein; klicken Sie vorher eine Taste an, beginnt es dort. **Entf** löscht die Auswahl.
 - **Entf** löscht die gewählte Taste.
 - **Name auf der Taste** gibt der Taste eine eigene Beschriftung.
 
