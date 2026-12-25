@@ -136,6 +136,8 @@ Das Token wird auf diesem Rechner verschlüsselt gespeichert und ist nicht Teil 
 
 **Logo- und Symbolgröße:** Mit **−** und **+** neben der Logo-Schaltfläche wird das Logo oder Symbol auf der Taste kleiner oder größer (30–150 %).
 
+**Aktualisierte Programme:** Hat der Exe-Name eine Versionsnummer (z. B. `_v1.2`), startet die Programm-Taste die neueste Version im selben Ordner; nach einem Update muss sie nicht neu angelegt werden.
+
 ## Sensor-Taste
 
 **Tastentyp: Sensor** zeigt Werte des Computers. **Ansicht: Ein Wert** zeigt einen Wert groß; **Liste** zeigt die gewählten Werte untereinander (Breite und Höhe in Tasten; es werden nur leere Plätze belegt). Jeder Wert kann eine eigene Farbe haben (auch der Name erscheint so): beim einzelnen Wert das Feld **Farbe**, in der Liste die Zeile wählen und **Farbe** drücken (mehrere Zeilen mit Strg oder Umschalt). Mit **Name** lässt sich eine Zeile umbenennen. Netzwerkkarten erscheinen mit ihren Verbindungsnamen aus Windows.

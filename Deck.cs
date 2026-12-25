@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.6.0.0")]
-[assembly: AssemblyFileVersion("3.6.0.0")]
+[assembly: AssemblyVersion("3.7.0.0")]
+[assembly: AssemblyFileVersion("3.7.0.0")]
 
 namespace Technoscope
 {
@@ -2833,7 +2833,7 @@ namespace Technoscope
     {
         public const string Panel = "@vmixpanel";
         const string PanelExe = "Technoscope_vMix_Panel";
-        static readonly Regex Surumlu = new Regex(@"_v(\d+(?:\.\d+)+)$", RegexOptions.IgnoreCase);
+        static readonly Regex Surumlu = new Regex(@"_v(\d+(?:\.\d+)+)(?:_yeni)?$", RegexOptions.IgnoreCase);
         // Sürüm numarası olmadan program adı: güncellenen program da tanınsın
         static string Kok(string ad) { return Surumlu.Replace(ad, ""); }
         static string ExeAdi(string p) { return p == Panel ? PanelExe : Kok(Path.GetFileNameWithoutExtension(p)); }
@@ -3784,6 +3784,21 @@ namespace Technoscope
             return t.Yazi == "" && AdliTur(t) && t.Giris.Trim() != "" && !TusLogo.Kaplar(t.Ad) ? Etiket(t) : t.Yazi;
         }
         public static string YazilanAd(VmixTus t, string yazi) { return yazi == "" && AdliTur(t) && t.Giris.Trim() != "" ? AdYok : yazi; }
+        // v3.7: güncellenen programın tuşu aynı klasördeki en yeni sürümü gösterir ve açar (güncelleme exe'nin adını değiştirir, eskisini siler)
+        static readonly Dictionary<string, KeyValuePair<DateTime, string>> guncelYollar = new Dictionary<string, KeyValuePair<DateTime, string>>();
+        public static string Guncel(string giris)
+        {
+            var v = (giris ?? "").Trim().Trim('"');
+            if (!v.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return v;
+            lock (guncelYollar)
+            {
+                KeyValuePair<DateTime, string> e;
+                if (guncelYollar.TryGetValue(v, out e) && (DateTime.UtcNow - e.Key).TotalSeconds < 5) return e.Value;
+                string y = v; try { y = SayfaProgram.EnYeni(v) ?? v; } catch { }
+                guncelYollar[v] = new KeyValuePair<DateTime, string>(DateTime.UtcNow, y);
+                return y;
+            }
+        }
         public static string Etiket(VmixTus t)
         {
             var k = Bul(t.Gecis); var v = (t.Giris ?? "").Trim();
@@ -3792,7 +3807,7 @@ namespace Technoscope
             try
             {
                 if (t.Gecis == "sweb") return new Uri(Adres(v)).Host.Replace("www.", "");
-                if (t.Gecis == "sprogram") return Uygulamalar.Ad(v) != "" ? Uygulamalar.Ad(v) : Path.GetFileNameWithoutExtension(v);
+                if (t.Gecis == "sprogram") return Uygulamalar.Ad(v) != "" ? Uygulamalar.Ad(v) : Path.GetFileNameWithoutExtension(Guncel(v));
                 if (t.Gecis == "sdosya") { var ad = Path.GetFileName(v.TrimEnd('\\', '/')); return ad == "" ? v : ad; }
             }
             catch { }
@@ -3865,7 +3880,7 @@ namespace Technoscope
                         else { l.Add(Vurus(0, c, false)); l.Add(Vurus(0, c, true)); }
                     return Gonder(l);
                 }
-                var hedef = t.Gecis == "sweb" ? Adres(v) : v.Trim().Trim('"');
+                var hedef = t.Gecis == "sweb" ? Adres(v) : Guncel(v);
                 bool magaza = hedef.StartsWith("shell:", StringComparison.OrdinalIgnoreCase);   // Windows mağaza uygulaması
                 if (t.Gecis != "sweb" && !magaza && !File.Exists(hedef) && !Directory.Exists(hedef)) return false;
                 ThreadPool.QueueUserWorkItem(o =>
@@ -4853,11 +4868,13 @@ namespace Technoscope
             {
                 var sk = Sistem.Bul(t.Gecis); simge = sk[7];
                 isim = t.Yazi.Trim() != "" ? t.Yazi.Trim() : Sistem.Etiket(t);
+                var guncel = Sistem.AdliTur(t) ? Sistem.Guncel(t.Giris) : t.Giris;
+                if (guncel != t.Giris && t.Yazi == Birakma.Ad(t.Giris)) isim = Birakma.Ad(guncel);   // kendiliğinden verilen ad sürümü izler
                 if (Sistem.PencereMi(t.Gecis)) { isim = t.Yazi.Trim(); if (TusLogo.Al(t.Ad) == null) kapak = PencereYeri.Simge(t.Gecis); }
                 else if (t.Gecis == "slogo") { if (TusLogo.Al(t.Ad) == null) { isim = Dil.T("Logo seç", "Choose logo", "Logo wählen"); isimRenk = Color.FromArgb(255, 170, 70); } else isim = ""; }
                 else if (sk[8] == "" && t.Giris.Trim() == "") isimRenk = Color.FromArgb(255, 170, 70);
                 // Program ve dosyada kendi simgesi gösterilir
-                if ((t.Gecis == "sprogram" || t.Gecis == "sdosya") && TusLogo.Al(t.Ad) == null) { var kendi = Sistem.Simge(t.Giris); if (kendi != null) { kapak = TusLogo.Kirp(t.Giris, kendi); programSimge = true; simge = ""; } }   // öbür resimler gibi tuşu doldurur
+                if ((t.Gecis == "sprogram" || t.Gecis == "sdosya") && TusLogo.Al(t.Ad) == null) { var kendi = Sistem.Simge(guncel); if (kendi != null) { kapak = TusLogo.Kirp(guncel, kendi); programSimge = true; simge = ""; } }   // öbür resimler gibi tuşu doldurur
             }
             else if (!bos && (t.Tur == "sistem" || t.Tur == "sayfa" && t.Gecis != "sayfano") && t.Ad != "" && (!t.Ad.StartsWith("@") || LogoKitap.Benim(t.Ad)) && TusLogo.Al(t.Ad) != null)
             {
@@ -8575,6 +8592,13 @@ namespace Technoscope
                             lc.Sec(2, true, false); lc.Sec(0, true, false); bool tek = lc.Hedefler().SequenceEqual(new[] { 0, 1, 3 });
                             lc.Sec(2, false, false);
                             kontrol(aralik && tek && lc.Hedefler().SequenceEqual(new[] { 2 }), "Listede Ctrl ve Shift ile birden çok satır seçilir");
+                        {
+                            var sd = Path.Combine(Path.GetTempPath(), "deck-surum-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(sd);
+                            foreach (var x in new[] { "Arac_v1.9.exe", "Arac_v1.10.exe", "Baska_v9.0.exe", "Duz.exe" }) File.WriteAllText(Path.Combine(sd, x), "x");
+                            kontrol(Path.GetFileName(Sistem.Guncel(Path.Combine(sd, "Arac_v1.2.exe"))) == "Arac_v1.10.exe" && Path.GetFileName(Sistem.Guncel(Path.Combine(sd, "Duz.exe"))) == "Duz.exe"
+                                && Sistem.Guncel(Path.Combine(sd, "Yok_v1.0.exe")) == Path.Combine(sd, "Yok_v1.0.exe") && Sistem.Guncel("belge.txt") == "belge.txt", "Güncellenen programın tuşu en yeni sürümü açar");
+                            Directory.Delete(sd, true);
+                        }
                         }
                         kontrol(gk != null && gk.Tur == "sensor" && gk.Gecis == "liste" && gk.Giris == "TCPU;D:saat" && en == 3 && boy == 3 && geri.Kaplananlar().Count == 8 && Birakma.IlkBos(geri) == "0,3", "Sensör listesi kaydedilir, boş yerleri kaplar, dolu tuşu örtmez (" + en + "x" + boy + ")");
                         {

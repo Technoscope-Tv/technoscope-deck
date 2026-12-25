@@ -136,6 +136,8 @@ The token is stored encrypted on this computer and is not part of backups; enter
 
 **Logo and icon size:** use **−** and **+** next to the logo button to make the logo or icon on the button smaller or larger (30–150%).
 
+**Updated programs:** if the exe name has a version number (e.g. `_v1.2`), a program button opens the newest version in the same folder, so you need not add it again after an update.
+
 ## Sensor button
 
 **Button type: Sensor** shows values of the computer. **View: Single value** shows one value large; **List** shows the chosen values one below the other (width and height are given in buttons; it covers only empty places). Each value can have its own color (the name uses it too): the **Color** box for a single value; in a list select the row and press **Color** (select several rows with Ctrl or Shift). Rename a row of a list with the **Name** button. Network adapters appear under their connection names in Windows.

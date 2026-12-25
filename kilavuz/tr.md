@@ -136,6 +136,8 @@ Anahtar bu bilgisayarda şifreli saklanır, yedeğe girmez; başka bilgisayarda 
 
 **Logo ve ikon boyu:** logo düğmesinin yanındaki **−** ve **+** ile tuştaki logoyu ya da ikonu küçültüp büyütebilirsiniz (%30–%150).
 
+**Güncellenen programlar:** program tuşu, exe adında sürüm numarası varsa (ör. `_v1.2`) aynı klasördeki en yeni sürümü açar; güncellemeden sonra kısayolu yeniden koymanız gerekmez.
+
 ## Sensör tuşu
 
 **Tuş türü: Sensör** bilgisayarın değerlerini gösterir. **Görünüş: Tek değer** bir değeri büyük yazar; **Liste** seçtiğiniz değerleri alt alta yazar (genişlik ve yüksekliği tuş sayısıyla verilir, yalnız boş yerleri kaplar). Her değere ayrı renk verebilirsiniz (ad da aynı renkte yazar): tek değerde **Renk** kutusu, listede satırı seçip **Renk** düğmesi (Ctrl ya da Shift ile birkaç satır birden seçebilirsiniz). Listede bir satırın adını **Ad** düğmesiyle değiştirebilirsiniz. Ağ kartları Windows’taki bağlantı adlarıyla görünür.
