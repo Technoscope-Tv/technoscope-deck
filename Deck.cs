@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("2.4.0.0")]
-[assembly: AssemblyFileVersion("2.4.0.0")]
+[assembly: AssemblyVersion("2.5.0.0")]
+[assembly: AssemblyFileVersion("2.5.0.0")]
 
 namespace Technoscope
 {
@@ -3349,6 +3349,53 @@ namespace Technoscope
         }
         public static Deger Bul(string id) { return Hepsi().FirstOrDefault(x => x.Id == id); }
         public static string[] Idler(VmixTus t) { return (t.Giris ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries); }
+    }
+
+    // v2.5: tik yalnız kutucuğa tıklayınca (ya da boşluk tuşuyla) değişir; satır adından tutulup sürüklenerek sıralanır
+    class SiraListesi : CheckedListBox
+    {
+        public List<string> Sira = new List<string>();   // satırların kimlikleri, gösterilen sırayla
+        bool izinli; int tutulan = -1;
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);   // yalnız deneme için
+        public void Ekle(string id, string yazi, bool isaretli) { Sira.Add(id); izinli = true; Items.Add(yazi, isaretli); izinli = false; }
+        public List<string> Secilenler() { return CheckedIndices.Cast<int>().Select(i => Sira[i]).ToList(); }
+        public void Tasi(int i, int j)
+        {
+            if (i < 0 || j < 0 || i >= Sira.Count || j >= Sira.Count || i == j) return;
+            var id = Sira[i]; Sira.RemoveAt(i); Sira.Insert(j, id);
+            var yazi = Items[i]; bool isaret = GetItemChecked(i); int ust = TopIndex;
+            izinli = true; BeginUpdate(); Items.RemoveAt(i); Items.Insert(j, yazi); SetItemChecked(j, isaret); SelectedIndex = j; EndUpdate(); izinli = false;
+            TopIndex = j < ust ? j : ust;
+            if (j >= TopIndex + ClientSize.Height / ItemHeight) TopIndex = j - ClientSize.Height / ItemHeight + 1;
+        }
+        bool kutuda, bosluk;
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x201 || m.Msg == 0x203)   // sol düğme: kutucuğun üstünde mi
+            {
+                int x = unchecked((short)(long)m.LParam), y = unchecked((short)((long)m.LParam >> 16));
+                kutuda = x >= 0 && x < ItemHeight + 2;
+                tutulan = kutuda ? -1 : IndexFromPoint(x, y);
+            }
+            base.WndProc(ref m);
+        }
+        protected override void OnKeyDown(KeyEventArgs e) { bosluk = e.KeyCode == Keys.Space; base.OnKeyDown(e); }
+        protected override void OnKeyUp(KeyEventArgs e) { base.OnKeyUp(e); bosluk = false; }
+        protected override void OnItemCheck(ItemCheckEventArgs e)
+        {
+            if (!izinli && !kutuda && !bosluk) e.NewValue = e.CurrentValue;
+            base.OnItemCheck(e);
+        }
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (e.Button != MouseButtons.Left || tutulan < 0) return;
+            // kenara gelince liste kayar
+            int j = e.Y < 0 ? TopIndex - 1 : e.Y >= ClientSize.Height ? TopIndex + ClientSize.Height / ItemHeight : IndexFromPoint(e.Location);
+            if (j < 0 || j >= Sira.Count || j == tutulan) return;
+            Tasi(tutulan, j); tutulan = j; Cursor = Cursors.SizeNS;
+        }
+        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); tutulan = -1; Cursor = Cursors.Default; }
     }
 
     static class Sistem
@@ -7220,21 +7267,17 @@ namespace Technoscope
             var sira = secili.Concat(hepsi.Select(x => x.Id).Where(x => !secili.Contains(x))).ToList();
             using (var f = new Form { Text = Dil.T("Listedeki değerler", "Values in the list", "Werte in der Liste"), Font = Font, ClientSize = new Size(520, 470), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, AutoScaleMode = AutoScaleMode.Dpi })
             {
-                var lb = new CheckedListBox { Location = new Point(12, 12), Size = new Size(496, 404), CheckOnClick = true, IntegralHeight = false };
-                foreach (var id in sira) { var v = hepsi.FirstOrDefault(x => x.Id == id); lb.Items.Add(v != null ? v.Uzun + "  ·  " + v.Tam : id, secili.Contains(id)); }
+                var lb = new SiraListesi { Location = new Point(12, 12), Size = new Size(496, 404), IntegralHeight = false };
+                foreach (var id in sira) { var v = hepsi.FirstOrDefault(x => x.Id == id); lb.Ekle(id, v != null ? v.Uzun + "  ·  " + v.Tam : id, secili.Contains(id)); }
                 var yukari = new Button { Text = "▲", Location = new Point(12, 426), Size = new Size(40, 30) };
                 var asagi = new Button { Text = "▼", Location = new Point(58, 426), Size = new Size(40, 30) };
-                Action<int> tasi = yon =>
-                {
-                    int i = lb.SelectedIndex, j = i + yon; if (i < 0 || j < 0 || j >= sira.Count) return;
-                    var id = sira[i]; sira.RemoveAt(i); sira.Insert(j, id);
-                    var yazi = lb.Items[i]; bool isaret = lb.GetItemChecked(i); lb.Items.RemoveAt(i); lb.Items.Insert(j, yazi); lb.SetItemChecked(j, isaret); lb.SelectedIndex = j;
-                };
-                yukari.Click += (o, e) => tasi(-1); asagi.Click += (o, e) => tasi(1);
+                yukari.Click += (o, e) => lb.Tasi(lb.SelectedIndex, lb.SelectedIndex - 1); asagi.Click += (o, e) => lb.Tasi(lb.SelectedIndex, lb.SelectedIndex + 1);
+                var ip2 = new Label { Text = Dil.T("Adından tutup sürükleyin", "Drag a row by its name", "Zeile am Namen ziehen"), Location = new Point(106, 433), Size = new Size(210, 20), Tag = "sabit", ForeColor = Tema.Ikincil };
+                f.Controls.Add(ip2);
                 var tamam = new Button { Text = Dil.T("Tamam", "OK", "OK"), DialogResult = DialogResult.OK, Location = new Point(322, 426), Size = new Size(90, 30) };
                 var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(418, 426), Size = new Size(90, 30) };
                 f.Controls.AddRange(new Control[] { lb, yukari, asagi, tamam, vazgec }); f.AcceptButton = tamam; f.CancelButton = vazgec; f.Load += (o, e) => Tema.Uygula(f);
-                return f.ShowDialog(this) != DialogResult.OK ? null : lb.CheckedIndices.Cast<int>().Select(i => sira[i]).ToList();
+                return f.ShowDialog(this) != DialogResult.OK ? null : lb.Secilenler();
             }
         }
 
@@ -8079,6 +8122,21 @@ namespace Technoscope
                         var t0 = DateTime.UtcNow; Sensorler.Ag(kartlar, t0); kartlar[1].Inen += 2048 * 2; var ag = Sensorler.Ag(kartlar, t0.AddSeconds(2));
                         var idl = ag.First(x => x.Id == "D:int:dl");
                         kontrol(ag[0] == idl && idl.Yazi == "2.0" && idl.Kart == "Intel I226-V" && ag.First(x => x.Id == "D:int:tdl").Tam == "1.0 MB" && ag.Any(x => x.Id == "D:net:a:ul"), "İnternet kartının hızı numarasız okunur");
+                        if (Path.DirectorySeparatorChar == '\\')
+                            using (var f = new Form { ClientSize = new Size(300, 200), StartPosition = FormStartPosition.Manual, Location = new Point(0, 0), ShowInTaskbar = false })
+                            {
+                                var lb = new SiraListesi { Dock = DockStyle.Fill, IntegralHeight = false }; f.Controls.Add(lb);
+                                lb.Ekle("a", "bir", false); lb.Ekle("b", "iki", true); lb.Ekle("c", "uc", false); f.Show(); Application.DoEvents();
+                                Action<int, int, int> ileti = (msg, x, satir) => { var y = lb.GetItemRectangle(satir).Top + lb.ItemHeight / 2; SiraListesi.SendMessage(lb.Handle, msg, (IntPtr)(msg == 0x202 ? 0 : 1), (IntPtr)((y << 16) | x)); Application.DoEvents(); };
+                                Action<int, int> tikla = (x, satir) => { ileti(0x201, x, satir); ileti(0x202, x, satir); };
+                                tikla(100, 1); tikla(100, 1); tikla(100, 0);
+                                bool adaTik = lb.Secilenler().SequenceEqual(new[] { "b" });
+                                tikla(6, 2); bool kutuyaTik = lb.Secilenler().SequenceEqual(new[] { "b", "c" });
+                                ileti(0x201, 100, 1); ileti(0x200, 100, 0); ileti(0x202, 100, 0);
+                                kontrol(adaTik && kutuyaTik && lb.Sira.SequenceEqual(new[] { "b", "a", "c" }) && lb.Secilenler().SequenceEqual(new[] { "b", "c" }), "Listede tik yalnız kutucukta değişir, satır sürüklenir (" + adaTik + " " + kutuyaTik + " " + string.Join(",", lb.Sira.ToArray()) + " / " + string.Join(",", lb.Secilenler().ToArray()) + ")");
+                                lb.Tasi(0, 2); kontrol(lb.Sira.SequenceEqual(new[] { "a", "c", "b" }) && lb.Secilenler().SequenceEqual(new[] { "c", "b" }), "Ok düğmeleriyle taşınan satırın tiki kalır");
+                                f.Close();
+                            }
                         kontrol(gk != null && gk.Tur == "sensor" && gk.Gecis == "liste" && gk.Giris == "TCPU;D:saat" && en == 3 && boy == 3 && geri.Kaplananlar().Count == 8 && Birakma.IlkBos(geri) == "0,3", "Sensör listesi kaydedilir, boş yerleri kaplar, dolu tuşu örtmez (" + en + "x" + boy + ")");
                         kontrol(Sensorler.Bul("D:saat") != null && Sensorler.Bul("D:tarih") != null && (Path.DirectorySeparatorChar != '\\' || Sensorler.Bul("D:dolu").Yazi != "—"), "Saat, tarih ve RAM AIDA64 olmadan okunur");
                     }
