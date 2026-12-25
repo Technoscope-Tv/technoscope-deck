@@ -3355,6 +3355,7 @@ namespace Technoscope
     class SiraListesi : CheckedListBox
     {
         public List<string> Sira = new List<string>();   // satırların kimlikleri, gösterilen sırayla
+        public SiraListesi() { CheckOnClick = true; }   // kutucuğa tek tık yeter; kutu dışındaki tıklar OnItemCheck'te geri çevrilir
         bool izinli; int tutulan = -1;
         [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);   // yalnız deneme için
         public void Ekle(string id, string yazi, bool isaretli) { Sira.Add(id); izinli = true; Items.Add(yazi, isaretli); izinli = false; }
@@ -3378,6 +3379,9 @@ namespace Technoscope
                 tutulan = kutuda ? -1 : IndexFromPoint(x, y);
             }
             base.WndProc(ref m);
+            if (m.Msg == 0x200 && ((long)m.WParam & 1) != 0 && tutulan >= 0)   // sol düğme basılıyken fare oynadı
+                Surukle(unchecked((short)(long)m.LParam), unchecked((short)((long)m.LParam >> 16)));
+            if (m.Msg == 0x202 || m.Msg == 0x215) { tutulan = -1; Cursor = Cursors.Default; }
         }
         protected override void OnKeyDown(KeyEventArgs e) { bosluk = e.KeyCode == Keys.Space; base.OnKeyDown(e); }
         protected override void OnKeyUp(KeyEventArgs e) { base.OnKeyUp(e); bosluk = false; }
@@ -3386,16 +3390,13 @@ namespace Technoscope
             if (!izinli && !kutuda && !bosluk) e.NewValue = e.CurrentValue;
             base.OnItemCheck(e);
         }
-        protected override void OnMouseMove(MouseEventArgs e)
+        void Surukle(int x, int y)
         {
-            base.OnMouseMove(e);
-            if (e.Button != MouseButtons.Left || tutulan < 0) return;
             // kenara gelince liste kayar
-            int j = e.Y < 0 ? TopIndex - 1 : e.Y >= ClientSize.Height ? TopIndex + ClientSize.Height / ItemHeight : IndexFromPoint(e.Location);
+            int j = y < 0 ? TopIndex - 1 : y >= ClientSize.Height ? TopIndex + ClientSize.Height / ItemHeight : IndexFromPoint(x, y);
             if (j < 0 || j >= Sira.Count || j == tutulan) return;
             Tasi(tutulan, j); tutulan = j; Cursor = Cursors.SizeNS;
         }
-        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); tutulan = -1; Cursor = Cursors.Default; }
     }
 
     static class Sistem
