@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.2.0.0")]
-[assembly: AssemblyFileVersion("3.2.0.0")]
+[assembly: AssemblyVersion("3.3.0.0")]
+[assembly: AssemblyFileVersion("3.3.0.0")]
 
 namespace Technoscope
 {
@@ -3552,9 +3552,10 @@ namespace Technoscope
             yield return new Deger { Id = "D:bios", Ad = "BIOS", Yazi = bios };
         }
         // v2.4: ağ hızları kartın adıyla; "İnternet" olanlar ağ geçidi olan kartı kendiliğinden izler (NIC numarası gerekmez)
-        public class Kart { public string Id = "", Ad = "", Ip = ""; public bool Internet, Kapali; public long Inen, Giden; }
+        public class Kart { public string Id = "", Ad = "", Ip = "", Baglanti = ""; public bool Internet, Kapali; public long Inen, Giden; }   // Baglanti: Windows'ta kullanıcının gördüğü ve verebildiği ad
         static readonly Dictionary<string, KeyValuePair<DateTime, long>> onceki = new Dictionary<string, KeyValuePair<DateTime, long>>();
         public static string KartAdi(string aciklama) { return Regex.Replace(aciklama ?? "", @"\((R|TM)\)|\b(Ethernet Controller|Family Controller|Network Adapter|Adapter)\b", "", RegexOptions.IgnoreCase).Replace("  ", " ").Trim(); }
+        static string Gorunen(Kart k) { return k.Baglanti != "" ? k.Baglanti : KartAdi(k.Ad); }
         static string Hiz(string anahtar, long bayt, DateTime simdi)
         {
             KeyValuePair<DateTime, long> e; double kb = 0;
@@ -3567,10 +3568,10 @@ namespace Technoscope
             var l = new List<Deger>(); Func<long, string> mb = b => (b / 1048576.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
             var internet = kartlar.FirstOrDefault(k => k.Internet);
             // Her kartın IP adresi, kartın adıyla
-            foreach (var k in kartlar) l.Add(new Deger { Id = "D:net:" + k.Id + ":ip", Ad = KartAdi(k.Ad) + " IP", Yazi = k.Kapali ? Dil.T("bağlı değil", "not connected", "nicht verbunden") : k.Ip == "" ? "—" : k.Ip });
-            foreach (var x in (internet == null ? new Kart[0] : new[] { internet }).Select(k => new { k, on = "D:int", ad = Dil.T("İnternet", "Internet", "Internet") }).Concat(kartlar.Where(k => !k.Kapali).Select(k => new { k, on = "D:net:" + k.Id, ad = KartAdi(k.Ad) })))
+            foreach (var k in kartlar) l.Add(new Deger { Id = "D:net:" + k.Id + ":ip", Ad = Gorunen(k) + " IP", Yazi = k.Kapali ? Dil.T("bağlı değil", "not connected", "nicht verbunden") : k.Ip == "" ? "—" : k.Ip });
+            foreach (var x in (internet == null ? new Kart[0] : new[] { internet }).Select(k => new { k, on = "D:int", ad = Dil.T("İnternet", "Internet", "Internet") }).Concat(kartlar.Where(k => !k.Kapali).Select(k => new { k, on = "D:net:" + k.Id, ad = Gorunen(k) })))
             {
-                var k = x.k; var kart = x.on == "D:int" ? KartAdi(k.Ad) : "";
+                var k = x.k; var kart = x.on == "D:int" ? Gorunen(k) : "";
                 l.Add(new Deger { Id = x.on + ":dl", Ad = x.ad + Dil.T(" indirme", " download", " Download"), Kart = kart, Yazi = Hiz(x.on + ":dl", k.Inen, simdi), Birim = "KB/s" });
                 l.Add(new Deger { Id = x.on + ":ul", Ad = x.ad + Dil.T(" yükleme", " upload", " Upload"), Kart = kart, Yazi = Hiz(x.on + ":ul", k.Giden, simdi), Birim = "KB/s" });
                 l.Add(new Deger { Id = x.on + ":tdl", Ad = x.ad + Dil.T(" toplam indirme", " total download", " Download gesamt"), Kart = kart, Yazi = mb(k.Inen), Birim = "MB" });
@@ -3589,7 +3590,7 @@ namespace Technoscope
                     if (n.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up)
                     {
                         // Kablosu takılı olmayan gerçek kartlar da listede dursun; Windows'un sanal bağdaştırıcıları değil
-                        if (!Regex.IsMatch(n.Description, @"Wi-Fi Direct|Bluetooth|WAN Miniport|Kernel Debug|-\d{4}$", RegexOptions.IgnoreCase)) l.Add(new Kart { Id = n.Id, Ad = n.Description, Kapali = true });
+                        if (!Regex.IsMatch(n.Description, @"Wi-Fi Direct|Bluetooth|WAN Miniport|Kernel Debug|-\d{4}$", RegexOptions.IgnoreCase)) l.Add(new Kart { Id = n.Id, Ad = n.Description, Baglanti = n.Name, Kapali = true });
                         continue;
                     }
                     try
@@ -3597,7 +3598,7 @@ namespace Technoscope
                         var st = n.GetIPv4Statistics();
                         var ipler = n.GetIPProperties().UnicastAddresses.Where(a => a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork).Select(a => a.Address.ToString());
                         bool gecit = n.GetIPProperties().GatewayAddresses.Any(g => g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && g.Address.ToString() != "0.0.0.0");
-                        l.Add(new Kart { Id = n.Id, Ad = n.Description, Ip = string.Join(", ", ipler), Internet = gecit, Inen = st.BytesReceived, Giden = st.BytesSent });
+                        l.Add(new Kart { Id = n.Id, Ad = n.Description, Baglanti = n.Name, Ip = string.Join(", ", ipler), Internet = gecit, Inen = st.BytesReceived, Giden = st.BytesSent });
                     }
                     catch { }
                 }
@@ -3631,15 +3632,21 @@ namespace Technoscope
             return Hepsi().FirstOrDefault(x => x.Id == id);
         }
         public static bool Servisten(string id) { return id.StartsWith("S:"); }
-        // Tuşta saklanan: "kimlik" ya da rengiyle "kimlik~RRGGBB"
+        // Tuşta saklanan: "kimlik", rengiyle "kimlik~RRGGBB", kendi adıyla "…^ad" (ad URL biçiminde)
         public static string[] Ham(VmixTus t) { return (t.Giris ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries); }
-        public static string Sade(string ham) { int i = ham.LastIndexOf('~'); return i < 0 ? ham : ham.Substring(0, i); }
+        static string Adsiz(string ham) { int i = ham.IndexOf('^'); return i < 0 ? ham : ham.Substring(0, i); }
+        public static string Sade(string ham) { var h = Adsiz(ham); int i = h.LastIndexOf('~'); return i < 0 ? h : h.Substring(0, i); }
         public static Color Renk(string ham)
         {
-            int i = ham.LastIndexOf('~'), n;
-            return i >= 0 && int.TryParse(ham.Substring(i + 1), System.Globalization.NumberStyles.HexNumber, null, out n) ? Color.FromArgb(255, Color.FromArgb(n)) : Color.White;
+            var h = Adsiz(ham); int i = h.LastIndexOf('~'), n;
+            return i >= 0 && int.TryParse(h.Substring(i + 1), System.Globalization.NumberStyles.HexNumber, null, out n) ? Color.FromArgb(255, Color.FromArgb(n)) : Color.White;
         }
-        public static string Renkli(string id, Color c) { return (c.ToArgb() & 0xFFFFFF) == 0xFFFFFF ? id : id + "~" + (c.ToArgb() & 0xFFFFFF).ToString("X6"); }
+        public static string Etiket(string ham) { int i = ham.IndexOf('^'); return i < 0 ? "" : Uri.UnescapeDataString(ham.Substring(i + 1)); }
+        public static string Renkli(string id, Color c, string ad = "")
+        {
+            var s = (c.ToArgb() & 0xFFFFFF) == 0xFFFFFF ? id : id + "~" + (c.ToArgb() & 0xFFFFFF).ToString("X6");
+            return string.IsNullOrEmpty(ad) ? s : s + "^" + Uri.EscapeDataString(ad);
+        }
         public static string[] Idler(VmixTus t) { return Ham(t).Select(Sade).ToArray(); }
     }
 
@@ -3650,6 +3657,11 @@ namespace Technoscope
         public SiraListesi() { CheckOnClick = true; }   // kutucuğa tek tık yeter; kutu dışındaki tıklar OnItemCheck'te geri çevrilir
         bool izinli; int tutulan = -1;
         public Dictionary<string, Color> Renkler = new Dictionary<string, Color>();   // kimliğe göre değer rengi; yoksa beyaz
+        public Dictionary<string, string> Adlar = new Dictionary<string, string>();   // kimliğe göre kullanıcının verdiği ad
+        public void YaziDegistir(int i, string yazi)
+        {
+            int ust = TopIndex; izinli = true; BeginUpdate(); Items.RemoveAt(i); Items.Insert(i, yazi); SetItemChecked(i, true); SelectedIndex = i; EndUpdate(); izinli = false; TopIndex = ust;
+        }
         public Color RenkAl(int i) { Color c; return Renkler.TryGetValue(Sira[i], out c) ? c : Color.White; }
         protected override void OnDrawItem(DrawItemEventArgs e)
         {
@@ -4711,7 +4723,7 @@ namespace Technoscope
         {
             bool liste = t.Gecis == "liste";
             float h = Math.Max(1f, tus * Halka), k = (tus - 2 * h) / 144f; var r = RectangleF.Inflate(dis, -h, -h);
-            var idler = Sensorler.Idler(t); var renkler = Sensorler.Ham(t).Select(Sensorler.Renk).ToArray(); var ad = t.Yazi.Trim() == Sistem.AdYok ? "" : t.Yazi.Trim();
+            var idler = Sensorler.Idler(t); var renkler = Sensorler.Ham(t).Select(Sensorler.Renk).ToArray(); var adlar = Sensorler.Ham(t).Select(Sensorler.Etiket).ToArray(); var ad = t.Yazi.Trim() == Sistem.AdYok ? "" : t.Yazi.Trim();
             using (var yol = Yuvarlak(r, Math.Min(tus * Kose, r.Height / 2) - h))
             {
                 using (var f = new SolidBrush(Color.FromArgb(24, 26, 32))) g.FillPath(f, yol);
@@ -4733,7 +4745,7 @@ namespace Technoscope
                     else if (!liste)
                     {
                         var v = Sensorler.Bul(idler[0]);
-                        yaz(ad != "" ? ad : v != null ? v.Ad : "…", gri, new RectangleF(r.X + 6 * k, r.Y + 6 * k, r.Width - 12 * k, 34 * k), 24 * k, StringAlignment.Center);
+                        using (var fa = new SolidBrush(renkler[0].ToArgb() == Color.White.ToArgb() ? gri.Color : renkler[0])) yaz(ad != "" ? ad : adlar[0] != "" ? adlar[0] : v != null ? v.Ad : "…", fa, new RectangleF(r.X + 6 * k, r.Y + 6 * k, r.Width - 12 * k, 34 * k), 24 * k, StringAlignment.Center);
                         if (v == null) yaz("—", turuncu, new RectangleF(r.X, r.Y + 46 * k, r.Width, 60 * k), 26 * k, StringAlignment.Center);
                         else
                         {
@@ -4750,9 +4762,9 @@ namespace Technoscope
                         {
                             var v = Sensorler.Bul(idler[i]);
                             var alan = new RectangleF(r.X + kenar, y, r.Width - 2 * kenar, satir);
-                            string sol = v != null ? v.Ad : "…", sag = v != null ? v.Tam : "—";
+                            string sol = adlar[i] != "" ? adlar[i] : v != null ? v.Ad : "…", sag = v != null ? v.Tam : "—";
                             float sagEn; using (var f = yazi(satir * 0.68f)) sagEn = Math.Min(alan.Width * 0.7f, g.MeasureString(sag, f).Width + 2);
-                            yaz(sol, gri, new RectangleF(alan.X, y, alan.Width - sagEn, satir), satir * 0.68f, StringAlignment.Near);
+                            using (var fa = new SolidBrush(renkler[i].ToArgb() == Color.White.ToArgb() ? gri.Color : renkler[i])) yaz(sol, fa, new RectangleF(alan.X, y, alan.Width - sagEn, satir), satir * 0.68f, StringAlignment.Near);
                             using (var fr = new SolidBrush(v != null ? renkler[i] : turuncu.Color)) yaz(sag, fr, new RectangleF(alan.Right - sagEn, y, sagEn, satir), satir * 0.68f, StringAlignment.Far);
                             y += satir;
                         }
@@ -7606,6 +7618,20 @@ namespace Technoscope
         }
 
         // Listede yazacak değerler ve sıraları
+        // Listede bir satıra verilen ad; boş bırakılırsa kendi adı yazar; null: vazgeçildi
+        string AdSor(string simdiki)
+        {
+            using (var f = new Form { Text = Dil.T("Satırın adı", "Name of the row", "Name der Zeile"), Font = Font, ClientSize = new Size(360, 110), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, AutoScaleMode = AutoScaleMode.Dpi })
+            {
+                var kutu = new TextBox { Location = new Point(12, 14), Size = new Size(336, 24), MaxLength = 30, Text = simdiki };
+                var bilgi = new Label { Location = new Point(12, 44), Size = new Size(336, 20), Tag = "sabit", ForeColor = Tema.Ikincil, Text = Dil.T("Boş bırakırsanız kendi adı yazar.", "Leave empty for the default name.", "Leer lassen für den Standardnamen.") };
+                var tamam = new Button { Text = Dil.T("Tamam", "OK", "OK"), DialogResult = DialogResult.OK, Location = new Point(162, 70), Size = new Size(90, 30) };
+                var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(258, 70), Size = new Size(90, 30) };
+                f.Controls.AddRange(new Control[] { kutu, bilgi, tamam, vazgec }); f.AcceptButton = tamam; f.CancelButton = vazgec; f.Load += (o, e) => Tema.Uygula(f);
+                return f.ShowDialog(this) == DialogResult.OK ? kutu.Text.Trim() : null;
+            }
+        }
+
         Color? RenkSor(Color simdiki)
         {
             using (var d = new ColorDialog { FullOpen = true, Color = simdiki }) return d.ShowDialog(this) == DialogResult.OK ? d.Color : (Color?)null;
@@ -7616,22 +7642,31 @@ namespace Technoscope
             var secili = ham.Select(Sensorler.Sade).ToArray();
             var hepsi = Sensorler.Secenekler(secili);
             var sira = secili.Concat(hepsi.Select(x => x.Id).Where(x => !secili.Contains(x))).ToList();
-            using (var f = new Form { Text = Dil.T("Listedeki değerler", "Values in the list", "Werte in der Liste"), Font = Font, ClientSize = new Size(600, 510), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, AutoScaleMode = AutoScaleMode.Dpi })
+            using (var f = new Form { Text = Dil.T("Listedeki değerler", "Values in the list", "Werte in der Liste"), Font = Font, ClientSize = new Size(690, 510), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, AutoScaleMode = AutoScaleMode.Dpi })
             {
-                var lb = new SiraListesi { Location = new Point(12, 12), Size = new Size(576, 444), IntegralHeight = false };
-                foreach (var id in sira) { var v = hepsi.FirstOrDefault(x => x.Id == id); lb.Ekle(id, v != null ? v.Uzun + "  ·  " + v.Tam : id, secili.Contains(id)); }
+                var lb = new SiraListesi { Location = new Point(12, 12), Size = new Size(666, 444), IntegralHeight = false };
+                Func<string, string, string> satirYazi = (id, ozel) => { var v = hepsi.FirstOrDefault(x => x.Id == id); return v == null ? (ozel != "" ? ozel : id) : (ozel != "" ? ozel + "  (" + v.Uzun + ")" : v.Uzun) + "  ·  " + v.Tam; };
+                foreach (var h in ham) lb.Adlar[Sensorler.Sade(h)] = Sensorler.Etiket(h);
+                foreach (var id in sira) lb.Ekle(id, satirYazi(id, lb.Adlar.ContainsKey(id) ? lb.Adlar[id] : ""), secili.Contains(id));
                 foreach (var h in ham) lb.Renkler[Sensorler.Sade(h)] = Sensorler.Renk(h);
                 var yukari = new Button { Text = "▲", Location = new Point(12, 466), Size = new Size(40, 30) };
                 var asagi = new Button { Text = "▼", Location = new Point(58, 466), Size = new Size(40, 30) };
                 yukari.Click += (o, e) => lb.Tasi(lb.SelectedIndex, lb.SelectedIndex - 1); asagi.Click += (o, e) => lb.Tasi(lb.SelectedIndex, lb.SelectedIndex + 1);
                 var renk = new Button { Text = Dil.T("Renk", "Color", "Farbe"), Location = new Point(104, 466), Size = new Size(76, 30) };
                 renk.Click += (o, e) => { int i = lb.SelectedIndex; if (i < 0) return; var c = RenkSor(lb.RenkAl(i)); if (c != null) { lb.Renkler[lb.Sira[i]] = c.Value; lb.Invalidate(); } };
-                var ip2 = new Label { Text = Dil.T("Adından tutup sürükleyin", "Drag a row by its name", "Zeile am Namen ziehen"), Location = new Point(188, 473), Size = new Size(206, 20), Tag = "sabit", ForeColor = Tema.Ikincil };
+                var adDugme = new Button { Text = Dil.T("Ad", "Name", "Name"), Location = new Point(186, 466), Size = new Size(76, 30) };
+                adDugme.Click += (o, e) =>
+                {
+                    int i = lb.SelectedIndex; if (i < 0) return; var id = lb.Sira[i];
+                    var yeniAd = AdSor(lb.Adlar.ContainsKey(id) ? lb.Adlar[id] : ""); if (yeniAd == null) return;
+                    lb.Adlar[id] = yeniAd; lb.YaziDegistir(i, satirYazi(id, yeniAd));
+                };
+                var ip2 = new Label { Text = Dil.T("Adından tutup sürükleyin", "Drag a row by its name", "Zeile am Namen ziehen"), Location = new Point(268, 473), Size = new Size(214, 20), Tag = "sabit", ForeColor = Tema.Ikincil };
                 f.Controls.Add(ip2);
-                var tamam = new Button { Text = Dil.T("Tamam", "OK", "OK"), DialogResult = DialogResult.OK, Location = new Point(402, 466), Size = new Size(90, 30) };
-                var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(498, 466), Size = new Size(90, 30) };
-                f.Controls.AddRange(new Control[] { lb, yukari, asagi, renk, tamam, vazgec }); f.AcceptButton = tamam; f.CancelButton = vazgec; f.Load += (o, e) => Tema.Uygula(f);
-                return f.ShowDialog(this) != DialogResult.OK ? null : lb.Secilenler().Select(id => Sensorler.Renkli(id, lb.RenkAl(lb.Sira.IndexOf(id)))).ToList();
+                var tamam = new Button { Text = Dil.T("Tamam", "OK", "OK"), DialogResult = DialogResult.OK, Location = new Point(492, 466), Size = new Size(90, 30) };
+                var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(588, 466), Size = new Size(90, 30) };
+                f.Controls.AddRange(new Control[] { lb, yukari, asagi, renk, adDugme, tamam, vazgec }); f.AcceptButton = tamam; f.CancelButton = vazgec; f.Load += (o, e) => Tema.Uygula(f);
+                return f.ShowDialog(this) != DialogResult.OK ? null : lb.Secilenler().Select(id => Sensorler.Renkli(id, lb.RenkAl(lb.Sira.IndexOf(id)), lb.Adlar.ContainsKey(id) ? lb.Adlar[id] : "")).ToList();
             }
         }
 
@@ -8511,6 +8546,12 @@ namespace Technoscope
                             kontrol(tam("S:cpu:t") == "61°C" && tam("S:mb:t") == "38°C" && !bas.Concat(diger).Any(x => x.Tam.EndsWith("RPM")) && diger.All(x => x.Eski) && tam("S:gpu:t") == "44°C" && tam("S:/nvme/0/temperature/0") == "47°C" && tam("S:gpu:l") == "—" && diger.Count == 1 && diger[0].Tam == "1.23 V", "Okuyucunun sıcaklık satırları çözülür");
                             var b2 = new List<Sensorler.Deger>(); SensorServis.Coz("#1\n/lpc/n/0/temperature/0\tSuperIO\tNuvoton\tTemperature\tCPU Core\t46\n/lpc/n/0/temperature/1\tSuperIO\tNuvoton\tTemperature\tTemperature #1\t35\n", b2, new List<Sensorler.Deger>());
                             kontrol(b2.First(x => x.Id == "S:mb:t").Tam == "35°C", "Adsız anakart sıcaklığı Temperature #1'den okunur");
+                            var ah = Sensorler.Renkli("D:acik", Color.FromArgb(255, 0, 16), "Süre; ~ ^ |");
+                            var at = new TusAyar(); at.T["0,0"] = new VmixTus { Tur = "sensor", Gecis = "liste", Giris = ah + ";D:saat" };
+                            var ag2 = Ayar.Coz(at.Satirlar()).Tus.Al("0,0"); var h2 = Sensorler.Ham(ag2);
+                            kontrol(h2.Length == 2 && Sensorler.Etiket(h2[0]) == "Süre; ~ ^ |" && Sensorler.Sade(h2[0]) == "D:acik" && Sensorler.Renk(h2[0]).R == 255 && Sensorler.Etiket(h2[1]) == "", "Listede satıra verilen ad saklanır");
+                            var agAd = Sensorler.Ag(new List<Sensorler.Kart> { new Sensorler.Kart { Id = "z", Ad = "Intel(R) Ethernet Controller I226-V", Baglanti = "Stüdyo Ağı", Ip = "10.0.0.9" } }, DateTime.UtcNow);
+                            kontrol(agAd.First(x => x.Id == "D:net:z:ip").Ad == "Stüdyo Ağı IP", "Ağ kartı Windows'taki adıyla görünür");
                             var rt = new VmixTus { Tur = "sensor", Giris = Sensorler.Renkli("S:cpu:t", Color.FromArgb(255, 0, 16)) + ";" + Sensorler.Renkli("D:saat", Color.White) };
                             kontrol(rt.Giris == "S:cpu:t~FF0010;D:saat" && Sensorler.Idler(rt).SequenceEqual(new[] { "S:cpu:t", "D:saat" }) && Sensorler.Renk(Sensorler.Ham(rt)[0]).ToArgb() == Color.FromArgb(255, 0, 16).ToArgb() && Sensorler.Renk("D:saat") == Color.White, "Sensör değerinin rengi tuşta saklanır");
                             var kt = Sensorler.Ag(new List<Sensorler.Kart> { new Sensorler.Kart { Id = "x", Ad = "Kart 1", Ip = "10.0.0.5" }, new Sensorler.Kart { Id = "y", Ad = "Kart 2", Kapali = true } }, DateTime.UtcNow);
