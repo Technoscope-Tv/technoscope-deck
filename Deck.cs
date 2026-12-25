@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.24.0.0")]
-[assembly: AssemblyFileVersion("1.24.0.0")]
+[assembly: AssemblyVersion("1.25.0.0")]
+[assembly: AssemblyFileVersion("1.25.0.0")]
 
 namespace Technoscope
 {
@@ -5863,7 +5863,7 @@ namespace Technoscope
             var txtAdres = new TextBox { Location = new Point(110, 562), Size = new Size(160, 24), Text = A.VmixAdres };
             txtAdres.TextChanged += (o, e) => { A.VmixAdres = txtAdres.Text.Trim() == "" ? "127.0.0.1:8088" : txtAdres.Text.Trim(); Kaydet(); };
             lblAltDurum = new Label { Location = new Point(562, 565), Size = new Size(406, 22), TextAlign = ContentAlignment.MiddleRight, Tag = "sabit", ForeColor = Tema.Ikincil };
-            var btnKisayol = new Button { Text = Dil.T("Masaüstüne kısayol oluştur", "Create desktop shortcut", "Desktop-Verknüpfung"), Location = new Point(299, 560), Size = new Size(258, 28), FlatStyle = FlatStyle.System };
+            var btnKisayol = new Button { Text = Dil.T("Masaüstüne kısayol oluştur", "Create desktop shortcut", "Desktop-Verknüpfung"), Location = new Point(14, 384), Size = new Size(260, 30), FlatStyle = FlatStyle.System };
             ipucu.SetToolTip(btnKisayol, Dil.T("Masaüstüne \"Technoscope Deck\" adlı kısayol koy. Güncellemeden sonra kısayol kendiliğinden yeni sürümü açar.",
                                                "Put a \"Technoscope Deck\" shortcut on the desktop. After an update it opens the new version by itself.",
                                                "Verknüpfung \"Technoscope Deck\" auf den Desktop legen. Nach einem Update öffnet sie von selbst die neue Version."));
@@ -5872,7 +5872,8 @@ namespace Technoscope
                 try { Guncelleme.MasaustuKisayolu(); lblAltDurum.Text = Dil.T("Masaüstüne \"Technoscope Deck\" kısayolu kondu.", "\"Technoscope Deck\" shortcut placed on the desktop.", "Verknüpfung \"Technoscope Deck\" auf dem Desktop angelegt."); }
                 catch (Exception ex) { lblAltDurum.Text = Dil.T("Kısayol oluşturulamadı: ", "Could not create the shortcut: ", "Verknüpfung konnte nicht angelegt werden: ") + ex.Message; }
             };
-            Controls.AddRange(new Control[] { lblAdres, txtAdres, btnKisayol, lblAltDurum });
+            Controls.AddRange(new Control[] { lblAdres, txtAdres, lblAltDurum });
+            p.Controls.Add(btnKisayol);
             var chkTepsi = new CheckBox { Text = Dil.T("Çarpıya basınca kapanmasın, saatin yanında çalışsın (tuş penceresi açık kalır)", "Close button keeps it running next to the clock (button window stays open)", "Schließen: neben der Uhr weiterlaufen (Tastenfenster bleibt offen)"), Location = new Point(14, 596), AutoSize = true, Checked = Tema.Tepsi };
             chkTepsi.CheckedChanged += (o, e) => { Tema.Tepsi = chkTepsi.Checked; Kaydet(); };
             Controls.Add(chkTepsi);
@@ -5939,7 +5940,7 @@ namespace Technoscope
             ipucu.SetToolTip(btnSayfaEkle, Dil.T("Sayfa ekle", "Add page", "Seite hinzufügen"));
             sayfaSirasi.Tasindi = (n, h) => { A.Tus.SayfaTasi(n, h); TuslarYenilendi(); TusDegisti(); };
             p.Controls.AddRange(new Control[] { sayfaSirasi, btnSayfaEkle, btnSayfaAyar, btnSayfaSil });
-            var lblVmix = new Label { Location = new Point(14, 382), Size = new Size(268, 40), Tag = "sabit" };
+            var lblVmix = new Label { Location = new Point(286, 566), Size = new Size(270, 28), Tag = "sabit" };   // vMix durumu adresin yanında
             var btnYedek = new Button { Text = Dil.T("Stream Deck'ten al…", "From Stream Deck…", "Aus Stream Deck…"), Location = new Point(374, 14), Size = new Size(170, 34), FlatStyle = FlatStyle.System };
             btnYedek.Click += (o, e) => TusYedekAl();
             var btnPaketAl = new Button { Text = Dil.T("Yedek al…", "Back up…", "Sichern…"), Location = new Point(288, 384), Size = new Size(124, 30), FlatStyle = FlatStyle.System };
@@ -5961,7 +5962,8 @@ namespace Technoscope
                 A.Tus.SayfaSil(); TuslarYenilendi(); TusDegisti();
             };
             ipucu.SetToolTip(btnYedek, Dil.T("Virtual Stream Deck yedeğinden vMix tuşlarını alır", "Imports the vMix buttons from a Virtual Stream Deck backup", "Übernimmt die vMix-Tasten aus einer Virtual-Stream-Deck-Sicherung"));
-            p.Controls.AddRange(new Control[] { btnAc, btnPenAyar, btnYedek, izgara, lblVmix });
+            p.Controls.AddRange(new Control[] { btnAc, btnPenAyar, btnYedek, izgara });
+            Controls.Add(lblVmix);
 
             // Seçili tuş
             const int x1 = 560, x2 = 690, w2 = 254;
