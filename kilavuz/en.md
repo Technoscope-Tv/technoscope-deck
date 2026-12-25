@@ -117,6 +117,7 @@ The token is stored encrypted on this computer and is not part of backups; enter
 ## Shortcut, updates, language {#program}
 
 - **Create shortcut:** after an update the shortcut opens the new version.
+- **Start with Windows:** when ticked, Deck opens with the computer; after an update the new version opens.
 - **Close button keeps it running next to the clock:** the checkbox at the bottom of the main window. When ticked, the close button only hides the main window; the button window and the hotkey keep working. Click the icon next to the clock to bring the program back; right-click it and choose **Exit** to quit.
 - **Check for updates:** top right. A new version is downloaded only if you agree; your settings are kept.
 - Choose the language (Türkçe, English, Deutsch) and light / dark theme at the top right.

@@ -117,6 +117,7 @@ Anahtar bu bilgisayarda şifreli saklanır, yedeğe girmez; başka bilgisayarda 
 ## Kısayol, güncelleme, dil {#program}
 
 - **Kısayol oluştur:** güncellemeden sonra kısayol yeni sürümü açar.
+- **Windows ile başlat:** işaretliyse bilgisayar açılınca Deck de açılır; güncellemeden sonra yeni sürüm açılır.
 - **Çarpıya basınca kapanmasın, saatin yanında çalışsın:** ana pencerenin altındaki kutu. İşaretliyse çarpı yalnız ana pencereyi gizler; tuş penceresi ve kısayolu çalışmaya devam eder. Saatin yanındaki simgeye tıklayınca program geri gelir; sağ tıkta **Çıkış** tamamen kapatır.
 - **Güncellemeleri denetle:** sağ üstte. Yeni sürüm varsa onayınızla indirir; ayarlarınız korunur.
 - Sağ üstten dili (Türkçe, English, Deutsch) ve açık / koyu temayı seçin.

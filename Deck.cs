@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.7.0.0")]
-[assembly: AssemblyFileVersion("3.7.0.0")]
+[assembly: AssemblyVersion("3.8.0.0")]
+[assembly: AssemblyFileVersion("3.8.0.0")]
 
 namespace Technoscope
 {
@@ -6245,6 +6245,36 @@ namespace Technoscope
         void Kaydir(string b) { try { var el = wb.Document.GetElementById(b); if (el != null) el.ScrollIntoView(true); } catch { } }
     }
 
+    // v3.8: Windows açılınca başlat (yalnız bu kullanıcı, HKCU Run)
+    static class WindowsBaslat
+    {
+        const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run", Onayli = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+        internal static string Ad = "Technoscope Deck";
+        static string Kayitli()
+        {
+            using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Run)) return k == null ? null : k.GetValue(Ad) as string;
+        }
+        public static bool Acik { get { try { return Kayitli() != null; } catch { return false; } } }
+        public static void Ayarla(bool ac)
+        {
+            using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Run))
+                if (ac) k.SetValue(Ad, "\"" + Application.ExecutablePath + "\""); else k.DeleteValue(Ad, false);
+            // Görev Yöneticisi'nden kapatılmışsa işaret yeniden açar
+            if (ac) using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Onayli, true)) if (k != null) k.DeleteValue(Ad, false);
+        }
+        // Güncelleme exe'nin adını değiştirir: kayıt eski ya da artık olmayan dosyayı gösteriyorsa bu exe'ye çevrilir
+        public static void Duzelt(string eski = null)
+        {
+            try
+            {
+                var v = Kayitli(); if (v == null) return;
+                var yol = v.Trim().Trim('"');
+                if (!File.Exists(yol) || eski != null && string.Equals(yol, eski, StringComparison.OrdinalIgnoreCase)) Ayarla(true);
+            }
+            catch { }
+        }
+    }
+
     static class Guncelleme
     {
         const string Repo = "Technoscope-Tv/technoscope-deck";
@@ -6264,6 +6294,7 @@ namespace Technoscope
         {
             var args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, "--eskisini-sil");
+            if (!TestModu()) WindowsBaslat.Duzelt(i >= 0 && i + 1 < args.Length ? args[i + 1] : null);
             if (i < 0 || i + 1 >= args.Length) return;
             string eski = args[i + 1];
             if (string.Equals(Path.GetFullPath(eski), Path.GetFullPath(Application.ExecutablePath), StringComparison.OrdinalIgnoreCase)) return;
@@ -6729,7 +6760,7 @@ namespace Technoscope
             Font = new Font("Segoe UI", 9.5f);
             AutoScaleMode = AutoScaleMode.Dpi;
             AutoScaleDimensions = new SizeF(96f, 96f);
-            ClientSize = new Size(980, 624);
+            ClientSize = new Size(980, 646);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             var header = new Panel { Location = new Point(0, 0), Size = new Size(980, 118), BackColor = Koyu, Tag = "baslik" };
@@ -6791,13 +6822,21 @@ namespace Technoscope
             var chkTepsi = new CheckBox { Text = Dil.T("Çarpıya basınca kapanmasın, saatin yanında çalışsın (tuş penceresi açık kalır)", "Close button keeps it running next to the clock (button window stays open)", "Schließen: neben der Uhr weiterlaufen (Tastenfenster bleibt offen)"), Location = new Point(14, 596), AutoSize = true, Checked = Tema.Tepsi };
             chkTepsi.CheckedChanged += (o, e) => { Tema.Tepsi = chkTepsi.Checked; Kaydet(); };
             Controls.Add(chkTepsi);
+            var chkBaslat = new CheckBox { Text = Dil.T("Windows ile başlat", "Start with Windows", "Mit Windows starten"), Location = new Point(14, 618), AutoSize = true, Checked = WindowsBaslat.Acik };
+            chkBaslat.CheckedChanged += (o, e) =>
+            {
+                try { WindowsBaslat.Ayarla(chkBaslat.Checked); }
+                catch (Exception ex) { lblAltDurum.Text = Dil.T("Ayarlanamadı: ", "Could not set: ", "Konnte nicht eingestellt werden: ") + ex.Message; }
+            };
+            Controls.Add(chkBaslat);
             // vMix sayfası dışında adres satırı yoktur: onay kutusu yukarı çıkar, pencere kısalır
             Load += (o, e) =>
             {
-                int ust = chkTepsi.Top, alt = ClientSize.Height - chkTepsi.Top, dugmeUst = btnKisayol.Top;
+                int ust = chkTepsi.Top, alt = ClientSize.Height - chkTepsi.Top, dugmeUst = btnKisayol.Top, ara = chkBaslat.Top - chkTepsi.Top;
                 altDuzen = () =>
                 {
                     chkTepsi.Top = A.Tus.Sayfa == 0 ? (int)Math.Round(ust * olcek) : lblAdres.Top;
+                    chkBaslat.Top = chkTepsi.Top + (int)Math.Round(ara * olcek);
                     foreach (var d in altDugmeler) d.Top = A.Tus.Sayfa == 0 ? (int)Math.Round(dugmeUst * olcek) : p.Bottom + 2;
                     ClientSize = new Size(ClientSize.Width, chkTepsi.Top + alt);
                 };
@@ -8592,6 +8631,12 @@ namespace Technoscope
                             lc.Sec(2, true, false); lc.Sec(0, true, false); bool tek = lc.Hedefler().SequenceEqual(new[] { 0, 1, 3 });
                             lc.Sec(2, false, false);
                             kontrol(aralik && tek && lc.Hedefler().SequenceEqual(new[] { 2 }), "Listede Ctrl ve Shift ile birden çok satır seçilir");
+                        {
+                            var eskiAd = WindowsBaslat.Ad; WindowsBaslat.Ad = "Technoscope Deck (test)";
+                            WindowsBaslat.Ayarla(true); bool acik = WindowsBaslat.Acik; WindowsBaslat.Ayarla(false);
+                            kontrol(acik && !WindowsBaslat.Acik, "Windows ile başlat açılıp kapanır");
+                            WindowsBaslat.Ad = eskiAd;
+                        }
                         {
                             var sd = Path.Combine(Path.GetTempPath(), "deck-surum-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(sd);
                             foreach (var x in new[] { "Arac_v1.9.exe", "Arac_v1.10.exe", "Baska_v9.0.exe", "Duz.exe" }) File.WriteAllText(Path.Combine(sd, x), "x");

@@ -117,6 +117,7 @@ Das Token wird auf diesem Rechner verschlüsselt gespeichert und ist nicht Teil 
 ## Verknüpfung, Updates, Sprache {#program}
 
 - **Verknüpfung:** öffnet nach einem Update die neue Version.
+- **Mit Windows starten:** wenn angehakt, startet Deck mit dem Computer; nach einem Update die neue Version.
 - **Schließen: neben der Uhr weiterlaufen:** das Kästchen unten im Hauptfenster. Ist es angehakt, blendet das Schließen nur das Hauptfenster aus; Tastenfenster und Kürzel arbeiten weiter. Ein Klick auf das Symbol neben der Uhr holt das Programm zurück; Rechtsklick und **Beenden** schließt es ganz.
 - **Nach Updates suchen:** oben rechts. Eine neue Version wird nur mit Ihrer Zustimmung geladen; die Einstellungen bleiben erhalten.
 - Oben rechts Sprache (Türkçe, English, Deutsch) und helles / dunkles Design wählen.
