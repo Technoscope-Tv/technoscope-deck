@@ -4349,7 +4349,7 @@ namespace Technoscope
                     {
                         float kenar = 10 * k, bas = ad != "" ? Math.Min(32 * k, r.Height / (idler.Length + 1)) : 0;
                         if (bas > 0) yaz(ad, Brushes.White, new RectangleF(r.X + kenar, r.Y + 4 * k, r.Width - 2 * kenar, bas), bas * 0.75f, StringAlignment.Center);
-                        float satir = Math.Min(36 * k, (r.Height - bas - 2 * kenar) / idler.Length), y = r.Y + kenar + bas;
+                        float satir = Math.Min(r.Width * 0.11f, (r.Height - bas - 2 * kenar) / idler.Length), y = r.Y + kenar + bas;   // yazı kutuyla büyür
                         foreach (var id in idler)
                         {
                             var v = Sensorler.Bul(id);
