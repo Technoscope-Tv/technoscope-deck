@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.21.0.0")]
-[assembly: AssemblyFileVersion("1.21.0.0")]
+[assembly: AssemblyVersion("1.22.0.0")]
+[assembly: AssemblyFileVersion("1.22.0.0")]
 
 namespace Technoscope
 {
@@ -4078,8 +4078,10 @@ namespace Technoscope
             else if (!bos && t.Tur == "ha")
             {
                 var v = HomeAssistant.Bak(t.Giris);
-                if (HomeAssistant.Kamera(t.Giris) && !Ayar && GorunenKamera == t.Giris) zemin = Color.FromArgb(46, 110, 220);   // sağda görünen kamera
-                isim = t.Yazi.Trim() != "" ? t.Yazi.Trim() : v != null && v.Ad != "" ? v.Ad : t.Giris == "" ? Dil.T("Cihaz seç", "Choose device", "Gerät wählen") : t.Giris;
+                // Kamera tuşu öbür tuşlar gibi durur: mavi zemin, üstte "KAMERA"
+                if (HomeAssistant.Kamera(t.Giris)) { zemin = Color.FromArgb(46, 110, 220); ust = Dil.T("KAMERA", "CAMERA", "KAMERA"); }
+                // Ad kutusu boşsa tuşta yazı olmaz
+                isim = t.Giris == "" ? Dil.T("Cihaz seç", "Choose device", "Gerät wählen") : t.Yazi.Trim();
                 if (t.Giris == "" || !HomeAssistant.Ayarli) isimRenk = Color.FromArgb(255, 170, 70);
                 if (v != null && !HomeAssistant.Durumsuz(t.Giris))
                 {
@@ -4197,6 +4199,7 @@ namespace Technoscope
                         using (var f = new Font("Arial", 19 * k, FontStyle.Bold, GraphicsUnit.Pixel)) using (var of2 = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                             g.DrawString(Dil.T("BASILI TUT", "HOLD", "HALTEN"), f, Brushes.White, new RectangleF(r.X, r.Y + 112 * k, r.Width, 35 * k), of2);
                     }
+                    if (t.Tur == "ha" && !Ayar && GorunenKamera == t.Giris && HomeAssistant.Kamera(t.Giris)) using (var p = new Pen(Color.White, 12 * k)) g.DrawPath(p, yol);   // görüntüsü açık olan kamera
                     if (basili == yer) using (var f = new SolidBrush(Color.FromArgb(90, 0, 0, 0))) g.FillRectangle(f, r);
                     else if (uzerinde == yer) using (var f = new SolidBrush(Color.FromArgb(28, 255, 255, 255))) g.FillRectangle(f, r);
                     g.Restore(eski);
