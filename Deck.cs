@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.29.0.0")]
-[assembly: AssemblyFileVersion("1.29.0.0")]
+[assembly: AssemblyVersion("1.30.0.0")]
+[assembly: AssemblyFileVersion("1.30.0.0")]
 
 namespace Technoscope
 {
@@ -759,7 +759,7 @@ namespace Technoscope
         public static List<string> Turler(bool vmixSayfasi, bool evSayfasi = false)
         {
             if (evSayfasi) return new List<string> { "", "ha", "sayfa", "logo" };
-            var l = vmixSayfasi ? new List<string> { "", "onizle", "yayin", "islev", "panel", "vm", "altyazi", "sayfa", "logo" } : new List<string> { "", "cihaz", "sayfa", "sistem", "pencere", "logo" };
+            var l = vmixSayfasi ? new List<string> { "", "onizle", "yayin", "islev", "panel", "vm", "altyazi", "sayfa", "sistem", "logo" } : new List<string> { "", "cihaz", "sayfa", "sistem", "pencere", "logo" };
             return l;
         }
         public static string Yer(int satir, int sutun) { return satir + "," + sutun; }
@@ -7734,7 +7734,7 @@ namespace Technoscope
                     kontrol(act.Count == adlar.Length && act.All(x => x.Tur == "sistem" && (x.Gecis == "smetin" ? x.Giris.EndsWith("\n") : Sistem.Kodlar(x.Giris).Count > 0)) && act.Any(x => x.Yazi == "SNAP" && Sistem.Kodlar(x.Giris).SequenceEqual(new[] { 0x78 })), "AutoCAD tuşları yedekten alınır");
                 }
                 kontrol(AdCeviri.Cevir("SES GİRİŞ ÇIKIŞ", 0, 1) == "AUDIO IN OUT" && AdCeviri.Cevir("SES GİRİŞ ÇIKIŞ", 0, 2) == "AUDIO EIN AUS" && AdCeviri.Cevir("Audio In", 1, 0) == "Ses Giriş" && AdCeviri.Cevir("REAPER Müzik", 0, 2) == "REAPER Musik" && AdCeviri.Cevir("CAD", 0, 1) == "CAD", "Sayfa adları dile göre çevrilir, özel adlar kalır");
-                kontrol(!TusAyar.Turler(false).Any(x => x == "onizle" || x == "yayin" || x == "islev" || x == "panel" || x == "efekt" || x == "vm" || x == "altyazi") && !TusAyar.Turler(true).Any(x => x == "sistem" || x == "cihaz") && TusAyar.Turler(true).Contains("vm") && TusAyar.Turler(true).Contains("altyazi"), "vMix tuş türleri yalnız vMix sayfasında");
+                kontrol(!TusAyar.Turler(false).Any(x => x == "onizle" || x == "yayin" || x == "islev" || x == "panel" || x == "efekt" || x == "vm" || x == "altyazi") && !TusAyar.Turler(true).Contains("cihaz") && TusAyar.Turler(true).Contains("sistem") && TusAyar.Turler(true).Contains("vm") && TusAyar.Turler(true).Contains("altyazi"), "vMix tuş türleri yalnız vMix sayfasında");
                 {
                     var cs = new Ayar(); cs.Tus.SayfaSayisi(4); cs.Tus.Sayfa = 1; bool once = cs.Tus.SesSayfasi; cs.Tus.Bilgi(3).Ad = "SES GİRİŞ"; cs.Tus.Bilgi(3).AdDil = 2;
                     cs.Tus.Cihazlar = new List<TusAyar.CihazSesi> { new TusAyar.CihazSesi { Giris = true, Id = "{0.0.1}.{x}", Ad = "Mikrofon (Brio 500)" } };
