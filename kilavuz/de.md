@@ -138,7 +138,7 @@ Das Token wird auf diesem Rechner verschlüsselt gespeichert und ist nicht Teil 
 
 ## Sensor-Taste
 
-**Tastentyp: Sensor** zeigt Werte des Computers. **Ansicht: Ein Wert** zeigt einen Wert groß; **Liste** zeigt die gewählten Werte untereinander (Breite und Höhe in Tasten; es werden nur leere Plätze belegt). Jeder Wert kann eine eigene Farbe haben (auch der Name erscheint so): beim einzelnen Wert das Feld **Farbe**, in der Liste die Zeile wählen und **Farbe** drücken. Mit **Name** lässt sich eine Zeile umbenennen. Netzwerkkarten erscheinen mit ihren Verbindungsnamen aus Windows.
+**Tastentyp: Sensor** zeigt Werte des Computers. **Ansicht: Ein Wert** zeigt einen Wert groß; **Liste** zeigt die gewählten Werte untereinander (Breite und Höhe in Tasten; es werden nur leere Plätze belegt). Jeder Wert kann eine eigene Farbe haben (auch der Name erscheint so): beim einzelnen Wert das Feld **Farbe**, in der Liste die Zeile wählen und **Farbe** drücken (mehrere Zeilen mit Strg oder Umschalt). Mit **Name** lässt sich eine Zeile umbenennen. Netzwerkkarten erscheinen mit ihren Verbindungsnamen aus Windows.
 
 Datum, Uhrzeit, Laufzeit, CPU-Last, RAM, Datenträgerbelegung, Name von Mainboard und BIOS sowie IP-Adresse und Tempo aller Netzwerkkarten funktionieren sofort; kein anderes Programm nötig. **Internet Download / Upload** folgen von selbst der Karte mit Internetverbindung. Die **WAN-IP** wird nur, wenn Sie sie gewählt haben, bei api.ipify.org abgefragt.
 

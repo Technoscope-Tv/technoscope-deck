@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.3.0.0")]
-[assembly: AssemblyFileVersion("3.3.0.0")]
+[assembly: AssemblyVersion("3.4.0.0")]
+[assembly: AssemblyFileVersion("3.4.0.0")]
 
 namespace Technoscope
 {
@@ -3662,9 +3662,31 @@ namespace Technoscope
         {
             int ust = TopIndex; izinli = true; BeginUpdate(); Items.RemoveAt(i); Items.Insert(i, yazi); SetItemChecked(i, true); SelectedIndex = i; EndUpdate(); izinli = false; TopIndex = ust;
         }
+        // v3.4: Ctrl ile tek tek, Shift ile aralık seçilir (CheckedListBox'ın kendi çoklu seçimi yoktur)
+        public HashSet<string> Coklu = new HashSet<string>(); int dayanak;
+        public void Sec(int i, bool ctrl, bool shift)
+        {
+            if (i < 0 || i >= Sira.Count) return;
+            if (shift) { if (!ctrl) Coklu.Clear(); for (int j = Math.Min(dayanak, i); j <= Math.Max(dayanak, i); j++) if (j < Sira.Count) Coklu.Add(Sira[j]); }
+            else { if (ctrl) { if (!Coklu.Remove(Sira[i])) Coklu.Add(Sira[i]); } else { Coklu.Clear(); Coklu.Add(Sira[i]); } dayanak = i; }
+            Invalidate();
+        }
+        // Rengin uygulanacağı satırlar: seçili olanlar, yoksa üzerinde durulan
+        public List<int> Hedefler()
+        {
+            var l = Enumerable.Range(0, Sira.Count).Where(i => Coklu.Contains(Sira[i])).ToList();
+            if (l.Count == 0 && SelectedIndex >= 0) l.Add(SelectedIndex);
+            return l;
+        }
         public Color RenkAl(int i) { Color c; return Renkler.TryGetValue(Sira[i], out c) ? c : Color.White; }
         protected override void OnDrawItem(DrawItemEventArgs e)
         {
+            if (Coklu.Count > 0 && e.Index >= 0 && e.Index < Sira.Count)
+            {
+                bool sec = Coklu.Contains(Sira[e.Index]);
+                e = new DrawItemEventArgs(e.Graphics, e.Font, e.Bounds, e.Index, sec ? e.State | DrawItemState.Selected : e.State & ~DrawItemState.Selected,
+                    sec ? SystemColors.HighlightText : ForeColor, sec ? SystemColors.Highlight : BackColor);
+            }
             base.OnDrawItem(e);
             if (e.Index < 0 || e.Index >= Sira.Count || !GetItemChecked(e.Index)) return;
             var k = new Rectangle(e.Bounds.Right - e.Bounds.Height - 6, e.Bounds.Y + 3, e.Bounds.Height - 6, e.Bounds.Height - 7);
@@ -3691,13 +3713,18 @@ namespace Technoscope
                 int x = unchecked((short)(long)m.LParam), y = unchecked((short)((long)m.LParam >> 16));
                 kutuda = x >= 0 && x < ItemHeight + 2;
                 tutulan = kutuda ? -1 : IndexFromPoint(x, y);
+                if (!kutuda)
+                {
+                    bool ctrl = (ModifierKeys & Keys.Control) != 0, shift = (ModifierKeys & Keys.Shift) != 0;
+                    Sec(tutulan, ctrl, shift); if (ctrl || shift) tutulan = -1;   // seçerken sürükleme olmaz
+                }
             }
             base.WndProc(ref m);
             if (m.Msg == 0x200 && ((long)m.WParam & 1) != 0 && tutulan >= 0)   // sol düğme basılıyken fare oynadı
                 Surukle(unchecked((short)(long)m.LParam), unchecked((short)((long)m.LParam >> 16)));
             if (m.Msg == 0x202 || m.Msg == 0x215) { tutulan = -1; Cursor = Cursors.Default; }
         }
-        protected override void OnKeyDown(KeyEventArgs e) { bosluk = e.KeyCode == Keys.Space; base.OnKeyDown(e); }
+        protected override void OnKeyDown(KeyEventArgs e) { bosluk = e.KeyCode == Keys.Space; if (e.KeyCode >= Keys.PageUp && e.KeyCode <= Keys.Down) { Coklu.Clear(); Invalidate(); } base.OnKeyDown(e); }
         protected override void OnKeyUp(KeyEventArgs e) { base.OnKeyUp(e); bosluk = false; }
         protected override void OnItemCheck(ItemCheckEventArgs e)
         {
@@ -7653,7 +7680,7 @@ namespace Technoscope
                 var asagi = new Button { Text = "▼", Location = new Point(58, 466), Size = new Size(40, 30) };
                 yukari.Click += (o, e) => lb.Tasi(lb.SelectedIndex, lb.SelectedIndex - 1); asagi.Click += (o, e) => lb.Tasi(lb.SelectedIndex, lb.SelectedIndex + 1);
                 var renk = new Button { Text = Dil.T("Renk", "Color", "Farbe"), Location = new Point(104, 466), Size = new Size(76, 30) };
-                renk.Click += (o, e) => { int i = lb.SelectedIndex; if (i < 0) return; var c = RenkSor(lb.RenkAl(i)); if (c != null) { lb.Renkler[lb.Sira[i]] = c.Value; lb.Invalidate(); } };
+                renk.Click += (o, e) => { var h = lb.Hedefler(); if (h.Count == 0) return; var c = RenkSor(lb.RenkAl(h[0])); if (c != null) { foreach (var i in h) lb.Renkler[lb.Sira[i]] = c.Value; lb.Invalidate(); } };
                 var adDugme = new Button { Text = Dil.T("Ad", "Name", "Name"), Location = new Point(186, 466), Size = new Size(76, 30) };
                 adDugme.Click += (o, e) =>
                 {
@@ -7661,7 +7688,7 @@ namespace Technoscope
                     var yeniAd = AdSor(lb.Adlar.ContainsKey(id) ? lb.Adlar[id] : ""); if (yeniAd == null) return;
                     lb.Adlar[id] = yeniAd; lb.YaziDegistir(i, satirYazi(id, yeniAd));
                 };
-                var ip2 = new Label { Text = Dil.T("Adından tutup sürükleyin", "Drag a row by its name", "Zeile am Namen ziehen"), Location = new Point(268, 473), Size = new Size(214, 20), Tag = "sabit", ForeColor = Tema.Ikincil };
+                var ip2 = new Label { Text = Dil.T("Sürükle · Ctrl / Shift ile seç", "Drag · Ctrl / Shift to select", "Ziehen · Strg / Umschalt"), Location = new Point(268, 473), Size = new Size(214, 20), Tag = "sabit", ForeColor = Tema.Ikincil };
                 f.Controls.Add(ip2);
                 var tamam = new Button { Text = Dil.T("Tamam", "OK", "OK"), DialogResult = DialogResult.OK, Location = new Point(492, 466), Size = new Size(90, 30) };
                 var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(588, 466), Size = new Size(90, 30) };
@@ -8532,6 +8559,13 @@ namespace Technoscope
                                 lb.Tasi(0, 2); kontrol(lb.Sira.SequenceEqual(new[] { "a", "c", "b" }) && lb.Secilenler().SequenceEqual(new[] { "c", "b" }), "Ok düğmeleriyle taşınan satırın tiki kalır");
                                 f.Close();
                             }
+                        {
+                            var lc = new SiraListesi(); foreach (var x in new[] { "a", "b", "c", "d" }) lc.Ekle(x, x, false);
+                            lc.Sec(1, false, false); lc.Sec(3, false, true); bool aralik = lc.Hedefler().SequenceEqual(new[] { 1, 2, 3 });
+                            lc.Sec(2, true, false); lc.Sec(0, true, false); bool tek = lc.Hedefler().SequenceEqual(new[] { 0, 1, 3 });
+                            lc.Sec(2, false, false);
+                            kontrol(aralik && tek && lc.Hedefler().SequenceEqual(new[] { 2 }), "Listede Ctrl ve Shift ile birden çok satır seçilir");
+                        }
                         kontrol(gk != null && gk.Tur == "sensor" && gk.Gecis == "liste" && gk.Giris == "TCPU;D:saat" && en == 3 && boy == 3 && geri.Kaplananlar().Count == 8 && Birakma.IlkBos(geri) == "0,3", "Sensör listesi kaydedilir, boş yerleri kaplar, dolu tuşu örtmez (" + en + "x" + boy + ")");
                         {
                             var boyA = new TusAyar(); boyA.T["0,0"] = new VmixTus { Tur = "sistem", Gecis = "slogo", Ad = "@ik-msol", Boy = 60 };

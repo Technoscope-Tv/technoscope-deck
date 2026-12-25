@@ -138,7 +138,7 @@ The token is stored encrypted on this computer and is not part of backups; enter
 
 ## Sensor button
 
-**Button type: Sensor** shows values of the computer. **View: Single value** shows one value large; **List** shows the chosen values one below the other (width and height are given in buttons; it covers only empty places). Each value can have its own color (the name uses it too): the **Color** box for a single value; in a list select the row and press **Color**. Rename a row of a list with the **Name** button. Network adapters appear under their connection names in Windows.
+**Button type: Sensor** shows values of the computer. **View: Single value** shows one value large; **List** shows the chosen values one below the other (width and height are given in buttons; it covers only empty places). Each value can have its own color (the name uses it too): the **Color** box for a single value; in a list select the row and press **Color** (select several rows with Ctrl or Shift). Rename a row of a list with the **Name** button. Network adapters appear under their connection names in Windows.
 
 Date, time, up time, CPU load, RAM, disk usage, motherboard and BIOS name, and the IP address and speed of every network adapter work right away; no other program is needed. **Internet download / upload** follow the adapter connected to the internet by themselves. **WAN IP** is found by asking api.ipify.org, only if you have chosen it.
 

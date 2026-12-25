@@ -138,7 +138,7 @@ Anahtar bu bilgisayarda şifreli saklanır, yedeğe girmez; başka bilgisayarda 
 
 ## Sensör tuşu
 
-**Tuş türü: Sensör** bilgisayarın değerlerini gösterir. **Görünüş: Tek değer** bir değeri büyük yazar; **Liste** seçtiğiniz değerleri alt alta yazar (genişlik ve yüksekliği tuş sayısıyla verilir, yalnız boş yerleri kaplar). Her değere ayrı renk verebilirsiniz (ad da aynı renkte yazar): tek değerde **Renk** kutusu, listede satırı seçip **Renk** düğmesi. Listede bir satırın adını **Ad** düğmesiyle değiştirebilirsiniz. Ağ kartları Windows’taki bağlantı adlarıyla görünür.
+**Tuş türü: Sensör** bilgisayarın değerlerini gösterir. **Görünüş: Tek değer** bir değeri büyük yazar; **Liste** seçtiğiniz değerleri alt alta yazar (genişlik ve yüksekliği tuş sayısıyla verilir, yalnız boş yerleri kaplar). Her değere ayrı renk verebilirsiniz (ad da aynı renkte yazar): tek değerde **Renk** kutusu, listede satırı seçip **Renk** düğmesi (Ctrl ya da Shift ile birkaç satır birden seçebilirsiniz). Listede bir satırın adını **Ad** düğmesiyle değiştirebilirsiniz. Ağ kartları Windows’taki bağlantı adlarıyla görünür.
 
 Tarih, saat, açık kalma, CPU yükü, RAM, disk doluluğu, anakart ve BIOS adı, bütün ağ kartlarının IP adresi ve hızı hemen çalışır; başka program gerekmez. **İnternet indirme / yükleme** internete bağlı kartı kendiliğinden izler. **WAN IP** yalnız seçtiyseniz api.ipify.org adresine sorularak bulunur.
 
