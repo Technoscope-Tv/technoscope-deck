@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.4.0.0")]
-[assembly: AssemblyFileVersion("3.4.0.0")]
+[assembly: AssemblyVersion("3.5.0.0")]
+[assembly: AssemblyFileVersion("3.5.0.0")]
 
 namespace Technoscope
 {
@@ -1746,12 +1746,12 @@ namespace Technoscope
             logo = TusLogo.Al(yol); tekRenk = TusLogo.TekRenk(yol);
             var h = TusLogo.Hazir.FirstOrDefault(x => x[0] == yol);
             Text = logo == null ? yalniz ? Dil.T("Logo seç…", "Choose logo…", "Logo wählen…") : Dil.T("Varsayılan · logo seç…", "Default · choose logo…", "Standard · Logo wählen…") : h != null ? TusLogo.HazirAd(h) : LogoKitap.Ad(yol) != "" ? LogoKitap.Ad(yol) : Dil.T("Kendi resmim", "My picture", "Eigenes Bild");
-            Padding = new Padding(logo == null ? 4 : Height * 2, 0, 0, 0); Invalidate();
+            Padding = new Padding(logo == null ? 4 : Height + 12, 0, 0, 0); Invalidate();
         }
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
-            if (logo != null) LogoSec.Sigdir(e.Graphics, logo, tekRenk, new RectangleF(5, 4, Height * 2 - 8, Height - 8));
+            if (logo != null) LogoSec.Sigdir(e.Graphics, logo, tekRenk, new RectangleF(5, 4, Height + 2, Height - 8));
         }
     }
 
@@ -7090,10 +7090,11 @@ namespace Technoscope
                 btnLogo.Top = (yalnizLogo ? cmbGecis.Top : gecis ? txtYazi.Top : nudSure2.Top) - 1; txtYazi.Visible = !gecis && !yalnizLogo;
                 etiketler[4].Text = gecis ? "Logo" : yalnizLogo ? "" : adIsim;
                 btnLogo.Visible = komut || gecis;
-                // Küçült / büyüt yalnız tuşta bir resim varsa görünür; logo düğmesi onlara yer açar
+                // Küçült / büyüt yalnız tuşta bir resim varsa görünür
                 bool resimli = btnLogo.Visible && (TusLogo.Al(t.Ad) != null || t.Tur == "vm" && t.Ad == "" || t.Tur == "sistem" && (t.Gecis == "sprogram" || t.Gecis == "sdosya") && t.Giris.Trim() != "");
-                btnLogo.Width = resimli ? w2 - 64 : w2;
-                btnKucult.Location = new Point(x2 + w2 - 62, btnLogo.Top); btnBuyut.Location = new Point(x2 + w2 - 30, btnLogo.Top);
+                // "Logo" yazısının yanında durur; yer, ekran ölçeğine göre büyümüş düğmelerden hesaplanır
+                btnBuyut.Location = new Point(btnLogo.Left - btnBuyut.Width - 6, btnLogo.Top); btnKucult.Location = new Point(btnBuyut.Left - btnKucult.Width - 2, btnLogo.Top);
+                if (resimli) { btnKucult.BringToFront(); btnBuyut.BringToFront(); }
                 btnKucult.Visible = btnBuyut.Visible = resimli; btnKucult.Enabled = t.Boy > VmixTus.EnKucukBoy; btnBuyut.Enabled = t.Boy < VmixTus.EnBuyukBoy;
                 btnLogo.Goster(t.Ad, yalnizLogo);
                 if (komut) nudSure2.Visible = lblSure.Visible = false;
