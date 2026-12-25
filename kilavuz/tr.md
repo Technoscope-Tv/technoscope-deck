@@ -97,6 +97,15 @@ Sütun × satır, tuş boyutu, çerçeve ve renkler, opaklık, **aç / gizle kı
 
 **Stream Deck'ten al…** ile bir Stream Deck yedeği (`.streamDeckProfilesBackup` ya da `.streamDeckProfile`) seçin. Kamil vMix Panel eklentisinin tuşları, ses efekti ve kulaklık tuşları, DaVinci Resolve ve AutoCAD tuşları gibi desteklenenler alınır; alınamayanların sayısı altta yazar. DaVinci ve AutoCAD tuşları o programların varsayılan kısayollarına çevrilir ve program öndeyken çalışır. Resmî vMix eklentisinin tuş ayarları yedeğin içinde bulunmaz.
 
+## Home Assistant {#evotomasyonu}
+
+vMix sayfası dışındaki bir sayfada boş tuşa tıklayın, **Tuş türü: Home Assistant** seçin.
+
+1. **Bağlantı…**: Home Assistant adresinizi ve erişim anahtarınızı yazın. Anahtar: Home Assistant'ta sol altta adınız → **Güvenlik** → **Uzun ömürlü erişim anahtarları** → **Anahtar oluştur**. **Dene** ile kontrol edin.
+2. **Cihaz** listesinden ışık, priz, sahne, betik, perde, kilit vb. seçin. Adı tuşa kendiliğinden yazılır; değiştirebilirsiniz.
+
+Açık cihazın tuşu turuncu olur ve üstünde **AÇIK** yazar. Kilit ve perde / garaj kapısı yanlışlıkla açılmasın diye **basılı tutulur**. Anahtar bu bilgisayarda şifreli saklanır, yedeğe girmez; başka bilgisayarda yeniden girin.
+
 ## Yedek {#yedek}
 
 **Yedek al…** bütün sayfaları, resimleri, ses efektlerini ve açılan belgeleri tek dosyaya koyar. Programlar ve klasörler dosyaya girmez; hangileri olduğu size söylenir. **Yedek yükle…** buradaki sayfaların yerine yedektekileri koyar.

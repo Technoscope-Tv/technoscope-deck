@@ -26,7 +26,7 @@ jobs:
           $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
           $exe = "${ad}_$v.exe"
           & $csc /nologo /target:winexe /platform:anycpu /optimize+ /langversion:7.3 /codepage:65001 `
-            /lib:$fw /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.IO.Compression.dll /r:System.Xml.dll `
+            /lib:$fw /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.IO.Compression.dll /r:System.Xml.dll /r:System.Security.dll `
             /win32icon:app.ico /resource:logo_small.png,logo.png /resource:ikon\gecisler.png,gecisler.png /resource:ikon\platformlar.png,platformlar.png /resource:ikon\logolar.png,logolar.png /resource:ikon\sozluk.txt,sozluk.txt /resource:ikon\ikonlar.zip,ikonlar.zip /resource:ikon\altyazi.png,altyazi.png /resource:kilavuz\tr.md,kilavuz-tr.md /resource:kilavuz\en.md,kilavuz-en.md /resource:kilavuz\de.md,kilavuz-de.md /out:$exe $kaynak
           if ($LASTEXITCODE -ne 0) { throw "Derleme başarısız" }
           "EXE=$exe" >> $env:GITHUB_ENV

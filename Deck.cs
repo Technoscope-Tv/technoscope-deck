@@ -11,6 +11,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -20,8 +21,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("1.15.0.0")]
-[assembly: AssemblyFileVersion("1.15.0.0")]
+[assembly: AssemblyVersion("1.16.0.0")]
+[assembly: AssemblyFileVersion("1.16.0.0")]
 
 namespace Technoscope
 {
@@ -88,6 +89,8 @@ namespace Technoscope
                         if (s.StartsWith("AYAR|tema|")) Koyu = s.Substring(10) == "koyu";
                         if (s == "AYAR|tuspencere|1") TusAcikti = true;
                         if (s.StartsWith("AYAR|tepsi|")) Tepsi = s.Substring(11) == "1";
+                        if (s.StartsWith("AYAR|haAdres|")) HomeAssistant.Adres = s.Substring(13);
+                        if (s.StartsWith("AYAR|haAnahtar|")) HomeAssistant.Anahtar = HomeAssistant.Coz(s.Substring(15));
                         int o; if (s.StartsWith("AYAR|olcek|") && int.TryParse(s.Substring(11), out o)) Olcek = Math.Max(70, Math.Min(300, o));
                     }
             }
@@ -344,7 +347,7 @@ namespace Technoscope
                     object profil;
                     string model = i >= 0 && dosyalar.TryGetValue(kv.Key.Substring(0, i) + "manifest.json", out profil) ? Json.Yazi(profil, "Device.Model") ?? "" : "";
                     s.Aygit = model == "UI Stream Deck" ? "Virtual Stream Deck" : "Stream Deck";
-                    s.Ornek = string.Join(", ", s.Tuslar.Values.Select(t => t.Yazi != "" ? t.Yazi : t.Tur == "efekt" || t.Tur == "vm" || t.Tur == "ses" || t.Tur == "altyazi" ? "" : t.Tur == "cihaz" ? SesCihazi.Kisa(t.Ad) : t.Tur == "sistem" ? Sistem.Etiket(t) : t.Ad).Where(x => x != "").Distinct().Take(3));
+                    s.Ornek = string.Join(", ", s.Tuslar.Values.Select(t => t.Yazi != "" ? t.Yazi : t.Tur == "efekt" || t.Tur == "vm" || t.Tur == "ses" || t.Tur == "altyazi" || t.Tur == "ha" ? "" : t.Tur == "cihaz" ? SesCihazi.Kisa(t.Ad) : t.Tur == "sistem" ? Sistem.Etiket(t) : t.Ad).Where(x => x != "").Distinct().Take(3));
                     sonuc.Add(s);
                 }
             }
@@ -722,7 +725,7 @@ namespace Technoscope
         // Tuş türü listesi: vMix sayfası ve öbür sayfalar. Panel, sayfa vMix Panel'e bağlıysa orada da çıkar
         public static List<string> Turler(bool vmixSayfasi)
         {
-            var l = vmixSayfasi ? new List<string> { "", "onizle", "yayin", "islev", "panel", "vm", "altyazi", "sayfa", "logo" } : new List<string> { "", "cihaz", "sayfa", "sistem", "pencere", "logo" };
+            var l = vmixSayfasi ? new List<string> { "", "onizle", "yayin", "islev", "panel", "vm", "altyazi", "sayfa", "logo" } : new List<string> { "", "cihaz", "sayfa", "sistem", "pencere", "ha", "logo" };
             return l;
         }
         public static string Yer(int satir, int sutun) { return satir + "," + sutun; }
@@ -792,7 +795,7 @@ namespace Technoscope
             else if (Regex.IsMatch(ad, @"^k\d+,\d+$"))
             {
                 var p = deger.Split(new[] { '|' }, 7); int no, sure, resim;
-                if (p.Length != 7 || !new[] { "onizle", "yayin", "key", "islev", "komut", "video", "ptz", "keyon", "panel", "efekt", "vm", "ses", "altyazi", "cihaz", "sayfa", "sistem" }.Contains(p[0]) || !int.TryParse(p[1], out no) || !int.TryParse(p[3], out sure) || !int.TryParse(p[4], out resim)) return;
+                if (p.Length != 7 || !new[] { "onizle", "yayin", "key", "islev", "komut", "video", "ptz", "keyon", "panel", "efekt", "vm", "ses", "altyazi", "cihaz", "sayfa", "sistem", "ha" }.Contains(p[0]) || !int.TryParse(p[1], out no) || !int.TryParse(p[3], out sure) || !int.TryParse(p[4], out resim)) return;
                 T[ad.Substring(1)] = new VmixTus
                 {
                     Tur = p[0], No = p[0] == "ptz" ? Math.Max(0, Math.Min(Ptz.EnCok, no)) : Math.Max(1, Math.Min(p[0] == "vm" ? Voicemeeter.EnCok : p[0] == "sayfa" ? TusAyar.EnCokSayfa : 8, no)), Gecis = VmixMotor.Gecisler.Any(g => g[0] == p[2]) || VmixMotor.Ekler.Any(g => g[0] == p[0] && g[1] == p[2]) ? p[2] : "cut",
@@ -900,6 +903,7 @@ namespace Technoscope
             new[] { "altyazi", "ca_buyut", "" }, new[] { "altyazi", "ca_kucult", "" }, new[] { "altyazi", "ca_alt", "" }, new[] { "altyazi", "ca_ust", "" }, new[] { "altyazi", "ca_ara", "" },
             new[] { "altyazi", "ca_orijinal", "" }, new[] { "altyazi", "ca_kaynak", "" }, new[] { "altyazi", "ca_takip", "" }, new[] { "altyazi", "ca_kilit", "" }, new[] { "altyazi", "ca_temizle", "" },
             new[] { "cihaz", "cgiris", "" }, new[] { "cihaz", "ccikis", "" },
+            new[] { "ha", "varlik", "" },
             // Stream Deck'in kendi eylemleri (vMix gerekmez)
             new[] { "sistem", "sprogram", "" }, new[] { "sistem", "sdosya", "" }, new[] { "sistem", "sweb", "" }, new[] { "sistem", "skisayol", "" }, new[] { "sistem", "smetin", "" }, new[] { "sistem", "slogo", "" },
             new[] { "sistem", "mplay", "" }, new[] { "sistem", "msonraki", "" }, new[] { "sistem", "monceki", "" }, new[] { "sistem", "msesac", "" }, new[] { "sistem", "mseskis", "" }, new[] { "sistem", "msessiz", "" },
@@ -915,6 +919,7 @@ namespace Technoscope
         {
             if (PanelTus.Ad(id) != null) return "Panel: " + PanelTus.UzunAd(id);
             if (id.StartsWith("ca_")) return CanliAltyazi.UzunAd(id.Substring(3));
+            if (id == "varlik") return "Home Assistant";
             if (id == "ackapat") return Dil.T("Mikrofon: ses aç / kapat", "Microphone: audio on / off", "Mikrofon: Ton ein / aus");
             if (Sistem.Liste.Any(x => x[0] == id)) return Sistem.UzunAd(id);
             if (id == "sayfagit") return Dil.T("Sayfaya git", "Go to page", "Zu Seite gehen");
@@ -1184,6 +1189,7 @@ namespace Technoscope
         public static void Bas(string yer, VmixTus t)
         {
             if (t.Tur == "panel") { if (!PanelTus.Bas(t)) HataVer(yer); Surum++; return; }
+            if (t.Tur == "ha") { HomeAssistant.Bas(t.Giris, () => HataVer(yer)); Surum++; return; }
             if (t.Tur == "sistem") { if (!Sistem.Calistir(t, () => HataVer(yer))) HataVer(yer); Surum++; return; }
             if (t.Tur == "sayfa") { if (AnaForm.Etkin == null || !AnaForm.Etkin.SayfaGit(t)) HataVer(yer); Surum++; return; }
             if (t.Tur == "altyazi") { if (!CanliAltyazi.Bas(t.Gecis.Substring(3), t.Gecis == "ca_kayit" ? t.Ad : t.Giris)) HataVer(yer); Surum++; return; }
@@ -1221,7 +1227,7 @@ namespace Technoscope
         }
 
         // Kayıt / stream yalnız basılı tutunca başlar ve durur (yanlışlıkla basılmasın)
-        public static bool BasiliIster(VmixTus t) { return t.Tur == "komut" && (t.Gecis == "kayit" || t.Gecis == "stream") || PanelTus.Tutulur(t); }
+        public static bool BasiliIster(VmixTus t) { return t.Tur == "komut" && (t.Gecis == "kayit" || t.Gecis == "stream") || PanelTus.Tutulur(t) || t.Tur == "ha" && HomeAssistant.Tutulur(t.Giris); }
         public static bool Durdurulur(VmixTus t, Durum s) { return t.Tur == "komut" && (t.Gecis == "kayit" && s.Kayit || t.Gecis == "stream" && StreamAcik(t, s)); }
         public static string DurdurSorgusu(VmixTus t) { return t.Gecis == "kayit" ? "?Function=StopRecording" : "?Function=StopStreaming" + StreamEki(t); }
         // Stream tuşu: Giris "1"…"5" ise yalnız o stream, boşsa hepsi (API'de numara 0'dan başlar)
@@ -3121,7 +3127,7 @@ namespace Technoscope
             };
             foreach (var t in kopya.Sayfalar.SelectMany(x => x.Values))
             {
-                if (t.Ad != "" && (t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm" || t.Tur == "islev" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "ses" || t.Tur == "sistem" || t.Tur == "sayfa")) t.Ad = koy(t.Ad);
+                if (t.Ad != "" && (t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm" || t.Tur == "islev" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "ses" || t.Tur == "sistem" || t.Tur == "sayfa" || t.Tur == "ha")) t.Ad = koy(t.Ad);
                 if (t.Tur == "efekt" && t.Giris != "") { var y = koy(t.Giris); if (y == t.Giris) eksik.Add(t.Giris); t.Giris = y; }
                 if (t.Tur == "sistem" && (t.Gecis == "sdosya" || t.Gecis == "sprogram") && t.Giris != "")
                 {
@@ -3800,6 +3806,17 @@ namespace Technoscope
         protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); FareCik(); }
         public void FareCik() { if (uzerinde != "") { uzerinde = ""; Tazele(); } }
 
+        static void EvIkonu(Graphics g, RectangleF r, float k)
+        {
+            using (var p = new Pen(Color.White, 7 * k) { LineJoin = System.Drawing.Drawing2D.LineJoin.Round, StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
+            {
+                Func<float, float, PointF> n = (x, y) => new PointF(r.X + x * k, r.Y + y * k);
+                g.DrawLines(p, new[] { n(42, 70), n(72, 42), n(102, 70) });
+                g.DrawLines(p, new[] { n(51, 66), n(51, 101), n(93, 101), n(93, 66) });
+                g.DrawLines(p, new[] { n(65, 101), n(65, 82), n(79, 82), n(79, 101) });
+            }
+        }
+
         static bool IkonCiz(Graphics g, VmixTus t, RectangleF r)
         {
             if (!ikonBakildi)
@@ -3992,6 +4009,19 @@ namespace Technoscope
                 if (d >= 0) zemin = d == 1 ? Color.FromArgb(200, 36, 30) : Color.FromArgb(27, 128, 56);
                 else { ust = "Voicemeeter?"; isimRenk = Color.FromArgb(255, 170, 70); }
             }
+            else if (!bos && t.Tur == "ha")
+            {
+                var v = HomeAssistant.Bak(t.Giris);
+                isim = t.Yazi.Trim() != "" ? t.Yazi.Trim() : v != null && v.Ad != "" ? v.Ad : t.Giris == "" ? Dil.T("Cihaz seç", "Choose device", "Gerät wählen") : t.Giris;
+                if (t.Giris == "" || !HomeAssistant.Ayarli) isimRenk = Color.FromArgb(255, 170, 70);
+                if (v != null && !HomeAssistant.Durumsuz(t.Giris))
+                {
+                    bool kilit = HomeAssistant.Alan(t.Giris) == "lock", perde = HomeAssistant.Alan(t.Giris) == "cover", on = HomeAssistant.Acik(v.Durum);
+                    ust = v.Durum == "unavailable" || v.Durum == "unknown" ? Dil.T("YOK", "UNAVAILABLE", "FEHLT") : kilit ? (v.Durum == "locked" ? Dil.T("KİLİTLİ", "LOCKED", "VERRIEGELT") : Dil.T("KİLİT AÇIK", "UNLOCKED", "OFFEN"))
+                        : perde || HomeAssistant.Alan(t.Giris) == "automation" ? (on ? Dil.T("AÇIK", perde ? "OPEN" : "ON", perde ? "OFFEN" : "AN") : Dil.T("KAPALI", perde ? "CLOSED" : "OFF", perde ? "ZU" : "AUS")) : on ? Dil.T("AÇIK", "ON", "AN") : Dil.T("KAPALI", "OFF", "AUS");
+                    if (on) zemin = Color.FromArgb(196, 128, 0);
+                }
+            }
             else if (!bos && t.Tur == "panel")
             {
                 isim = t.Yazi.Trim() != "" ? t.Yazi.Trim() : PanelTus.Etiket(t);
@@ -4041,7 +4071,7 @@ namespace Technoscope
                     else if (t.Tur == "ptz")
                         using (var f = new Font("Arial", 56 * k, FontStyle.Bold, GraphicsUnit.Pixel)) using (var of2 = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                             g.DrawString(t.No.ToString(), f, Brushes.White, new RectangleF(r.X, r.Y + 28 * k, r.Width, 82 * k), of2);
-                    else if ((t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm" || t.Tur == "ses" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sistem") && TusLogo.Al(t.Ad) != null)
+                    else if ((t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm" || t.Tur == "ses" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sistem" || t.Tur == "ha") && TusLogo.Al(t.Ad) != null)
                     {
                         var logo = TusLogo.Al(t.Ad); var alan = new RectangleF(r.X + 14 * k, r.Y + 34 * k, r.Width - 28 * k, 74 * k);
                         float o2 = Math.Min(alan.Width / logo.Width, alan.Height / logo.Height);
@@ -4060,6 +4090,7 @@ namespace Technoscope
                     else if (t.Tur == "panel") PanelTus.Ikon(g, t.Gecis, r, k);
                     else if (t.Tur == "efekt") Efekt.Ikon(g, r, k);
                     else if (t.Tur == "vm") Voicemeeter.Ikon(g, r, k);
+                    else if (t.Tur == "ha") EvIkonu(g, r, k);
                     else if (t.Tur == "komut") KomutIkonu(g, t.Gecis, t.Gecis == "kayit" ? s.Kayit : t.Gecis == "stream" ? VmixMotor.StreamAcik(t, s) : s.TamEkran, zemin == Color.Black ? Color.Empty : Color.White, r, k);
                     else if (ikon) IkonCiz(g, t, r);
                     else if (logoResim)
@@ -4086,7 +4117,7 @@ namespace Technoscope
                         if (isim != "") using (var f = new Font("Arial", 22 * k, FontStyle.Bold, GraphicsUnit.Pixel)) using (var z = new SolidBrush(isimRenk))
                             AralikliYaz(g, isim, f, z, new RectangleF(r.X + 4 * k, r.Y + 112 * k, r.Width - 8 * k, 35 * k), 1.6f * k, of);
                     }
-                    if ((s.D == null && t.Tur != "ptz" && t.Tur != "panel" && t.Tur != "efekt" && t.Tur != "vm" && t.Tur != "altyazi" && t.Tur != "cihaz" && t.Tur != "sayfa" && t.Tur != "sistem") || (t.Tur == "altyazi" && CanliAltyazi.Bak() == null)) using (var f = new SolidBrush(Color.FromArgb(130, 0, 0, 0))) g.FillRectangle(f, r);
+                    if ((s.D == null && t.Tur != "ptz" && t.Tur != "panel" && t.Tur != "efekt" && t.Tur != "vm" && t.Tur != "altyazi" && t.Tur != "cihaz" && t.Tur != "sayfa" && t.Tur != "sistem" && t.Tur != "ha") || (t.Tur == "altyazi" && CanliAltyazi.Bak() == null)) using (var f = new SolidBrush(Color.FromArgb(130, 0, 0, 0))) g.FillRectangle(f, r);
                     // basılı tutarken alttan dolan şerit; erken bırakınca uyarı
                     if (!Ayar && (tutYer == yer || kisaYer == yer && DateTime.UtcNow < kisaBitis))
                     {
@@ -4728,6 +4759,127 @@ namespace Technoscope
         public static List<object> Dizi(object o, string yol) { return Al(o, yol) as List<object> ?? new List<object>(); }
     }
 
+    // ================= Home Assistant (v1.16): REST API, uzun süreli erişim anahtarıyla =================
+    static class HomeAssistant
+    {
+        public static string Adres = "", Anahtar = "";   // anahtar yalnız bu Windows kullanıcısının açabileceği biçimde saklanır
+        public class Varlik { public string Id = "", Ad = "", Durum = ""; public override string ToString() { return (Ad == "" ? Id : Ad) + "  ·  " + Alan(Id); } }
+        public static readonly string[] Alanlar = { "light", "switch", "input_boolean", "fan", "scene", "script", "automation", "button", "input_button", "cover", "lock", "media_player", "vacuum", "climate", "humidifier", "siren" };
+        public static string Alan(string id) { int i = (id ?? "").IndexOf('.'); return i < 0 ? "" : id.Substring(0, i); }
+        public static bool Ayarli { get { return Adres != "" && Anahtar != ""; } }
+        // Kilit ve perde / garaj kapısı yanlışlıkla açılmasın: basılı tutulur
+        public static bool Tutulur(string id) { var a = Alan(id); return a == "lock" || a == "cover"; }
+        // Sahne, betik, düğme: açık / kapalı durumu yoktur
+        public static bool Durumsuz(string id) { var a = Alan(id); return a == "scene" || a == "script" || a == "button" || a == "input_button"; }
+        public static bool Acik(string durum) { return durum == "on" || durum == "open" || durum == "opening" || durum == "unlocked" || durum == "playing" || durum == "cleaning" || durum == "heat" || durum == "cool" || durum == "auto" || durum == "heat_cool"; }
+        public static string Servis(string id, string durum)
+        {
+            var a = Alan(id);
+            return a + "/" + (a == "scene" || a == "script" ? "turn_on" : a == "button" || a == "input_button" ? "press" : a == "automation" ? "trigger"
+                : a == "lock" ? (durum == "locked" ? "unlock" : "lock") : a == "vacuum" ? (durum == "cleaning" ? "return_to_base" : "start") : "toggle");
+        }
+        // "homeassistant.local:8123/lovelace/0" → "http://homeassistant.local:8123"
+        public static string Kok(string adres)
+        {
+            var a = (adres ?? "").Trim(); if (a == "") return "";
+            if (a.IndexOf("://", StringComparison.Ordinal) < 0) a = "http://" + a;
+            Uri u; return Uri.TryCreate(a, UriKind.Absolute, out u) && (u.Scheme == "http" || u.Scheme == "https") ? u.GetLeftPart(UriPartial.Authority) : "";
+        }
+        public static string Sifrele(string acik)
+        {
+            if (acik == "") return "";
+            try { return Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(acik), null, DataProtectionScope.CurrentUser)); } catch { return ""; }
+        }
+        public static string Coz(string kapali)
+        {
+            try { return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(kapali), null, DataProtectionScope.CurrentUser)); } catch { return ""; }
+        }
+        static string Istek(string adres, string anahtar, string yol, string govde)
+        {
+            ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; // TLS 1.2
+            var r = (HttpWebRequest)WebRequest.Create(Kok(adres) + yol);
+            r.Timeout = 5000; r.ReadWriteTimeout = 5000; r.AllowAutoRedirect = false;
+            r.Headers["Authorization"] = "Bearer " + anahtar; r.ContentType = "application/json";
+            if (govde != null) { r.Method = "POST"; var b = Encoding.UTF8.GetBytes(govde); using (var y = r.GetRequestStream()) y.Write(b, 0, b.Length); }
+            using (var c = (HttpWebResponse)r.GetResponse())
+            {
+                if (c.StatusCode != HttpStatusCode.OK && c.StatusCode != HttpStatusCode.Created) throw new WebException("HTTP " + (int)c.StatusCode);
+                using (var o = new StreamReader(c.GetResponseStream(), Encoding.UTF8)) return o.ReadToEnd();
+            }
+        }
+        static Varlik Oku(object o)
+        {
+            var oz = Json.Al(o, "attributes") as Dictionary<string, object>; object ad = null; if (oz != null) oz.TryGetValue("friendly_name", out ad);
+            return new Varlik { Id = Json.Yazi(o, "entity_id") ?? "", Ad = Convert.ToString(ad) ?? "", Durum = Json.Yazi(o, "state") ?? "" };
+        }
+        public static List<Varlik> Listele(string adres, string anahtar)
+        {
+            var l = Json.Coz(Istek(adres, anahtar, "/api/states", null)) as List<object> ?? new List<object>();
+            return l.Select(Oku).Where(v => Alanlar.Contains(Alan(v.Id))).OrderBy(v => Array.IndexOf(Alanlar, Alan(v.Id))).ThenBy(v => v.Ad == "" ? v.Id : v.Ad, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+
+        // Cihaz listesi: ayar sekmesindeki kutu için arka planda alınır
+        public static List<Varlik> Liste; public static string ListeHatasi = ""; static int aliyor; static DateTime sonDeneme;
+        public static void ListeIste(Action bitti, bool hemen)
+        {
+            if (!Ayarli || !hemen && (Liste != null || (DateTime.UtcNow - sonDeneme).TotalSeconds < 10) || Interlocked.CompareExchange(ref aliyor, 1, 0) != 0) return;
+            sonDeneme = DateTime.UtcNow; string a = Adres, k = Anahtar;
+            ThreadPool.QueueUserWorkItem(o =>
+            {
+                try { var l = Listele(a, k); lock (durumlar) foreach (var v in l) durumlar[v.Id] = v; Liste = l; ListeHatasi = ""; }
+                catch (Exception ex) { ListeHatasi = ex.Message; }
+                finally { Interlocked.Exchange(ref aliyor, 0); }
+                try { bitti(); } catch { }
+            });
+        }
+
+        // Görünen tuşların durumu ~2 saniyede bir arka planda sorulur; değişince tuşlar yeniden çizilir
+        static readonly Dictionary<string, Varlik> durumlar = new Dictionary<string, Varlik>();
+        static int soruyor; static DateTime sonBakis; static string sonImza = "";
+        public static Varlik Bak(string id) { lock (durumlar) { Varlik v; return durumlar.TryGetValue(id, out v) ? v : null; } }
+        static bool Sor(string a, string k, string id)
+        {
+            Varlik yeni = null;
+            try { yeni = Oku(Json.Coz(Istek(a, k, "/api/states/" + Uri.EscapeDataString(id), null))); }
+            catch { }
+            lock (durumlar)
+            {
+                Varlik eski; durumlar.TryGetValue(id, out eski);
+                if (yeni == null) { durumlar.Remove(id); return eski != null; }
+                durumlar[id] = yeni; return eski == null || eski.Durum != yeni.Durum;
+            }
+        }
+        public static void Izle(string[] idler)
+        {
+            string imza = string.Join(",", idler);
+            if (idler.Length == 0 || !Ayarli || AnaForm.Demo) return;
+            if (imza == sonImza && (DateTime.UtcNow - sonBakis).TotalSeconds < 2) return;
+            if (Interlocked.CompareExchange(ref soruyor, 1, 0) != 0) return;
+            sonImza = imza; sonBakis = DateTime.UtcNow; string a = Adres, k = Anahtar;
+            ThreadPool.QueueUserWorkItem(o =>
+            {
+                try { bool degisti = false; foreach (var id in idler) degisti |= Sor(a, k, id); if (degisti) VmixMotor.Surum++; }
+                finally { Interlocked.Exchange(ref soruyor, 0); }
+            });
+        }
+        public static bool Calistir(string adres, string anahtar, string id)
+        {
+            try
+            {
+                var durum = Alan(id) == "lock" || Alan(id) == "vacuum" ? Oku(Json.Coz(Istek(adres, anahtar, "/api/states/" + Uri.EscapeDataString(id), null))).Durum : "";
+                Istek(adres, anahtar, "/api/services/" + Servis(id, durum), "{\"entity_id\":\"" + id.Replace("\\", "").Replace("\"", "") + "\"}");
+                return true;
+            }
+            catch { return false; }
+        }
+        public static void Bas(string id, Action hata)
+        {
+            if (!Ayarli || id == "") { hata(); return; }
+            string a = Adres, k = Anahtar;
+            ThreadPool.QueueUserWorkItem(o => { if (!Calistir(a, k, id)) hata(); else { Thread.Sleep(300); if (Sor(a, k, id)) VmixMotor.Surum++; } });
+        }
+    }
+
     // ================= Kılavuz: kilavuz/{tr,en,de}.md programın içinde, programın dilinde açılır =================
     static class Kilavuz
     {
@@ -5225,6 +5377,8 @@ namespace Technoscope
         public static void Kaydet(string dosya, Ayar a)
         {
             var l = new List<string> { "AYAR|dil|" + Dil.Kodlar[Dil.K], Tema.AyarSatiri(), "AYAR|olcek|" + Tema.Olcek, "AYAR|tuspencere|" + (Tema.TusAcikti ? 1 : 0), "AYAR|tepsi|" + (Tema.Tepsi ? 1 : 0) };
+            // Home Assistant bağlantısı yalnız ayar dosyasında durur; yedeğe girmez
+            if (string.Equals(dosya, AnaForm.AyarDosyasi, StringComparison.OrdinalIgnoreCase)) { l.Add("AYAR|haAdres|" + HomeAssistant.Adres); l.Add("AYAR|haAnahtar|" + HomeAssistant.Sifrele(HomeAssistant.Anahtar)); }
             l.AddRange(a.Satirlar());
             Directory.CreateDirectory(Path.GetDirectoryName(dosya));
             File.WriteAllLines(dosya, l.ToArray(), Encoding.UTF8);
@@ -5505,8 +5659,8 @@ namespace Technoscope
             Func<int, string, Label> etiket = (i, t) => { var l = new Label { Text = t, Location = new Point(x1, 45 + i * 28), AutoSize = true }; p.Controls.Add(l); etiketler[i] = l; return l; };
             Func<int, ComboBox> kutu = i => { var c = new ComboBox { Location = new Point(x2, 41 + i * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList }; p.Controls.Add(c); return c; };
             etiket(0, Dil.T("Tuş türü", "Button type", "Tastentyp")); var cmbTur = kutu(0);
-            string[] turler = { "", "onizle", "yayin", "islev", "panel", "efekt", "vm", "altyazi", "cihaz", "sayfa", "sistem", "pencere", "logo" };   // Key de Fonksiyon'un içinden seçilir; "pencere" ve "logo" kayıtta "sistem" türüdür
-            var turAdlari = new[] { Dil.T("Boş", "Empty", "Leer"), "Preview", "Program", Dil.T("Fonksiyon", "Function", "Funktion"), "Panel", Dil.T("Ses efekti", "Sound effect", "Soundeffekt"), "Voicemeeter", Dil.T("Canlı Altyazı", "Live Subtitles", "Live-Untertitel"), Dil.T("Ses cihazı", "Audio device", "Audiogerät"), Dil.T("Sayfa", "Page", "Seite"), Dil.T("Sistem", "System", "System"), Dil.T("Pencere yerleşimi", "Window placement", "Fensterplatz"), "Logo" };
+            string[] turler = { "", "onizle", "yayin", "islev", "panel", "efekt", "vm", "altyazi", "cihaz", "sayfa", "sistem", "pencere", "ha", "logo" };   // Key de Fonksiyon'un içinden seçilir; "pencere" ve "logo" kayıtta "sistem" türüdür
+            var turAdlari = new[] { Dil.T("Boş", "Empty", "Leer"), "Preview", "Program", Dil.T("Fonksiyon", "Function", "Funktion"), "Panel", Dil.T("Ses efekti", "Sound effect", "Soundeffekt"), "Voicemeeter", Dil.T("Canlı Altyazı", "Live Subtitles", "Live-Untertitel"), Dil.T("Ses cihazı", "Audio device", "Audiogerät"), Dil.T("Sayfa", "Page", "Seite"), Dil.T("Sistem", "System", "System"), Dil.T("Pencere yerleşimi", "Window placement", "Fensterplatz"), "Home Assistant", "Logo" };
             // v1.7: vMix sayfasında (1) yalnız vMix'le ilgili türler, öbür sayfalarda vMix dışındakiler; seçili tuşun kendi türü hep listede
             var turSirasi = new List<string>();
             Action<string> turDoldur = kendi =>
@@ -5568,6 +5722,10 @@ namespace Technoscope
             var cmbDeger = new ComboBox { Location = new Point(x2, 41 + 3 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, MaxDropDownItems = 16 };
             var degerler = new List<string[]>();   // kod, ad
             p.Controls.AddRange(new Control[] { btnMik, cmbCihaz, cmbRol, cmbDeger });
+            var cmbHa = new ComboBox { Location = new Point(x2, 41 + 2 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, DropDownWidth = 340, MaxDropDownItems = 20 };
+            var btnHa = new Button { Location = new Point(x2, 40 + 3 * 28), Size = new Size(w2, 27), FlatStyle = FlatStyle.System, Visible = false, Text = Dil.T("Bağlantı…", "Connection…", "Verbindung…") };
+            var haVarliklar = new List<HomeAssistant.Varlik>(); Action haListeGeldi = null;
+            p.Controls.AddRange(new Control[] { cmbHa, btnHa });
             var txtDeger = new TextBox { Location = new Point(x2, 41 + 2 * 28), Size = new Size(w2, 26), Visible = false, MaxLength = 500 };
             var txtKisayol = new KisayolKutusu { Location = new Point(x2, 41 + 2 * 28), Size = new Size(w2, 26), Visible = false };
             var chkWin = new CheckBox { Location = new Point(x2, 43 + 3 * 28), AutoSize = true, Visible = false, Text = Dil.T("Windows tuşu da", "With the Windows key", "Mit Windows-Taste") };
@@ -5683,18 +5841,18 @@ namespace Technoscope
                 bool yalnizLogo = tur_ == "logo";
                 gecisDoldur(yalnizLogo ? "sistem" : t.Tur == "panel" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem" ? tur_ : "islev");
                 cmbGecis.SelectedIndex = !islevli(t.Tur) ? -1 : secenekler.FindIndex(x => x[0] == t.Tur && (t.Tur == "key" || x[1] == t.Gecis));
-                if (txtYazi.Text != t.Yazi) txtYazi.Text = t.Yazi; txtYazi.Enabled = t.Tur == "key" || t.Tur == "keyon" || t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm" || t.Tur == "ses" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem";
+                if (txtYazi.Text != t.Yazi) txtYazi.Text = t.Yazi; txtYazi.Enabled = t.Tur == "key" || t.Tur == "keyon" || t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm" || t.Tur == "ses" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem" || t.Tur == "ha";
                 nudSure2.Value = t.Tur == "cihaz" ? 0 : t.Sure;
                 int r = Array.IndexOf(sureler, t.Resim); cmbResim.SelectedIndex = r < 0 ? 2 : r;
                 cmbGiris.Enabled = t.GirisIster; cmbNo.Enabled = t.Tur == "key" || t.Tur == "keyon" || stinger || stream; cmbGecis.Enabled = islevli(t.Tur);
                 bool yalnizEfekt = tur_ == "efekt";   // vMix dışındaki sayfada fonksiyon listesi gerekmez
-                cmbGecis.Visible = t.Tur != "vm" && !yalnizLogo && !yalnizEfekt; etiketler[1].Visible = t.Tur != "vm" && !yalnizEfekt; etiketler[1].Text = yalnizLogo ? "Logo" : Dil.T("Fonksiyon", "Function", "Funktion");
+                cmbGecis.Visible = t.Tur != "vm" && t.Tur != "ha" && !yalnizLogo && !yalnizEfekt; etiketler[1].Visible = t.Tur != "vm" && t.Tur != "ha" && !yalnizEfekt; etiketler[1].Text = yalnizLogo ? "Logo" : Dil.T("Fonksiyon", "Function", "Funktion");
                 nudSure2.Enabled = t.Tur == "islev" && !stinger && t.Gecis != "cut"; cmbResim.Enabled = t.Tur != "";
                 if (t.Tur == "islev") { cmbGiris.Items.Clear(); cmbGiris.Items.Add("Preview"); cmbGiris.SelectedIndex = 0; }   // geçişler her zaman Preview'deki girişi yayına alır
                 else if (t.Tur != "ptz") girisYaz(cmbGiris, t.Giris, t.Ad, false);
                 ptzYaz(t);
                 if (t.Tur != "ptz") etiketler[3].Text = stream ? "Stream" : adlar[0][1];
-                bool efekt = t.Tur == "efekt", komut = t.Tur == "komut" || t.Tur == "panel" || efekt || t.Tur == "vm" || t.Tur == "ses" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem", gecis = t.Tur == "islev";   // komut tuşunda logo süre satırında, geçiş tuşunda ad satırında durur
+                bool efekt = t.Tur == "efekt", komut = t.Tur == "komut" || t.Tur == "panel" || efekt || t.Tur == "vm" || t.Tur == "ses" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem" || t.Tur == "ha", gecis = t.Tur == "islev";   // komut tuşunda logo süre satırında, geçiş tuşunda ad satırında durur
                 btnLogo.Top = (yalnizLogo ? cmbGecis.Top : gecis ? txtYazi.Top : nudSure2.Top) - 1; txtYazi.Visible = !gecis && !yalnizLogo;
                 etiketler[4].Text = gecis ? "Logo" : yalnizLogo ? "" : adIsim;
                 btnLogo.Visible = komut || gecis;
@@ -5777,6 +5935,21 @@ namespace Technoscope
                     foreach (var x in cihazlar) cmbCihaz.Items.Add(x.Ad + (x.Bagli ? "" : Dil.T("  (bağlı değil)", "  (not connected)", "  (nicht verbunden)")));
                     cmbCihaz.SelectedIndex = cihazlar.FindIndex(x => x.Id == t.Giris); cmbRol.SelectedIndex = Math.Max(0, Math.Min(2, t.Sure));
                 }
+                // Home Assistant tuşu: cihaz ve bağlantı
+                bool ev = t.Tur == "ha";
+                cmbHa.Visible = btnHa.Visible = ev;
+                if (ev)
+                {
+                    cmbGiris.Visible = cmbNo.Visible = cmbResim.Visible = false;
+                    etiketler[2].Text = Dil.T("Cihaz", "Device", "Gerät"); etiketler[3].Text = etiketler[6].Text = "";
+                    HomeAssistant.ListeIste(haListeGeldi, false);
+                    haVarliklar.Clear(); if (HomeAssistant.Liste != null) haVarliklar.AddRange(HomeAssistant.Liste);
+                    if (t.Giris != "" && !haVarliklar.Any(x => x.Id == t.Giris)) haVarliklar.Insert(0, new HomeAssistant.Varlik { Id = t.Giris });
+                    cmbHa.BeginUpdate(); cmbHa.Items.Clear(); foreach (var x in haVarliklar) cmbHa.Items.Add(x.ToString());
+                    if (haVarliklar.Count == 0) cmbHa.Items.Add(!HomeAssistant.Ayarli ? Dil.T("(önce Bağlantı…)", "(set up Connection… first)", "(zuerst Verbindung…)")
+                        : HomeAssistant.ListeHatasi != "" ? Dil.T("(bağlanılamadı)", "(could not connect)", "(keine Verbindung)") : Dil.T("(liste alınıyor…)", "(loading…)", "(wird geladen…)"));
+                    cmbHa.SelectedIndex = haVarliklar.FindIndex(x => x.Id == t.Giris); cmbHa.EndUpdate();
+                }
                 // Sayfa tuşu: hangi sayfa
                 if (t.Tur == "sayfa")
                 {
@@ -5858,10 +6031,11 @@ namespace Technoscope
                 if (yeni == "ses" && !t.GirisIster) { t.Giris = ""; t.Ad = ""; }
                 if (t.Tur == "vm" || yeni == "vm") { t.No = 1; t.Sure = 0; }
                 if (yeni == "vm") { t.Giris = ""; t.Resim = 0; }
+                if (t.Tur == "ha" || yeni == "ha") { t.Giris = ""; t.Ad = ""; t.Yazi = ""; t.Resim = 0; }
                 if (yeni == "islev" || yeni == "komut" || yeni == "ptz" || yeni == "panel" || yeni == "efekt" || yeni == "ses" || yeni == "altyazi" || yeni == "cihaz" || yeni == "sayfa" || yeni == "sistem") t.Resim = 0; else if (t.Tur == "islev" || t.Tur == "komut" || t.Tur == "ptz" || t.Tur == "") t.Resim = 2;
                 if (yeni == "ptz") { t.No = 1; string son = A.Tus.T.Values.Where(x => x.Tur == "ptz").Select(x => x.Giris).LastOrDefault() ?? ""; t.Giris = son; t.Ad = ""; }   // son kullanılan kamera hazır gelsin
                 else if (t.Tur == "ptz") { t.No = 1; t.Giris = ""; }   // geçiş tuşunda görüntü isteğe bağlı
-                if (yeni != "komut" && yeni != "islev" && yeni != "panel" && yeni != "efekt" && yeni != "vm" && yeni != "ses" && yeni != "altyazi" && yeni != "cihaz" && yeni != "sayfa" && yeni != "sistem" && TusLogo.Al(t.Ad) != null) t.Ad = "";
+                if (yeni != "komut" && yeni != "islev" && yeni != "panel" && yeni != "efekt" && yeni != "vm" && yeni != "ses" && yeni != "altyazi" && yeni != "cihaz" && yeni != "sayfa" && yeni != "sistem" && yeni != "ha" && TusLogo.Al(t.Ad) != null) t.Ad = "";
                 t.Tur = yeni;
             };
             cmbTur.SelectedIndexChanged += (o, e) => degistir(t =>
@@ -5878,6 +6052,7 @@ namespace Technoscope
                 if (yeni == "panel") { t.Gecis = "kart"; t.Giris = ""; t.Ad = ""; }
                 if (yeni == "efekt") { t.Gecis = "cal"; t.Giris = t.Ad = ""; }
                 if (yeni == "vm") { t.Gecis = "dugme"; t.Giris = ""; t.Ad = ""; }
+                if (yeni == "ha") t.Gecis = "varlik";
                 if (yeni == "altyazi") t.Gecis = "ca_baslat";
                 if (yeni == "cihaz") t.Gecis = "ccikis";
                 if (yeni == "sayfa") t.Gecis = "sayfagit";
@@ -5949,6 +6124,20 @@ namespace Technoscope
             cmbCihaz.SelectedIndexChanged += (o, e) => { int i = cmbCihaz.SelectedIndex; if (i >= 0 && i < cihazlar.Count) { var c = cihazlar[i]; degistir(t => { t.Giris = c.Id; t.Ad = c.Ad; }); } };
             cmbCihaz.DropDown += (o, e) => { var t = secili(); if (t != null && t.Tur == "cihaz" && !yaziyor) secimYaz(); };
             cmbRol.SelectedIndexChanged += (o, e) => degistir(t => t.Sure = Math.Max(0, cmbRol.SelectedIndex));
+            haListeGeldi = () => { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)(() => { var t = secili(); if (t != null && t.Tur == "ha" && !cmbHa.DroppedDown) secimYaz(); })); };
+            cmbHa.SelectedIndexChanged += (o, e) =>
+            {
+                int i = cmbHa.SelectedIndex; if (i < 0 || i >= haVarliklar.Count) return;
+                var v = haVarliklar[i];
+                degistir(t =>
+                {
+                    // Tuştaki ad, elle yazılmadıysa cihazın adı olur
+                    var eski = haVarliklar.FirstOrDefault(x => x.Id == t.Giris);
+                    if (t.Yazi == "" || eski != null && t.Yazi == Kisalt(eski.Ad)) t.Yazi = Kisalt(v.Ad);
+                    t.Giris = v.Id;
+                });
+            };
+            btnHa.Click += (o, e) => { if (!HaBaglantisi()) return; HomeAssistant.Liste = null; HomeAssistant.ListeHatasi = ""; HomeAssistant.ListeIste(haListeGeldi, true); secimYaz(); };
             cmbDeger.SelectedIndexChanged += (o, e) =>
             {
                 int i = cmbDeger.SelectedIndex; if (i < 0 || i >= degerler.Count || degerler[i] == null) return;
@@ -6045,6 +6234,7 @@ namespace Technoscope
                 VmixMotor.AtikTemizle();
                 VmixMotor.Kok = VmixApi.Kok(A.VmixAdres);
                 VmixMotor.Calistir(sayfa || pencere);
+                HomeAssistant.Izle((sayfa || pencere) ? A.Tus.T.Values.Where(x => x.Tur == "ha" && x.Giris != "").Select(x => x.Giris).Distinct().ToArray() : new string[0]);
                 SayfaProgram.Izle(pencere && A.Tus.Sayfa > 0 ? A.Tus.AcikBilgi.Program : "");
                 if (!sayfa && !pencere) return;
                 int yeni = VmixMotor.Surum;
@@ -6076,6 +6266,36 @@ namespace Technoscope
             VmixMotor.Surum++;
             if (tusSayfaYaz != null) tusSayfaYaz(true);
             if (tusPencere != null) tusPencere.Yenile();
+        }
+
+        static string Kisalt(string ad) { return ad.Length > 30 ? ad.Substring(0, 30) : ad; }   // ad kutusu 30 harf alır
+
+        // Home Assistant adresi ve erişim anahtarı; "Dene" bağlanıp cihazları sayar
+        bool HaBaglantisi()
+        {
+            using (var f = new Form { Text = "Home Assistant", Font = Font, ClientSize = new Size(440, 226), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, AutoScaleMode = AutoScaleMode.Dpi })
+            {
+                var txtAdres = new TextBox { Location = new Point(130, 14), Size = new Size(296, 24), Text = HomeAssistant.Adres != "" ? HomeAssistant.Adres : "http://homeassistant.local:8123" };
+                var txtAnahtar = new TextBox { Location = new Point(130, 46), Size = new Size(296, 24), Text = HomeAssistant.Anahtar, UseSystemPasswordChar = true };
+                var bilgi = new Label { Location = new Point(14, 80), Size = new Size(412, 62), Text = Dil.T("Erişim anahtarı: Home Assistant'ta sol altta adınıza tıklayın → Güvenlik → Uzun ömürlü erişim anahtarları → Anahtar oluştur. Buraya yapıştırın.",
+                    "Access token: in Home Assistant click your name at the bottom left → Security → Long-lived access tokens → Create token. Paste it here.",
+                    "Zugriffstoken: in Home Assistant unten links auf den Namen klicken → Sicherheit → Langlebige Zugriffstoken → Token erstellen. Hier einfügen.") };
+                var durum = new Label { Location = new Point(14, 148), Size = new Size(412, 34), Tag = "sabit", ForeColor = Tema.Ikincil };
+                var dene = new Button { Text = Dil.T("Dene", "Test", "Testen"), Location = new Point(14, 186), Size = new Size(90, 30) };
+                var tamam = new Button { Text = Dil.T("Tamam", "OK", "OK"), DialogResult = DialogResult.OK, Location = new Point(240, 186), Size = new Size(90, 30) };
+                var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(336, 186), Size = new Size(90, 30) };
+                dene.Click += (o, e) =>
+                {
+                    durum.Text = Dil.T("Bağlanılıyor…", "Connecting…", "Verbinde…"); durum.Refresh();
+                    try { durum.Text = Dil.T("Bağlandı: ", "Connected: ", "Verbunden: ") + HomeAssistant.Listele(txtAdres.Text, txtAnahtar.Text.Trim()).Count + Dil.T(" cihaz", " devices", " Geräte"); }
+                    catch (Exception ex) { durum.Text = Dil.T("Bağlanılamadı: ", "Could not connect: ", "Keine Verbindung: ") + ex.Message; }
+                };
+                f.Controls.AddRange(new Control[] { new Label { Text = Dil.T("Adres", "Address", "Adresse"), Location = new Point(14, 18), AutoSize = true }, txtAdres, new Label { Text = Dil.T("Erişim anahtarı", "Access token", "Zugriffstoken"), Location = new Point(14, 50), AutoSize = true }, txtAnahtar, bilgi, durum, dene, tamam, vazgec });
+                f.AcceptButton = tamam; f.CancelButton = vazgec; f.Load += (o, e) => Tema.Uygula(f);
+                if (f.ShowDialog(this) != DialogResult.OK) return false;
+                HomeAssistant.Adres = HomeAssistant.Kok(txtAdres.Text); HomeAssistant.Anahtar = txtAnahtar.Text.Trim(); Kaydet(); VmixMotor.Surum++;
+                return true;
+            }
         }
 
         // Sesi gösterilecek girişleri işaretleyerek seçtirir; vMix'te şu an olmayan seçili giriş de listede kalır
@@ -6825,6 +7045,13 @@ namespace Technoscope
                 kontrol(AnaForm.TepsiyeGider(CloseReason.UserClosing, true, false, false) && !AnaForm.TepsiyeGider(CloseReason.UserClosing, false, false, false)
                     && !AnaForm.TepsiyeGider(CloseReason.WindowsShutDown, true, false, false) && !AnaForm.TepsiyeGider(CloseReason.ApplicationExitCall, true, false, false)
                     && !AnaForm.TepsiyeGider(CloseReason.UserClosing, true, true, false) && !AnaForm.TepsiyeGider(CloseReason.UserClosing, true, false, true), "Çarpı yalnız seçiliyse saatin yanına küçültür");
+                kontrol(HomeAssistant.Kok("homeassistant.local:8123/lovelace/0") == "http://homeassistant.local:8123" && HomeAssistant.Kok("https://x.ui.nabu.casa/") == "https://x.ui.nabu.casa" && HomeAssistant.Kok("") == "", "Home Assistant adresi düzeltilir");
+                kontrol(HomeAssistant.Servis("light.a", "") == "light/toggle" && HomeAssistant.Servis("scene.a", "") == "scene/turn_on" && HomeAssistant.Servis("button.a", "") == "button/press" && HomeAssistant.Servis("lock.a", "locked") == "lock/unlock" && HomeAssistant.Servis("lock.a", "unlocked") == "lock/lock" && HomeAssistant.Servis("automation.a", "") == "automation/trigger", "Home Assistant cihaz türüne göre komut");
+                var haA = new Ayar(); haA.Tus.SayfaSayisi(2); haA.Tus.Sayfa = 1; haA.Tus.T["0,0"] = new VmixTus { Tur = "ha", Gecis = "varlik", Giris = "lock.kapi", Yazi = "Kapı" };
+                var haB = Ayar.Coz(haA.Satirlar()).Tus.Sayfalar[1]["0,0"];
+                kontrol(haB.Tur == "ha" && haB.Gecis == "varlik" && haB.Giris == "lock.kapi" && haB.Yazi == "Kapı" && VmixMotor.BasiliIster(haB), "Home Assistant tuşu kaydedilir; kilit basılı tutulur");
+                string gizli = HomeAssistant.Sifrele("abc.def");
+                kontrol(gizli != "" && !gizli.Contains("abc") && HomeAssistant.Coz(gizli) == "abc.def", "Erişim anahtarı şifreli saklanır");
                 var tcok = new Ayar(); tcok.Tus.SayfaSayisi(3); tcok.Tus.Sayfa = 1;
                 tcok.Tus.T["0,0"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "I" }; tcok.Tus.T["0,1"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "O" }; tcok.Tus.T["1,1"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "B" };
                 using (var iz = new TusIzgara { Al = () => tcok.Tus, Ayar = true })

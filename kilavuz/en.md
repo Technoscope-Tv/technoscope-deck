@@ -97,6 +97,15 @@ Columns × rows, key size, frame and colors, opacity, **show / hide hotkey**, al
 
 **From Stream Deck…** reads a Stream Deck backup (`.streamDeckProfilesBackup` or `.streamDeckProfile`). Supported buttons are imported, such as those of the Kamil vMix Panel plugin, sound effects, headphone buttons, DaVinci Resolve and AutoCAD buttons; the number of buttons not imported is shown at the bottom. DaVinci and AutoCAD buttons become those programs' default shortcuts and work while the program is in front. The settings of the official vMix plugin are not in the backup.
 
+## Home Assistant {#evotomasyonu}
+
+On a page other than the vMix page, click an empty button and choose **Button type: Home Assistant**.
+
+1. **Connection…**: enter your Home Assistant address and access token. Token: in Home Assistant click your name at the bottom left → **Security** → **Long-lived access tokens** → **Create token**. Check it with **Test**.
+2. Pick a light, switch, scene, script, cover, lock and so on from the **Device** list. Its name is put on the button; you can change it.
+
+The button of a device that is on turns orange and shows **ON**. Locks and covers / garage doors must be **held**, so they are not opened by accident. The token is stored encrypted on this computer and is not part of backups; enter it again on another computer.
+
 ## Backup {#yedek}
 
 **Back up…** puts all pages, pictures, sound effects and opened documents into one file. Programs and folders are not included; you are told which ones. **Restore…** replaces the pages here with those in the backup.

@@ -97,6 +97,15 @@ Spalten × Zeilen, Tastengröße, Rahmen und Farben, Deckkraft, **Kürzel zum Ei
 
 **Aus Stream Deck…** liest eine Stream-Deck-Sicherung (`.streamDeckProfilesBackup` oder `.streamDeckProfile`). Unterstützte Tasten werden übernommen, etwa die des Plugins Kamil vMix Panel, Soundeffekte, Kopfhörer-, DaVinci-Resolve- und AutoCAD-Tasten; die Zahl der nicht übernommenen steht unten. DaVinci- und AutoCAD-Tasten werden zu den Standardkürzeln dieser Programme und wirken, wenn das Programm vorne ist. Die Einstellungen des offiziellen vMix-Plugins stehen nicht in der Sicherung.
 
+## Home Assistant {#evotomasyonu}
+
+Auf einer anderen Seite als der vMix-Seite eine leere Taste anklicken und **Tastentyp: Home Assistant** wählen.
+
+1. **Verbindung…**: Adresse und Zugriffstoken eingeben. Token: in Home Assistant unten links auf den Namen → **Sicherheit** → **Langlebige Zugriffstoken** → **Token erstellen**. Mit **Testen** prüfen.
+2. In der Liste **Gerät** Licht, Schalter, Szene, Skript, Rollladen, Schloss usw. wählen. Der Name kommt auf die Taste; er kann geändert werden.
+
+Ist das Gerät an, wird die Taste orange und zeigt **AN**. Schlösser und Rollläden / Garagentore müssen **gehalten** werden, damit sie nicht versehentlich öffnen. Das Token wird auf diesem Rechner verschlüsselt gespeichert und ist nicht Teil der Sicherung.
+
 ## Sicherung {#yedek}
 
 **Sichern…** legt alle Seiten, Bilder, Soundeffekte und geöffneten Dokumente in eine Datei. Programme und Ordner sind nicht enthalten; sie werden aufgelistet. **Laden…** ersetzt die Seiten durch die aus der Sicherung.
