@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.14.0.0")]
-[assembly: AssemblyFileVersion("3.14.0.0")]
+[assembly: AssemblyVersion("3.15.0.0")]
+[assembly: AssemblyFileVersion("3.15.0.0")]
 
 namespace Technoscope
 {
@@ -5378,7 +5378,7 @@ namespace Technoscope
         public TusPencere(Func<TusAyar> al, Action kaydet, Action ayarlar, Action tuslar)
         {
             this.al = al; this.kaydet = kaydet;
-            Text = "Technoscope Deck"; Font = new Font("Segoe UI", 9.5f); AutoScaleMode = AutoScaleMode.None;
+            Text = "Technoscope Deck"; ShowInTaskbar = false; Font = new Font("Segoe UI", 9.5f); AutoScaleMode = AutoScaleMode.None;
             FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual;   // görev çubuğunda durur: küçültülünce oradan geri açılır
             using (var g = Graphics.FromHwnd(IntPtr.Zero)) olcek = g.DpiX / 96f;
             izgara = new TusIzgara { Al = al, Yansit = Yansit }; ses = new SesCubuklari { Al = al, Font = Font };
@@ -5396,7 +5396,8 @@ namespace Technoscope
             Yenile(); KonumOku();
         }
 
-        protected override CreateParams CreateParams { get { var c = base.CreateParams; c.ExStyle |= 0x08000000 | 0x80 | (Katmanli ? 0x80000 : 0); return c; } }   // WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW (görev çubuğunda görünmez), WS_EX_LAYERED
+        protected override CreateParams CreateParams { get { var c = base.CreateParams; c.ExStyle = (c.ExStyle & ~0x40000) | 0x08000000 | 0x80 | (Katmanli ? 0x80000 : 0); return c; } }
+        internal int PencereBicimi { get { return CreateParams.ExStyle; } }   // WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW (görev çubuğunda görünmez), WS_EX_LAYERED
         public bool Kucultuldu;   // "–" ile saatin yanına alındı: simgeye tıklayınca geri gelir
         protected override bool ShowWithoutActivation { get { return true; } }
 
@@ -8644,6 +8645,8 @@ namespace Technoscope
                     kontrol(ilkAd != "" && dokunulmadi && silindi && Sistem.KutuAdi(st) == "Bugün" && Sensorler.Etiket(sh) == Sistem.AdYok && Sensorler.Sade(sh) == "D:saat", "Sensör tuşunda silinen ad geri gelmez");
                     Func<string, string, Color> sr = (yazi, birim) => Sensorler.SicaklikRengi(new Sensorler.Deger { Yazi = yazi, Birim = birim }, Color.White);
                     kontrol(sr("59", "°C") == Color.White && sr("60", "°C").G == 210 && sr("75", "°C").G == 70 && sr("90", "%") == Color.White && sr("—", "°C") == Color.White, "Sıcaklık yükselince renk değişir");
+                    using (var tp = new TusPencere(() => new TusAyar(), () => { }, () => { }, () => { }))
+                        kontrol(!tp.ShowInTaskbar && (tp.PencereBicimi & 0x40000) == 0 && (tp.PencereBicimi & 0x80) != 0, "Tuş penceresi görev çubuğunda görünmez");
                 }
                 {
                     var gecici = Path.Combine(Path.GetTempPath(), "deck-birak-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(gecici);
