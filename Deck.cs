@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.29.0.0")]
-[assembly: AssemblyFileVersion("3.29.0.0")]
+[assembly: AssemblyVersion("3.30.0.0")]
+[assembly: AssemblyFileVersion("3.30.0.0")]
 
 namespace Technoscope
 {
@@ -5521,7 +5521,7 @@ namespace Technoscope
             int ara = ib + (int)(8 * olcek), en = (int)(28 * olcek) + (al().Cerceve ? 0 : 2 * ara + ib) + LogoYeri(LogoBoy()) + 2 * Kalin();
             if (a.Cerceve) en = Math.Max(en, (int)(330 * olcek));   // başlık çubuğu sığsın
             if (a.Sayfalar.Count <= 1) return en;
-            // numaralı adlar (hangi sayfa açık olursa olsun) 3 satıra sığana kadar genişler: sayfa değişince pencere oynamasın
+            // numaralı adlar (hangi sayfa açık olursa olsun) 2 satıra sığana kadar genişler: sayfa değişince pencere oynamasın
             int st = SekmeBoyu(ib);
             for (; en < 4000 * olcek; en += (int)Math.Max(4, 10 * olcek))
             {
@@ -5535,12 +5535,12 @@ namespace Technoscope
         int SekmeBoyu(int ib) { return Math.Min(ib, (int)(30 * olcek)); }
         static string[] Numarali(TusAyar a, int acik) { return a.SayfaAdlari().Select((x, i) => i == acik ? x : (i + 1).ToString()).ToArray(); }
 
-        // Adları logonun sağına 1-3 satırda dizer; sığmazsa null. h = üst alanın gereken yüksekliği
+        // Adları logonun sağına 1-2 satırda dizer; sığmazsa null. h = üst alanın gereken yüksekliği
         List<Rectangle> Yerlestir(string[] adlar, int sag, int ust, int ib, int st, out int h, out float px)
         {
             int bosluk = (int)(6 * olcek), satirBosu = (int)(4 * olcek), ara = ib + (int)(8 * olcek), sol = (int)(14 * olcek) + Kalin() + LogoYeri(LogoBoy());
             var dogal = SayfaNumaralari.Yerler(adlar.Select(x => "    " + x).ToArray(), 0, 0, st, bosluk, 100000, out px);
-            for (int n = 1; n <= 3; n++)
+            for (int n = 1; n <= 2; n++)
             {
                 int blokBoy = n * st + (n - 1) * satirBosu, x = 0, satir = 0; h = Math.Max(seritBoy, blokBoy + (int)(14 * olcek));
                 int y0 = Tepe() + (h - blokBoy) / 2; var l = new List<Rectangle>();
@@ -5641,7 +5641,7 @@ namespace Technoscope
 
         // Sekmeler: sığıyorsa tek satırda bütün adlar; sığmıyorsa ikinci satır; iki satıra da sığmazsa yalnız açık
         // sayfanın adı, ötekiler numara. Yer için önce logonun yanındaki yazıdan vazgeçilmeden denenir. Dönen: şeridin yüksekliği
-        // Üst alan programınki kadar (logo büyük); adlar 3 satıra kadar sarar. Sığmazsa önce logonun yanındaki yazı gizlenir,
+        // Üst alan programınki kadar (logo büyük); adlar 2 satıra kadar sarar. Sığmazsa önce logonun yanındaki yazı gizlenir,
         // o da yetmezse yalnız açık sayfanın adı, ötekiler numara. Dönen: ızgaranın üstten başlayacağı yer
         int SekmeDiz(TusAyar a, int genislik, float boy, int ust, int ib)
         {
