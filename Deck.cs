@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.15.0.0")]
-[assembly: AssemblyFileVersion("3.15.0.0")]
+[assembly: AssemblyVersion("3.16.0.0")]
+[assembly: AssemblyFileVersion("3.16.0.0")]
 
 namespace Technoscope
 {
@@ -3633,13 +3633,13 @@ namespace Technoscope
             if (Servisten(id)) SensorServis.Iste(); else if (id == "D:wan") WanSor();
             return Hepsi().FirstOrDefault(x => x.Id == id);
         }
-        // v3.14: sıcaklık yükselince seçilen rengin yerine sarı, sonra kırmızı
-        public const int Sicak = 60, CokSicak = 75;
+        // v3.14: sıcaklık yükselince seçilen rengin yerine: 50+ sarı, 60–75 turuncu, 75 üstü kırmızı
+        public const int Ilik = 50, Sicak = 60, CokSicak = 75;
         public static Color SicaklikRengi(Deger v, Color secilen)
         {
             double d;
             if (v == null || v.Birim != "°C" || !double.TryParse(v.Yazi.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d)) return secilen;
-            return d >= CokSicak ? Color.FromArgb(255, 70, 70) : d >= Sicak ? Color.FromArgb(255, 210, 0) : secilen;
+            return d > CokSicak ? Color.FromArgb(255, 70, 70) : d >= Sicak ? Color.FromArgb(255, 140, 0) : d >= Ilik ? Color.FromArgb(255, 220, 0) : secilen;
         }
         public static bool Servisten(string id) { return id.StartsWith("S:"); }
         // Tuşta saklanan: "kimlik", rengiyle "kimlik~RRGGBB", kendi adıyla "…^ad" (ad URL biçiminde)
@@ -8644,7 +8644,7 @@ namespace Technoscope
                     var sh = Sensorler.Renkli("D:saat", Color.White, Sistem.AdYok);
                     kontrol(ilkAd != "" && dokunulmadi && silindi && Sistem.KutuAdi(st) == "Bugün" && Sensorler.Etiket(sh) == Sistem.AdYok && Sensorler.Sade(sh) == "D:saat", "Sensör tuşunda silinen ad geri gelmez");
                     Func<string, string, Color> sr = (yazi, birim) => Sensorler.SicaklikRengi(new Sensorler.Deger { Yazi = yazi, Birim = birim }, Color.White);
-                    kontrol(sr("59", "°C") == Color.White && sr("60", "°C").G == 210 && sr("75", "°C").G == 70 && sr("90", "%") == Color.White && sr("—", "°C") == Color.White, "Sıcaklık yükselince renk değişir");
+                    kontrol(sr("49", "°C") == Color.White && sr("50", "°C").G == 220 && sr("60", "°C").G == 140 && sr("75", "°C").G == 140 && sr("76", "°C").G == 70 && sr("90", "%") == Color.White && sr("—", "°C") == Color.White, "Sıcaklık yükselince renk değişir");
                     using (var tp = new TusPencere(() => new TusAyar(), () => { }, () => { }, () => { }))
                         kontrol(!tp.ShowInTaskbar && (tp.PencereBicimi & 0x40000) == 0 && (tp.PencereBicimi & 0x80) != 0, "Tuş penceresi görev çubuğunda görünmez");
                 }
