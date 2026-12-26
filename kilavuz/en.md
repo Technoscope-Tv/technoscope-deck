@@ -81,7 +81,7 @@ The button window does not appear on the taskbar; it lives in the icon next to t
 
 Clicking this window does not take the keyboard away from the program you are working in.
 
-- Drag an empty area to move it, drag an edge to resize it.
+- Press and drag to move it, drag an edge to resize it.
 - Switch pages with the names at the top; they take two rows at most. Minimize, full screen and close are at the top right.
 - **Hold** the **Record, Stream and load preset** buttons for about 1 second. Releasing early does nothing.
 - The mouse wheel over a transition button changes its duration by 100 ms.
@@ -96,7 +96,7 @@ Columns × rows, key size, always on top, show at cursor, hide unused keys, hide
 - **Background:** the top area, the logo and the surface behind the keys (color can be chosen).
 - **Background opacity:** slider from 10 to 100% in steps of 5; makes only the background see-through. **Window opacity** affects the whole window (slider, 20–100%).
 - **Hide page names:** the top area (logo and page names) disappears and opens upwards when the mouse is over the window; the keys stay where they are.
-- **Moving:** drag the window by its empty keys and the gaps between keys.
+- **Moving:** press on any key, empty or not, or a gap, and drag. A key acts when you release the mouse; it does not act if you drag.
 - **Hotkeys:** each sits next to its setting and switches it on / off. Preset: Alt+1 frame, Alt+2 window buttons, Alt+3 background, Alt+4 hide page names, Alt+5 always on top, Alt+6 window settings, Alt+7 show / hide the button window, Alt+8 show at cursor, Alt+9 hide unused keys, Alt+0 hide on leave, Alt+Shift+1 hide on use. To change one, click the box and press the keys (with Ctrl or Alt, or an F key); ✕ clears it. While Deck is running, these keys do not reach other programs.
 
 ## Audio faders {#ses}

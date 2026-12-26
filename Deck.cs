@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("9.0.0.0")]
-[assembly: AssemblyFileVersion("9.0.0.0")]
+[assembly: AssemblyVersion("10.0.0.0")]
+[assembly: AssemblyFileVersion("10.0.0.0")]
 
 namespace Technoscope
 {
@@ -4662,9 +4662,21 @@ namespace Technoscope
             var t = Al().Al(y); if (t == null || t.Tur == "" || Basilmaz(t)) return;
             basili = y; kisaYer = "";
             if (VmixMotor.BasiliIster(t)) { TutmaBasla(y, t); Tazele(); return; }
+            bekleyen = t;   // tuş fare bırakılınca çalışır: o arada sürüklenirse pencere taşınır
             Tazele();
-            if (!AnaForm.Demo) VmixMotor.Bas(y, t);
+        }
+        VmixTus bekleyen;
+        public void Tikla()
+        {
+            var t = bekleyen; bekleyen = null; if (t == null || basili == "" || Al().Al(basili) != t) return;
+            if (!AnaForm.Demo) VmixMotor.Bas(basili, t);
             if (Kullanildi != null && t.Tur != "sayfa" && !(t.Tur == "ha" && HomeAssistant.Kamera(t.Giris))) Kullanildi();   // sayfa değiştirince ve kamera açınca pencere gizlenmesin
+        }
+        // sürükleme başladı: basılan tuş çalışmaz, basılı tutma sayacı durur
+        public void FareIptal()
+        {
+            bekleyen = null; if (tutYer == "" && basili == "") return;
+            TutmaBitir(); basili = ""; Tazele();
         }
         static bool Basilmaz(VmixTus t) { return Sistem.YalnizLogo(t) || t != null && t.Tur == "sensor"; }   // yalnız gösterir
         protected override void OnMouseUp(MouseEventArgs e)
@@ -5364,7 +5376,7 @@ namespace Technoscope
         }
         public Rectangle KameraYeri { get { return kameraAlan; } }
         readonly TusIzgara izgara; readonly SesCubuklari ses; readonly Func<TusAyar> al; readonly Action kaydet;
-        Point? tut; bool icerdeydi; string uyari = ""; Bitmap resim; float olcek = 1; byte opak = 255;
+        Point? tut, bas; Point basFare; bool icerdeydi; string uyari = ""; Bitmap resim; float olcek = 1; byte opak = 255;
         static readonly bool Katmanli = Environment.OSVersion.Platform == PlatformID.Win32NT;
         // v6.7: sağ üstte simge durumuna küçült ve tam ekran düğmeleri
         bool buyuk; Point eskiYer; Rectangle kucultAlan, buyutAlan, kapatAlan; int uzerinde;   // 1 = küçült, 2 = tam ekran, 3 = kapat
@@ -5470,11 +5482,10 @@ namespace Technoscope
         }
 
         static MouseEventArgs Kaydir(MouseEventArgs e, Control c) { return new MouseEventArgs(e.Button, e.Clicks, e.X - c.Left, e.Y - c.Top, e.Delta); }
-        // boş tuş ve aralar pencereyi taşır
-        bool DoluTus(Point p) { var yer = izgara.Neresi(p); if (yer == "") return false; var t = al().Al(yer); return t != null && t.Tur != ""; }
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e); if (e.Button != MouseButtons.Left) return;
+            bas = null; izgara.FareIptal();
             if (kucultAlan.Contains(e.Location)) { uzerinde = 0; Kucultuldu = true; Hide(); return; }
             if (buyutAlan.Contains(e.Location)) { TamEkran(); return; }
             if (kapatAlan.Contains(e.Location)) { uzerinde = 0; Hide(); return; }
@@ -5486,13 +5497,18 @@ namespace Technoscope
             if (kenar != 0) { tutKenar = kenar; tutBoy = al().TusBoy; tutAlan = Bounds; tutFare = Cursor.Position; Yansit(); return; }
             if (kameraAlan.Contains(e.Location)) { if (KameraBuyut != null) KameraBuyut(kameraId, kameraAd); return; }
             if (ses.Bounds.Contains(e.Location)) ses.FareBas(Kaydir(e, ses));
-            else if (DoluTus(Kaydir(e, izgara).Location)) izgara.FareBas(Kaydir(e, izgara));
-            else if (!buyuk) tut = new Point(Cursor.Position.X - Left, Cursor.Position.Y - Top);
+            else
+            {
+                // boş ya da dolu tuş, aralar: basılı tutup sürükleyince pencere taşınır
+                izgara.FareBas(Kaydir(e, izgara));
+                if (!buyuk) { bas = new Point(Cursor.Position.X - Left, Cursor.Position.Y - Top); basFare = Cursor.Position; }
+            }
         }
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
             if (tutKenar != 0) { Boyutlandir(tutKenar, tutAlan, tutBoy, Cursor.Position.X - tutFare.X, Cursor.Position.Y - tutFare.Y); return; }
+            if (bas.HasValue && e.Button == MouseButtons.Left && (Math.Abs(Cursor.Position.X - basFare.X) > 6 * olcek || Math.Abs(Cursor.Position.Y - basFare.Y) > 6 * olcek)) { izgara.FareIptal(); tut = bas; bas = null; }
             if (tut.HasValue) { Location = new Point(Cursor.Position.X - tut.Value.X, Cursor.Position.Y - tut.Value.Y); return; }
             int u = kucultAlan.Contains(e.Location) ? 1 : buyutAlan.Contains(e.Location) ? 2 : kapatAlan.Contains(e.Location) ? 3 : 0;
             if (u != uzerinde) { uzerinde = u; Yansit(); }
@@ -5505,7 +5521,7 @@ namespace Technoscope
             if (s) { izgara.FareCik(); ses.FareOynat(Kaydir(e, ses)); } else izgara.FareOynat(Kaydir(e, izgara));
             Cursor = s ? ses.Cursor : izgara.Cursor;
         }
-        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); izgara.FareBirak(); ses.FareBirak(); if (tut.HasValue) { tut = null; KonumYaz(); } if (tutKenar != 0) { tutKenar = 0; icerdeydi = false; al().Konum = Left + "," + (Top - kayma); kaydet(); Yansit(); } }
+        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); if (e.Button == MouseButtons.Left) { bas = null; izgara.Tikla(); } izgara.FareBirak(); ses.FareBirak(); if (tut.HasValue) { tut = null; KonumYaz(); } if (tutKenar != 0) { tutKenar = 0; icerdeydi = false; al().Konum = Left + "," + (Top - kayma); kaydet(); Yansit(); } }
         protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); izgara.FareCik(); if (uzerinde != 0) { uzerinde = 0; Yansit(); } }
         protected override void OnMouseWheel(MouseEventArgs e)
         {

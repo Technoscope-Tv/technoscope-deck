@@ -81,7 +81,7 @@ Das Tastenfenster erscheint nicht in der Taskleiste, sondern als Symbol neben de
 
 Ein Klick in dieses Fenster nimmt dem Programm, in dem Sie arbeiten, nicht die Tastatur weg.
 
-- An einer freien Stelle verschieben, an den Rändern größer oder kleiner ziehen.
+- Zum Verschieben drücken und ziehen, an den Rändern größer oder kleiner ziehen.
 - Über die Namen oben die Seite wechseln; sie brauchen höchstens zwei Zeilen. Minimieren, Vollbild und Schließen sind oben rechts.
 - Die Tasten **Aufnahme, Stream und Vorlage laden** etwa 1 Sekunde **gedrückt halten**. Zu frühes Loslassen bewirkt nichts.
 - Das Mausrad über einer Übergangstaste ändert die Dauer um 100 ms.
@@ -96,7 +96,7 @@ Spalten × Zeilen, Tastengröße, immer oben, am Mauszeiger öffnen, leere Taste
 - **Hintergrund:** der obere Bereich, das Logo und die Fläche hinter den Tasten (Farbe wählbar).
 - **Hintergrund-Deckkraft:** Schieberegler von 10 bis 100 % in 5er-Schritten; macht nur den Hintergrund durchsichtig. **Fenster-Deckkraft** wirkt auf das ganze Fenster (Schieberegler, 20–100 %).
 - **Seitennamen ausblenden:** der obere Bereich (Logo und Seitennamen) verschwindet und öffnet sich nach oben, wenn die Maus über dem Fenster ist; die Tasten bleiben an ihrem Platz.
-- **Verschieben:** das Fenster an leeren Tasten und an den Lücken zwischen den Tasten ziehen.
+- **Verschieben:** auf eine beliebige Taste, leer oder belegt, oder eine Lücke drücken und ziehen. Eine Taste wirkt beim Loslassen; beim Ziehen wirkt sie nicht.
 - **Kürzel:** stehen neben der jeweiligen Einstellung und schalten sie ein / aus. Voreingestellt: Alt+1 Rahmen, Alt+2 Fensterknöpfe, Alt+3 Hintergrund, Alt+4 Seitennamen ausblenden, Alt+5 immer oben, Alt+6 Fenstereinstellungen, Alt+7 Tastenfenster ein / aus, Alt+8 am Mauszeiger öffnen, Alt+9 leere Tasten ausblenden, Alt+0 beim Verlassen ausblenden, Alt+Umschalt+1 nach Tastendruck ausblenden. Zum Ändern in das Feld klicken und die Tasten drücken (mit Strg oder Alt, oder eine F-Taste); ✕ löscht. Solange Deck läuft, erreichen diese Tasten keine anderen Programme.
 
 ## Tonregler {#ses}
