@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("10.0.0.0")]
-[assembly: AssemblyFileVersion("10.0.0.0")]
+[assembly: AssemblyVersion("11.0.0.0")]
+[assembly: AssemblyFileVersion("11.0.0.0")]
 
 namespace Technoscope
 {
@@ -2523,8 +2523,28 @@ namespace Technoscope
         {
             liste = new[] { Tara(0), Tara(1) };
             secili = new[] { Secili(0, 0), Secili(1, 0), Secili(0, 2), Secili(1, 2) };
-            var yeni = string.Join("|", secili) + string.Join("|", liste.SelectMany(x => x).Select(x => x.Id + x.Bagli));
+            susuk = new HashSet<string>(liste.SelectMany(x => x).Where(x => x.Bagli && SessizOku(x.Id) == 1).Select(x => x.Id));
+            var yeni = string.Join("|", secili) + string.Join("|", liste.SelectMany(x => x).Select(x => x.Id + x.Bagli + susuk.Contains(x.Id)));
             if (yeni != imza) { imza = yeni; VmixMotor.Surum++; }
+        }
+        // v11.0: cihaz tuşu basılı tutulunca susturulur / açılır
+        static HashSet<string> susuk = new HashSet<string>();
+        static int SessizOku(string id) { return SessizIslem(id, false); }
+        public static bool Susturulmus(string id) { Hazirla(); return susuk.Contains(id); }
+        public static void SessizDegistir(string id) { if (!Windows || id == "") return; SessizIslem(id, true); Hazirla(); Yenile(); }
+        // degistir: açıksa susturur, susturulmuşsa açar. Dönüş: önceki durum (1 susturulmuş, -1 okunamadı)
+        static int SessizIslem(string id, bool degistir)
+        {
+            ICihaz c = null; IUcSes s = null; int m;
+            try
+            {
+                if (Sayac().Getir(id, out c) != 0) return -1;
+                s = Arayuz<IUcSes>(c); if (s == null || s.SessizOku(out m) != 0) return -1;
+                var kim = Guid.Empty; if (degistir) s.SessizYaz(m != 0 ? 0 : 1, ref kim);
+                return m != 0 ? 1 : 0;
+            }
+            catch { return -1; }
+            finally { foreach (object o in new object[] { s, c }) try { if (o != null) Marshal.ReleaseComObject(o); } catch { } }
         }
         public static void IzlemeyiBirak() { if (izle != null) { izle.Dispose(); izle = null; } }
         static void Hazirla()
@@ -4663,6 +4683,7 @@ namespace Technoscope
             basili = y; kisaYer = "";
             if (VmixMotor.BasiliIster(t)) { TutmaBasla(y, t); Tazele(); return; }
             bekleyen = t;   // tuş fare bırakılınca çalışır: o arada sürüklenirse pencere taşınır
+            if (t.Tur == "cihaz" && t.Giris != "") TutmaBasla(y, t);   // erken bırakılırsa cihaz seçilir, 1 saniye tutulursa susturulur
             Tazele();
         }
         VmixTus bekleyen;
@@ -4728,8 +4749,8 @@ namespace Technoscope
                 if ((Control.MouseButtons & MouseButtons.Left) == 0) { FareBirak(); return; }   // bırakma olayı kaçtıysa durdurma
                 if ((DateTime.UtcNow - tutBas).TotalMilliseconds >= TutmaMs)
                 {
-                    TutmaBitir(); basili = "";
-                    if (!AnaForm.Demo) { if (durdur) VmixMotor.Durdur(y, t); else VmixMotor.Bas(y, t); }
+                    TutmaBitir(); basili = ""; bekleyen = null;
+                    if (!AnaForm.Demo) { if (t.Tur == "cihaz") SesCihazi.SessizDegistir(SesCihazi.Kimlik(t.Gecis == "cgiris", t.Giris, t.Ad)); else if (durdur) VmixMotor.Durdur(y, t); else VmixMotor.Bas(y, t); }
                     if (Kullanildi != null) Kullanildi();
                 }
                 Tazele();
@@ -5169,13 +5190,20 @@ namespace Technoscope
                     }
                     if ((s.D == null && t.Tur != "ptz" && t.Tur != "panel" && t.Tur != "efekt" && t.Tur != "vm" && t.Tur != "altyazi" && t.Tur != "cihaz" && t.Tur != "sayfa" && t.Tur != "sistem" && t.Tur != "ha" && t.Tur != "sensor") || (t.Tur == "altyazi" && CanliAltyazi.Bak() == null)) using (var f = new SolidBrush(Color.FromArgb(130, 0, 0, 0))) g.FillRectangle(f, r);
                     // basılı tutarken alttan dolan şerit; erken bırakınca uyarı
-                    if (!Ayar && (tutYer == yer || kisaYer == yer && DateTime.UtcNow < kisaBitis))
+                    if (!Ayar && t.Tur != "cihaz" && (tutYer == yer || kisaYer == yer && DateTime.UtcNow < kisaBitis))
                     {
                         using (var f = new SolidBrush(Color.FromArgb(235, 20, 20, 20))) g.FillRectangle(f, r.X, r.Y + 112 * k, r.Width, r.Height - 112 * k);
                         if (tutYer == yer) using (var f = new SolidBrush(Color.FromArgb(232, 48, 40)))
                             g.FillRectangle(f, r.X, r.Y + 112 * k, r.Width * (float)Math.Min(1, (DateTime.UtcNow - tutBas).TotalMilliseconds / TutmaMs), r.Height - 112 * k);
                         using (var f = new Font("Arial", 19 * k, FontStyle.Bold, GraphicsUnit.Pixel)) using (var of2 = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                             g.DrawString(Dil.T("BASILI TUT", "HOLD", "HALTEN"), f, Brushes.White, new RectangleF(r.X, r.Y + 112 * k, r.Width, 35 * k), of2);
+                    }
+                    if (t.Tur == "cihaz" && t.Giris != "" && SesCihazi.Susturulmus(SesCihazi.Kimlik(t.Gecis == "cgiris", t.Giris, t.Ad)))
+                    {
+                        var bant = new RectangleF(r.X, r.Y + 50 * k, r.Width, 46 * k);
+                        using (var f = new SolidBrush(Color.FromArgb(215, 0, 0, 0))) g.FillRectangle(f, bant);
+                        using (var f = new Font("Arial", 36 * k, FontStyle.Bold, GraphicsUnit.Pixel)) using (var of4 = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                            g.DrawString("MUTE", f, Brushes.White, bant, of4);
                     }
                     if (t.Tur == "ha" && !Ayar && GorunenKamera == t.Giris && HomeAssistant.Kamera(t.Giris)) using (var p = new Pen(Color.White, 12 * k)) g.DrawPath(p, yol);   // görüntüsü açık olan kamera
                     if (basili == yer) using (var f = new SolidBrush(Color.FromArgb(90, 0, 0, 0))) g.FillRectangle(f, r);

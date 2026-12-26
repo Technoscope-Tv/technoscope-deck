@@ -43,7 +43,7 @@ Page 1 is the vMix page: it cannot be moved or deleted.
 
 | Type | What it does |
 |---|---|
-| Audio device | Changes the Windows microphone or speaker / headphones. |
+| Audio device | Changes the Windows microphone or speaker / headphones. Hold for 1 second to mute the device (the key shows MUTE); hold again to unmute. |
 | Page | Goes to another button page. |
 | System | Opens a program, file, folder or website; sends a keyboard shortcut; types a text; media keys. Start typing a name in the Application box to pick an installed app. You can also drag a program, file, folder or shortcut from the desktop onto a button. |
 | Window placement | Puts the front window into a half, a third, full screen or a saved position; the screen can be chosen. |

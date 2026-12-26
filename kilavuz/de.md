@@ -43,7 +43,7 @@ Seite 1 ist die vMix-Seite: sie kann nicht verschoben oder gelöscht werden.
 
 | Typ | Funktion |
 |---|---|
-| Audiogerät | Wechselt das Windows-Mikrofon bzw. Lautsprecher / Kopfhörer. |
+| Audiogerät | Wechselt das Windows-Mikrofon bzw. Lautsprecher / Kopfhörer. 1 Sekunde halten schaltet das Gerät stumm (auf der Taste steht MUTE), erneutes Halten hebt es auf. |
 | Seite | Wechselt zu einer anderen Tastenseite. |
 | System | Öffnet Programm, Datei, Ordner oder Webseite; sendet ein Tastenkürzel; schreibt einen Text; Medientasten. Tippen Sie im Feld Programm den Namen, um eine installierte App zu wählen. Sie können auch ein Programm, eine Datei, einen Ordner oder eine Verknüpfung vom Desktop auf eine Taste ziehen. |
 | Fensterplatz | Setzt das vordere Fenster auf eine Hälfte, ein Drittel, Vollbild oder eine gespeicherte Position; der Bildschirm ist wählbar. |
