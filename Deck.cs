@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("13.0.0.0")]
-[assembly: AssemblyFileVersion("13.0.0.0")]
+[assembly: AssemblyVersion("14.0.0.0")]
+[assembly: AssemblyFileVersion("14.0.0.0")]
 
 namespace Technoscope
 {
@@ -8437,6 +8437,7 @@ namespace Technoscope
             {
                 tusPencere = new TusPencere(() => A.Tus, Kaydet, TusAyarAc, AnaGoster);
                 tusPencere.Icon = Icon;
+                AyarSatirlari(tusPencere.ContextMenuStrip, false);
                 tusPencere.SureDegisti = () => tusSayfaYaz(false);
                 tusPencere.SayfaDegisti = TuslarYenilendi;
                 tusPencere.ProgramAc = SayfaProgramiAc;
@@ -8496,6 +8497,33 @@ namespace Technoscope
             for (int i = 0; i < hepsi.Length; i++)
                 if (TusPencereAyar.KisayolCoz(hepsi[i], out mod, out tus))
                     try { if (!RegisterHotKey(Handle, KisayolNo + i, mod | 0x4000, tus)) kisayolHata = hepsi[i] + ": " + Dil.T("Bu kısayolu başka bir program kullanıyor", "Another program uses this hotkey", "Ein anderes Programm nutzt dieses Kürzel"); } catch { }
+        }
+        // v14.0: sağ tık menülerinde (tuş penceresi ve saatin yanındaki simge) tikli ayar satırları, yanında kısayolu
+        void AyarSatirlari(ContextMenuStrip menu, bool ustteEkle)
+        {
+            var satirlar = new[] {
+                Tuple.Create(0, Dil.T("Çerçeve", "Frame", "Rahmen"), (Func<bool>)(() => A.Tus.Cerceve)),
+                Tuple.Create(1, Dil.T("Pencere düğmeleri", "Window buttons", "Fensterknöpfe"), (Func<bool>)(() => A.Tus.Dugmeler)),
+                Tuple.Create(2, Dil.T("Arka plan", "Background", "Hintergrund"), (Func<bool>)(() => A.Tus.ArkaPlan)),
+                Tuple.Create(3, Dil.T("Sayfa adlarını kapat", "Turn off page names", "Seitennamen abschalten"), (Func<bool>)(() => A.Tus.AdlarGizli)),
+                Tuple.Create(4, Dil.T("Hep üstte", "Always on top", "Immer im Vordergrund"), (Func<bool>)(() => A.Tus.Ustte)),
+                Tuple.Create(7, Dil.T("Kısayolla farenin yanında aç", "Show at cursor (hotkey)", "Mit Kürzel am Mauszeiger öffnen"), (Func<bool>)(() => A.Tus.Imlecte)),
+                Tuple.Create(8, Dil.T("Boş tuşları gizle", "Hide unused keys", "Leere Tasten ausblenden"), (Func<bool>)(() => A.Tus.BosGizle)),
+                Tuple.Create(9, Dil.T("Fare çıkınca gizle", "Hide on leave", "Beim Verlassen ausblenden"), (Func<bool>)(() => A.Tus.AyrilincaGizle)),
+                Tuple.Create(10, Dil.T("Tuşa basınca gizle", "Hide on use", "Nach Tastendruck ausblenden"), (Func<bool>)(() => A.Tus.KullanincaGizle)) };
+            Func<int, string> kisayol = i => Regex.Replace(A.Tus.Kisa[i], @"\bD(\d)$", "$1");   // "Alt+D1" → "Alt+1"
+            int yer = menu.Items.Count - 1;   // son satır (kapat / çıkış) en altta kalır
+            foreach (var x in satirlar)
+            {
+                int no = x.Item1; var durum = x.Item3; ToolStripMenuItem m;
+                if (no == 4 && !ustteEkle) m = menu.Items.OfType<ToolStripMenuItem>().First(y => y.Text == x.Item2);   // zaten var
+                else
+                {
+                    m = new ToolStripMenuItem(x.Item2); menu.Items.Insert(yer++, m);
+                    m.Click += (o, e) => KisayolBasildi(no);
+                }
+                menu.Opening += (o, e) => { m.Checked = durum(); m.ShortcutKeyDisplayString = kisayol(no); };
+            }
         }
         void KisayolBasildi(int i)
         {
@@ -8671,6 +8699,7 @@ namespace Technoscope
             menu.Items.Add(Dil.T("Programı aç", "Open", "Öffnen"), null, (o, e) => AnaGoster());
             menu.Items.Add(Dil.T("Tuş penceresi aç / kapat", "Button window on / off", "Tastenfenster ein / aus"), null, (o, e) => TusPencereAcKapat(false));
             menu.Items.Add(Dil.T("Çıkış", "Exit", "Beenden"), null, (o, e) => { cikiliyor = true; Close(); });
+            AyarSatirlari(menu, true);
             tepsi = new NotifyIcon { Icon = Icon ?? SystemIcons.Application, Text = Baslik.Length < 64 ? Baslik : "Technoscope Deck", ContextMenuStrip = menu, Visible = true };
             tepsi.MouseClick += (o, e) =>
             {
