@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("8.0.0.0")]
-[assembly: AssemblyFileVersion("8.0.0.0")]
+[assembly: AssemblyVersion("9.0.0.0")]
+[assembly: AssemblyFileVersion("9.0.0.0")]
 
 namespace Technoscope
 {
@@ -5991,7 +5991,11 @@ namespace Technoscope
             var btnVars = new Button { Text = Dil.T("Varsayılan renklere dön", "Restore default colors", "Standardfarben"), Location = new Point(190, y), Size = new Size(190, 28), FlatStyle = FlatStyle.System };
             btnVars.Click += (o, e) => { foreach (var don in sifirlar) don(); nKalin.Value = 1; };
             Controls.Add(btnVars); y += 34;
-            etiket(Dil.T("Opaklık (%)", "Opacity (%)", "Deckkraft (%)")); sayi(190, 20, 100, a.Opaklik, v => a.Opaklik = v).Increment = 5; y += 40;
+            etiket(Dil.T("Pencere opaklığı", "Window opacity", "Fenster-Deckkraft"));
+            var surgu2 = new TrackBar { Location = new Point(182, y), AutoSize = false, Size = new Size(166, 28), Minimum = 4, Maximum = 20, SmallChange = 1, LargeChange = 1, TickStyle = TickStyle.None, Value = Math.Max(4, Math.Min(20, (int)Math.Round(a.Opaklik / 5.0))) };
+            var yuzde2 = new Label { Location = new Point(350, y + 3), AutoSize = true, Text = a.Opaklik + "%" };
+            surgu2.ValueChanged += (o, e) => { a.Opaklik = surgu2.Value * 5; yuzde2.Text = a.Opaklik + "%"; degisti(); };
+            Controls.Add(surgu2); Controls.Add(yuzde2); y += 40;
             baslik(Dil.T("Davranış", "Behavior", "Verhalten"));
             etiket(Dil.T("Kısayol (aç / gizle)", "Hotkey (show / hide)", "Tastenkürzel (ein / aus)"));
             var txt = new TextBox { Location = new Point(190, y), Size = new Size(110, 26), ReadOnly = true, Text = a.Kisayol };
