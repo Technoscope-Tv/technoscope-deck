@@ -85,7 +85,7 @@ Clicking this window does not take the keyboard away from the program you are wo
 - Switch pages with the names at the top; they take two rows at most. Minimize, full screen and close are at the top right.
 - **Hold** the **Record, Stream and load preset** buttons for about 1 second. Releasing early does nothing.
 - The mouse wheel over a transition button changes its duration by 100 ms.
-- Right-click: window settings, set up buttons, **Always on top** (on / off), close window. The same menu has tick items for frame, window buttons, background, turn off page names, show at cursor, hide unused keys, hide on leave and hide on use; they are also in the right-click menu of the icon next to the clock.
+- Right-click: window settings, set up buttons, **Always on top** (on / off), close window. The same menu has tick items for frame, window buttons, background, turn off page names, show at cursor, hide unused keys, hide on leave and hide on use; they are also in the right-click menu of the icon next to the clock. Choose which of them appear with the **Menu** ticks in the window settings.
 
 ### Window settings {#ayarlar}
 
