@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.16.0.0")]
-[assembly: AssemblyFileVersion("3.16.0.0")]
+[assembly: AssemblyVersion("3.17.0.0")]
+[assembly: AssemblyFileVersion("3.17.0.0")]
 
 namespace Technoscope
 {
@@ -4813,9 +4813,11 @@ namespace Technoscope
                         var v = Sensorler.Bul(idler[0]); string deger = v != null ? v.Yazi : "—", alt = v != null ? v.Birim : "";
                         if (v != null && v.Id == "D:tarih") { alt = deger.Substring(6); deger = deger.Substring(0, 5); }   // gün.ay büyük, yıl altta
                         bool birim = alt != "";
-                        using (var fr = new SolidBrush(v != null ? renkler[0] : turuncu.Color)) yaz(deger, fr, new RectangleF(r.X + 2 * k, r.Y + 2 * k, r.Width - 4 * k, r.Height - (birim ? 34 : 4) * k), 96 * k, StringAlignment.Center);
-                        using (var fa = new SolidBrush(v != null && v.Id == "D:tarih" ? renkler[0] : gri.Color))   // yıl da seçilen renkte
-                            if (birim) yaz(alt, fa, new RectangleF(r.X, r.Bottom - 38 * k, r.Width, 32 * k), 24 * k, StringAlignment.Center);
+                        using (var fr = new SolidBrush(v != null ? renkler[0] : turuncu.Color))
+                        {
+                            yaz(deger, fr, new RectangleF(r.X + 2 * k, r.Y + 2 * k, r.Width - 4 * k, r.Height - (birim ? 34 : 4) * k), 96 * k, StringAlignment.Center);
+                            if (birim) yaz(alt, fr, new RectangleF(r.X, r.Bottom - 38 * k, r.Width, 32 * k), 24 * k, StringAlignment.Center);
+                        }
                     }
                     else if (!liste)
                     {
@@ -4824,8 +4826,11 @@ namespace Technoscope
                         if (v == null) yaz("—", turuncu, new RectangleF(r.X, r.Y + 46 * k, r.Width, 60 * k), 26 * k, StringAlignment.Center);
                         else
                         {
-                            using (var fr = new SolidBrush(renkler[0])) yaz(v.Yazi, fr, new RectangleF(r.X + 4 * k, r.Y + 40 * k, r.Width - 8 * k, 68 * k), 58 * k, StringAlignment.Center);
-                            if (v.Birim != "") yaz(v.Birim, gri, new RectangleF(r.X, r.Y + 106 * k, r.Width, 32 * k), 24 * k, StringAlignment.Center);
+                            using (var fr = new SolidBrush(renkler[0]))
+                            {
+                                yaz(v.Yazi, fr, new RectangleF(r.X + 4 * k, r.Y + 40 * k, r.Width - 8 * k, 68 * k), 58 * k, StringAlignment.Center);
+                                if (v.Birim != "") yaz(v.Birim, fr, new RectangleF(r.X, r.Y + 106 * k, r.Width, 32 * k), 24 * k, StringAlignment.Center);   // birim değerle aynı renkte
+                            }
                         }
                     }
                     else
