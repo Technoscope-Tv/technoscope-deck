@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("15.0.0.0")]
-[assembly: AssemblyFileVersion("15.0.0.0")]
+[assembly: AssemblyVersion("16.0.0.0")]
+[assembly: AssemblyFileVersion("16.0.0.0")]
 
 namespace Technoscope
 {
@@ -6016,16 +6016,19 @@ namespace Technoscope
             Action<string, int> sutunAdi = (t, x) => Controls.Add(new Label { Text = t, Location = new Point(x, y), AutoSize = true, ForeColor = Tema.Ikincil, Font = new Font("Segoe UI", 8f) });
             Action menudeBaslik = () => { sutunAdi(Dil.T("Pencere", "Window", "Fenster"), 8); sutunAdi(Dil.T("Simge", "Icon", "Symbol"), 56); y += 18; };
             var isaretler = new List<Action>();   // kısayolla değişen işaretler pencerede de güncellenir
+            var hizalar = new List<Action>();   // yazısız menü tikleri daha kısa: satırın tik kutusuyla aynı üst ve yüksekliğe getirilir
             Action<string, Func<bool>, Action<bool>, int> kutu = (t, v, f, i) =>
             {
-                Action<int, bool> menuTiki = (x, simge) =>
+                Func<int, bool, CheckBox> menuTiki = (x, simge) =>
                 {
                     var mn = new CheckBox { Location = new Point(x, y), AutoSize = true, Checked = !(simge ? a.SimgeGizli : a.MenuGizli).Contains(i) };
                     mn.CheckedChanged += (o, e) => { var gizli = simge ? a.SimgeGizli : a.MenuGizli; if (mn.Checked) gizli.Remove(i); else gizli.Add(i); degisti(); }; Controls.Add(mn);
+                    return mn;
                 };
-                menuTiki(20, false); menuTiki(64, true);
+                var tikler = new[] { menuTiki(20, false), menuTiki(64, true) };
                 var c = new CheckBox { Text = t, Location = new Point(94, y), AutoSize = true, Checked = v() }; c.CheckedChanged += (o, e) => { f(c.Checked); degisti(); }; Controls.Add(c);
                 isaretler.Add(() => c.Checked = v());
+                hizalar.Add(() => { foreach (var mn in tikler) { int en = mn.Width; mn.AutoSize = false; mn.SetBounds(mn.Left, c.Top, en, c.Height); } });
                 kisaKutu(i, 326, y - 2); y += 28;
             };
             UstteYaz = () => { foreach (var x in isaretler) x(); };
@@ -6097,7 +6100,7 @@ namespace Technoscope
             kutu(Dil.T("Fare çıkınca gizle", "Hide on leave", "Beim Verlassen ausblenden"), () => a.AyrilincaGizle, v => a.AyrilincaGizle = v, 9);
             kutu(Dil.T("Tuşa basınca gizle", "Hide on use", "Nach Tastendruck ausblenden"), () => a.KullanincaGizle, v => a.KullanincaGizle = v, 10);
             ClientSize = new Size(474, y + 10);
-            Load += (o, e) => { Tema.Uygula(this); lbl.Text = kisayolHata(); };
+            Load += (o, e) => { Tema.Uygula(this); foreach (var h in hizalar) h(); lbl.Text = kisayolHata(); };
         }
 
         // "Ctrl+Shift+Q" → RegisterHotKey değerleri; geçersizse false
