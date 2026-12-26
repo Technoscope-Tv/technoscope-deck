@@ -85,7 +85,7 @@ Bu pencereye tıklamak klavyeyi elinizdeki programdan almaz.
 - Üstteki adlardan sayfa değiştirin; adlar en çok iki satır olur. Küçült, tam ekran ve kapat sağ üsttedir.
 - **Kayıt, Stream ve hazır ayar yükleme** tuşlarını yaklaşık 1 saniye **basılı tutun**. Erken bırakırsanız bir şey olmaz.
 - Geçiş tuşunun üstünde fare tekerleği süreyi 100 ms değiştirir.
-- Sağ tık: pencere ayarları, tuşları ayarla, **Hep üstte** (aç / kapat), pencereyi kapat. Aynı menüde çerçeve, pencere düğmeleri, arka plan, sayfa adlarını kapat, farenin yanında aç, boş tuşları gizle, fare çıkınca gizle ve tuşa basınca gizle de tikli satırlardır; aynıları saatin yanındaki simgenin sağ tıkında da vardır. Hangilerinin görüneceğini tuş penceresi ayarlarındaki **Menüde** tikleriyle seçersiniz.
+- Sağ tık: pencere ayarları, tuşları ayarla, **Hep üstte** (aç / kapat), pencereyi kapat. Aynı menüde çerçeve, pencere düğmeleri, arka plan, sayfa adlarını kapat, farenin yanında aç, boş tuşları gizle, fare çıkınca gizle ve tuşa basınca gizle de tikli satırlardır; aynıları saatin yanındaki simgenin sağ tıkında da vardır. Hangilerinin görüneceğini tuş penceresi ayarlarında her satırın başındaki iki tikle seçersiniz: **Pencere** tuş penceresinin, **Simge** saatin yanındaki simgenin menüsü içindir.
 
 ### Pencere ayarları {#ayarlar}
 

@@ -85,7 +85,7 @@ Ein Klick in dieses Fenster nimmt dem Programm, in dem Sie arbeiten, nicht die T
 - Über die Namen oben die Seite wechseln; sie brauchen höchstens zwei Zeilen. Minimieren, Vollbild und Schließen sind oben rechts.
 - Die Tasten **Aufnahme, Stream und Vorlage laden** etwa 1 Sekunde **gedrückt halten**. Zu frühes Loslassen bewirkt nichts.
 - Das Mausrad über einer Übergangstaste ändert die Dauer um 100 ms.
-- Rechtsklick: Fenstereinstellungen, Tasten einrichten, **Immer im Vordergrund** (ein / aus), Fenster schließen. Im selben Menü stehen mit Häkchen: Rahmen, Fensterknöpfe, Hintergrund, Seitennamen abschalten, am Mauszeiger öffnen, leere Tasten ausblenden, beim Verlassen und nach Tastendruck ausblenden; dieselben auch im Rechtsklickmenü des Symbols neben der Uhr. Welche erscheinen, wählen Sie mit den Häkchen **Menü** in den Fenstereinstellungen.
+- Rechtsklick: Fenstereinstellungen, Tasten einrichten, **Immer im Vordergrund** (ein / aus), Fenster schließen. Im selben Menü stehen mit Häkchen: Rahmen, Fensterknöpfe, Hintergrund, Seitennamen abschalten, am Mauszeiger öffnen, leere Tasten ausblenden, beim Verlassen und nach Tastendruck ausblenden; dieselben auch im Rechtsklickmenü des Symbols neben der Uhr. Welche erscheinen, wählen Sie in den Fenstereinstellungen mit den zwei Häkchen vor jeder Zeile: **Fenster** gilt für das Menü des Tastenfensters, **Symbol** für das Menü des Symbols neben der Uhr.
 
 ### Fenstereinstellungen {#ayarlar}
 

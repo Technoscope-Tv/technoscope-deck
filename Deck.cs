@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("14.0.0.0")]
-[assembly: AssemblyFileVersion("14.0.0.0")]
+[assembly: AssemblyVersion("15.0.0.0")]
+[assembly: AssemblyFileVersion("15.0.0.0")]
 
 namespace Technoscope
 {
@@ -630,7 +630,7 @@ namespace Technoscope
         // 6 tuş penceresi aç / gizle, 7 farenin yanında aç, 8 boş tuşları gizle, 9 fare çıkınca gizle, 10 tuşa basınca gizle
         public string[] Kisa = { "Alt+D1", "Alt+D2", "Alt+D3", "Alt+D4", "Alt+D5", "Alt+D6", "Alt+D7", "Alt+D8", "Alt+D9", "Alt+D0", "Alt+Shift+D1" };
         public string Kisayol { get { return Kisa[6]; } set { Kisa[6] = value; } }
-        public HashSet<int> MenuGizli = new HashSet<int>();   // sağ tık menüsünde gösterilmeyen satırlar (kısayol numarasıyla)
+        public HashSet<int> MenuGizli = new HashSet<int>(), SimgeGizli = new HashSet<int>();   // tuş penceresinin / saatin yanındaki simgenin sağ tık menüsünde gösterilmeyen satırlar (kısayol numarasıyla)
         public bool Dugmeler = true, ArkaPlan = true, Cerceve = true, Imlecte, BosGizle, AyrilincaGizle, KullanincaGizle;
         // Boş renk: pencere programın koyu / açık temasına uyar (v1.3)
         public static string TemaZemini { get { return Tema.Koyu ? "#1E1E1E" : "#E9EDF2"; } }
@@ -830,7 +830,7 @@ namespace Technoscope
             var l = new List<string>
             {
                 "T|sutun|" + Sutun, "T|satir|" + Satir, "T|ustte|" + (Ustte ? 1 : 0), "T|konum|" + Konum,
-                "T|tusBoy|" + TusBoy, "T|cerceve|" + (Cerceve ? 1 : 0), "T|arkaPlan|" + (ArkaPlan ? 1 : 0), "T|arkaOpaklik|" + ArkaOpaklik, "T|dugmeler|" + (Dugmeler ? 1 : 0), "T|adlarGizli|" + (AdlarGizli ? 1 : 0), "T|zeminRenk|" + CerceveRenk, "T|kenarRenk|" + KenarRenk, "T|kenarKalin|" + KenarKalin, "T|opaklik|" + Opaklik, "T|kisa0|" + Kisa[0], "T|kisa1|" + Kisa[1], "T|kisa2|" + Kisa[2], "T|kisa3|" + Kisa[3], "T|kisa4|" + Kisa[4], "T|kisa5|" + Kisa[5], "T|kisa6|" + Kisa[6], "T|kisa7|" + Kisa[7], "T|kisa8|" + Kisa[8], "T|kisa9|" + Kisa[9], "T|kisa10|" + Kisa[10], "T|menuGizli|" + string.Join(",", MenuGizli),
+                "T|tusBoy|" + TusBoy, "T|cerceve|" + (Cerceve ? 1 : 0), "T|arkaPlan|" + (ArkaPlan ? 1 : 0), "T|arkaOpaklik|" + ArkaOpaklik, "T|dugmeler|" + (Dugmeler ? 1 : 0), "T|adlarGizli|" + (AdlarGizli ? 1 : 0), "T|zeminRenk|" + CerceveRenk, "T|kenarRenk|" + KenarRenk, "T|kenarKalin|" + KenarKalin, "T|opaklik|" + Opaklik, "T|kisa0|" + Kisa[0], "T|kisa1|" + Kisa[1], "T|kisa2|" + Kisa[2], "T|kisa3|" + Kisa[3], "T|kisa4|" + Kisa[4], "T|kisa5|" + Kisa[5], "T|kisa6|" + Kisa[6], "T|kisa7|" + Kisa[7], "T|kisa8|" + Kisa[8], "T|kisa9|" + Kisa[9], "T|kisa10|" + Kisa[10], "T|menuGizli|" + string.Join(",", MenuGizli), "T|simgeGizli|" + string.Join(",", SimgeGizli),
                 "T|sesSayfali|1", "T|vmixSabit|" + (vmixSabit ? 1 : 0), "T|haSayfasi|" + (haSabit ? 1 : 0), "T|imlecte|" + (Imlecte ? 1 : 0), "T|bosGizle|" + (BosGizle ? 1 : 0), "T|ayrilincaGizle|" + (AyrilincaGizle ? 1 : 0), "T|kullanincaGizle|" + (KullanincaGizle ? 1 : 0), "T|sesAdim|" + SesAdim, "T|gainAdim|" + GainAdim, "T|efektSes|" + EfektSes, "T|efektCikis|" + EfektCikis, "T|vmDosya|" + VmDosya
             };
             for (int sn = 0; sn < Sayfalar.Count; sn++)
@@ -925,7 +925,11 @@ namespace Technoscope
             else if (ad == "opaklik" && sayi) Opaklik = Math.Max(20, Math.Min(100, n));
             else if (ad.StartsWith("kisa") && int.TryParse(ad.Substring(4), out n) && n >= 0 && n < Kisa.Length) Kisa[n] = deger;
             else if (ad == "adlarGizli") AdlarGizli = deger == "1";
-            else if (ad == "menuGizli") { int no; MenuGizli = new HashSet<int>(deger.Split(',').Where(k => int.TryParse(k, out no)).Select(k => int.Parse(k))); }
+            else if (ad == "menuGizli" || ad == "simgeGizli")
+            {
+                int no; var gizli = new HashSet<int>(deger.Split(',').Where(k => int.TryParse(k, out no)).Select(k => int.Parse(k)));
+                if (ad == "simgeGizli") SimgeGizli = gizli; else { MenuGizli = gizli; SimgeGizli = new HashSet<int>(gizli); }   // v14 ayarında tek işaret iki menüye de geçer
+            }
             else if (ad == "imlecte") Imlecte = deger == "1";
             else if (ad == "bosGizle") BosGizle = deger == "1";
             else if (ad == "ayrilincaGizle") AyrilincaGizle = deger == "1";
@@ -5982,7 +5986,7 @@ namespace Technoscope
         {
             Text = Dil.T("Tuş penceresi ayarları", "Button window settings", "Tastenfenster-Einstellungen"); Font = new Font("Segoe UI", 9.5f);
             AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new SizeF(96f, 96f);
-            FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(430, 560);
+            FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(474, 560);
             int y = 12;
             Action<string> baslik = t => { Controls.Add(new Label { Text = t, Location = new Point(16, y + 2), AutoSize = true, Font = new Font("Segoe UI Semibold", 10f) }); y += 30; };
             Action<string> etiket = t => Controls.Add(new Label { Text = t, Location = new Point(16, y + 3), AutoSize = true });
@@ -6008,16 +6012,21 @@ namespace Technoscope
                 s.Click += (o, e) => ata("");
                 Controls.Add(t); Controls.Add(s);
             };
-            // "Menüde" sütunu: tikli satırlar sağ tık menülerinde görünür
-            Action menudeBaslik = () => { Controls.Add(new Label { Text = Dil.T("Menüde", "Menu", "Menü"), Location = new Point(12, y), AutoSize = true, ForeColor = Tema.Ikincil, Font = new Font("Segoe UI", 8f) }); y += 18; };
+            // "Pencere" ve "Simge" sütunları: tikli satırlar o sağ tık menüsünde görünür
+            Action<string, int> sutunAdi = (t, x) => Controls.Add(new Label { Text = t, Location = new Point(x, y), AutoSize = true, ForeColor = Tema.Ikincil, Font = new Font("Segoe UI", 8f) });
+            Action menudeBaslik = () => { sutunAdi(Dil.T("Pencere", "Window", "Fenster"), 8); sutunAdi(Dil.T("Simge", "Icon", "Symbol"), 56); y += 18; };
             var isaretler = new List<Action>();   // kısayolla değişen işaretler pencerede de güncellenir
             Action<string, Func<bool>, Action<bool>, int> kutu = (t, v, f, i) =>
             {
-                var mn = new CheckBox { Location = new Point(18, y), AutoSize = true, Checked = !a.MenuGizli.Contains(i) };
-                mn.CheckedChanged += (o, e) => { if (mn.Checked) a.MenuGizli.Remove(i); else a.MenuGizli.Add(i); degisti(); }; Controls.Add(mn);
-                var c = new CheckBox { Text = t, Location = new Point(50, y), AutoSize = true, Checked = v() }; c.CheckedChanged += (o, e) => { f(c.Checked); degisti(); }; Controls.Add(c);
+                Action<int, bool> menuTiki = (x, simge) =>
+                {
+                    var mn = new CheckBox { Location = new Point(x, y), AutoSize = true, Checked = !(simge ? a.SimgeGizli : a.MenuGizli).Contains(i) };
+                    mn.CheckedChanged += (o, e) => { var gizli = simge ? a.SimgeGizli : a.MenuGizli; if (mn.Checked) gizli.Remove(i); else gizli.Add(i); degisti(); }; Controls.Add(mn);
+                };
+                menuTiki(20, false); menuTiki(64, true);
+                var c = new CheckBox { Text = t, Location = new Point(94, y), AutoSize = true, Checked = v() }; c.CheckedChanged += (o, e) => { f(c.Checked); degisti(); }; Controls.Add(c);
                 isaretler.Add(() => c.Checked = v());
-                kisaKutu(i, 282, y - 2); y += 28;
+                kisaKutu(i, 326, y - 2); y += 28;
             };
             UstteYaz = () => { foreach (var x in isaretler) x(); };
             var sifirlar = new List<Action>();
@@ -6081,13 +6090,13 @@ namespace Technoscope
             Controls.AddRange(new Control[] { txt, sil, lbl });
             menudeBaslik();
             kutu(Dil.T("Sayfa adlarını kapat", "Turn off page names", "Seitennamen abschalten"), () => a.AdlarGizli, v => a.AdlarGizli = v, 3);
-            etiket(Dil.T("Pencere ayarları kısayolu", "Hotkey: window settings", "Kürzel: Einstellungen")); kisaKutu(5, 282, y); y += 30;
+            etiket(Dil.T("Pencere ayarları kısayolu", "Hotkey: window settings", "Kürzel: Einstellungen")); kisaKutu(5, 326, y); y += 30;
             kutu(Dil.T("Hep üstte", "Always on top", "Immer oben"), () => a.Ustte, v => a.Ustte = v, 4);
             kutu(Dil.T("Kısayolla farenin yanında aç", "Show at cursor (hotkey)", "Mit Kürzel am Mauszeiger öffnen"), () => a.Imlecte, v => a.Imlecte = v, 7);
             kutu(Dil.T("Boş tuşları gizle", "Hide unused keys", "Leere Tasten ausblenden"), () => a.BosGizle, v => a.BosGizle = v, 8);
             kutu(Dil.T("Fare çıkınca gizle", "Hide on leave", "Beim Verlassen ausblenden"), () => a.AyrilincaGizle, v => a.AyrilincaGizle = v, 9);
             kutu(Dil.T("Tuşa basınca gizle", "Hide on use", "Nach Tastendruck ausblenden"), () => a.KullanincaGizle, v => a.KullanincaGizle = v, 10);
-            ClientSize = new Size(430, y + 10);
+            ClientSize = new Size(474, y + 10);
             Load += (o, e) => { Tema.Uygula(this); lbl.Text = kisayolHata(); };
         }
 
@@ -8530,7 +8539,7 @@ namespace Technoscope
                     m = new ToolStripMenuItem(x.Item2); menu.Items.Insert(yer++, m);
                     m.Click += (o, e) => KisayolBasildi(no);
                 }
-                menu.Opening += (o, e) => { m.Visible = !A.Tus.MenuGizli.Contains(no); m.Checked = durum(); m.ShortcutKeyDisplayString = kisayol(no); };
+                menu.Opening += (o, e) => { m.Visible = !(ustteEkle ? A.Tus.SimgeGizli : A.Tus.MenuGizli).Contains(no); m.Checked = durum(); m.ShortcutKeyDisplayString = kisayol(no); };
             }
         }
         void KisayolBasildi(int i)
