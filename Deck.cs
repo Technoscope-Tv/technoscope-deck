@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.27.0.0")]
-[assembly: AssemblyFileVersion("3.27.0.0")]
+[assembly: AssemblyVersion("3.28.0.0")]
+[assembly: AssemblyFileVersion("3.28.0.0")]
 
 namespace Technoscope
 {
@@ -5382,7 +5382,12 @@ namespace Technoscope
             float genis = ilk.Width + ((kenar & 1) != 0 ? -dx : (kenar & 2) != 0 ? dx : 0);
             // Sekmeler yüzünden pencere tuşlardan genişse sürükleme oranla hesaplanır
             float yatay = ilk.Width > en * ilkBoy * olcek + 2 ? ilkBoy * genis / ilk.Width : genis / en / olcek;
-            float dikey = (ilk.Height + ((kenar & 4) != 0 ? -dy : (kenar & 8) != 0 ? dy : 0) - n * ses.SatirBoyu - izgara.Top) / boyK / olcek;
+            // Dikey hız her sayfada en çok satırlı sayfadaki gibi: az satırlı sayfada tuşlar fırlamaz
+            int enSatir = satir, acikSayfa = a.Sayfa;
+            for (int i = 0; i < a.Sayfalar.Count; i++) { a.Sayfa = i; enSatir = Math.Max(enSatir, TusIzgara.GorunenSatirlar(a, false).Count); }
+            a.Sayfa = acikSayfa;
+            float hiz = boyK + (enSatir - satir) * (1 + TusIzgara.Ara) - TusIzgara.Kenar;   // boy bir artınca pencere bu kadar uzar
+            float dikey = ilkBoy + ((kenar & 4) != 0 ? -dy : (kenar & 8) != 0 ? dy : 0) / hiz / olcek;
             float boy = (kenar & 3) == 0 ? dikey : (kenar & 12) == 0 ? yatay : Math.Abs(yatay - ilkBoy) > Math.Abs(dikey - ilkBoy) ? yatay : dikey;
             a.TusBoy = Math.Max(40, Math.Min(200, (int)Math.Round(boy)));
             Yenile();
