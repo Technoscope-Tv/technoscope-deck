@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("12.0.0.0")]
-[assembly: AssemblyFileVersion("12.0.0.0")]
+[assembly: AssemblyVersion("13.0.0.0")]
+[assembly: AssemblyFileVersion("13.0.0.0")]
 
 namespace Technoscope
 {
@@ -5418,6 +5418,7 @@ namespace Technoscope
         int tutKenar, tutBoy; Rectangle tutAlan; Point tutFare;   // kenardan boyutlandırma (1 sol, 2 sağ, 4 üst, 8 alt)
         // sayfa adları kapalıyken tuşlar yerinde kalır: kayma = pencerenin açık haldeki yerinden aşağı farkı
         int kayma;
+        int? kapaliUst; int acikUst, acikSol;   // adlar açılırken pencere aşağı itildiyse: kapatınca döneceği yer
         // Fare hangi kenarda / köşede
         int Kenarda(Point p)
         {
@@ -5698,9 +5699,23 @@ namespace Technoscope
             if (!buyuk)
             {
                 // tuşlar ekranda yerinde kalır: üst alan kapanınca pencere o kadar aşağıdan başlar, açılınca yukarı uzar
-                if (gizli) { if (fark != kayma) { int taban = Top - kayma; kayma = fark; Top = taban + fark; } }
+                if (gizli)
+                {
+                    if (fark != kayma)
+                    {
+                        // adlar açıkken pencere elle taşınmadıysa kapalıyken bırakıldığı yere döner
+                        if (kayma == 0 && kapaliUst.HasValue && Top == acikUst && Left == acikSol) { kayma = fark; Top = kapaliUst.Value; KonumYaz(); }
+                        else { int taban = Top - kayma; kayma = fark; Top = taban + fark; }
+                        kapaliUst = null;
+                    }
+                }
                 // adlar yeniden açılınca pencere eski yerine döner; ekranın üstünden taşmaz
-                else if (kayma != 0) { Top = Math.Max(Top - kayma, Screen.FromControl(this).WorkingArea.Top); kayma = 0; KonumYaz(); }
+                else if (kayma != 0)
+                {
+                    int eski = Top, yeni = Math.Max(Top - kayma, Screen.FromControl(this).WorkingArea.Top);
+                    kapaliUst = yeni != Top - kayma ? eski : (int?)null;
+                    Top = yeni; kayma = 0; KonumYaz(); acikUst = Top; acikSol = Left;
+                }
             }
             if (Size != boyut) Size = boyut;
             if (!kameraAlan.IsEmpty) { int x = (int)Math.Round(Math.Max(18 * olcek, Math.Min(kameraAlan.Width * 0.09f, 26 * olcek))); kameraKapat = new Rectangle(kameraAlan.Right - x - 4, kameraAlan.Top + 4, x, x); }
@@ -8555,6 +8570,7 @@ namespace Technoscope
         Size bazIstemci;
         FormWindowState sonDurum = FormWindowState.Normal;
         Font bazFont;
+        int ortaKayma;   // büyütülen pencerede içerik ortada durur
         readonly Dictionary<Control, Rectangle> bazYer = new Dictionary<Control, Rectangle>();
         readonly Dictionary<Control, Font> bazYazi = new Dictionary<Control, Font>();
 
@@ -8595,7 +8611,7 @@ namespace Technoscope
                         if (c.AutoSize && !(c is TextBoxBase)) c.Location = yer;   // TextBox.AutoSize yalnız yükseklik içindir
                         else c.Bounds = new Rectangle(yer, new Size((int)Math.Round(b.Width * hedef), (int)Math.Round(b.Height * hedef)));
                     }
-                    olcek = hedef;
+                    olcek = hedef; ortaKayma = 0;
                     ResumeLayout(true);
                     if (sayfaDiz != null) sayfaDiz();
                     if (olceklendi != null) olceklendi();
@@ -8603,10 +8619,19 @@ namespace Technoscope
                 }
                 if (pencereyiUydur) ClientSize = new Size((int)Math.Round(bazIstemci.Width * olcek), (int)Math.Round(bazIstemci.Height * olcek));
                 Tema.Olcek = (int)Math.Round(olcek * 100);
+                Ortala();
             }
             finally { olcekleniyor = false; }
         }
 
+
+        void Ortala()
+        {
+            int yeni = Math.Max(0, (ClientSize.Width - (int)Math.Round(bazIstemci.Width * olcek)) / 2), fark = yeni - ortaKayma;
+            if (fark == 0) return;
+            foreach (Control c in Controls) c.Left += fark;
+            ortaKayma = yeni;
+        }
 
         // --dongu: tuş penceresi ve ayar penceresi açıkken temayı arka arkaya değiştirir (CI'da açılış döngüsü testi)
         void DonguTesti()
