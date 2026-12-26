@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.33.0.0")]
-[assembly: AssemblyFileVersion("3.33.0.0")]
+[assembly: AssemblyVersion("4.0.0.0")]
+[assembly: AssemblyFileVersion("4.0.0.0")]
 
 namespace Technoscope
 {
@@ -5540,6 +5540,8 @@ namespace Technoscope
         {
             int bosluk = (int)(6 * olcek), satirBosu = (int)(4 * olcek), ara = ib + (int)(8 * olcek), sol = (int)(14 * olcek) + Kalin() + LogoYeri(LogoBoy());
             var dogal = SayfaNumaralari.Yerler(adlar.Select(x => "    " + x).ToArray(), 0, 0, st, bosluk, 100000, out px);
+            // bütün adlar aynı genişlikte yerde: hepsi aynı hizada başlar ve biter (numaralar olduğu gibi)
+            if (sekmeEsit) { int en = dogal.Max(r => r.Width); dogal = dogal.Select(r => new Rectangle(r.X, r.Y, en, r.Height)).ToList(); }
             for (int n = 1; n <= 2; n++)
             {
                 int blokBoy = n * st + (n - 1) * satirBosu, x = 0, satir = 0; h = Math.Max(seritBoy, blokBoy + (int)(14 * olcek));
@@ -5653,6 +5655,7 @@ namespace Technoscope
             // sıra: bütün adlar, sığmazsa numaralar
                 foreach (var adlar in new[] { a.SayfaAdlari().ToArray(), Numarali(a, acik) })
                 {
+                    sekmeEsit = adlar.SequenceEqual(a.SayfaAdlari());
                     int h; float px;
                     var l = Yerlestir(adlar, sag, ust, ib, st, out h, out px);
                     if (l == null) continue;
@@ -5714,8 +5717,8 @@ namespace Technoscope
                 using (var f = new SolidBrush(renk)) g.FillEllipse(f, sr.X + sol, sr.Y + (sr.Height - nokta) / 2f, nokta, nokta);
                 int pay = (int)(sol + nokta);
                 using (var f = SayfaNumaralari.Yazi(sayfaPx)) using (var fr = new SolidBrush(Color.FromArgb(150, 200, 255)))
-                using (var o = new StringFormat(StringFormat.GenericTypographic) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
-                    g.DrawString(i < sekmeler.Length ? sekmeler[i] : (i + 1).ToString(), f, fr, new RectangleF(sr.X + pay, sr.Y, Math.Max(1, sr.Width - pay), sr.Height), o);
+                using (var o = new StringFormat(StringFormat.GenericTypographic) { Alignment = sekmeEsit ? StringAlignment.Near : StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                    g.DrawString(i < sekmeler.Length ? sekmeler[i] : (i + 1).ToString(), f, fr, new RectangleF(sr.X + pay + Yan(), sr.Y, Math.Max(1, sr.Width - pay - Yan()), sr.Height), o);
             }
             if (ses.Height > 0) { var d = g.Save(); g.TranslateTransform(ses.Left, ses.Top); ses.Ciz(g, a.Cerceve ? zemin : Color.Black); g.Restore(d); }
             if (tutKenar != 0)
@@ -5768,11 +5771,12 @@ namespace Technoscope
         }
         int Kalin() { var a = al(); return a.Cerceve ? (int)Math.Ceiling(a.KenarKalin * olcek) : 0; }
         // logo ve yanında iki satır: Technoscope / Deck
-        const int SeritBoyu = 118; int seritBoy;   // üst alanın yüksekliği: programın üstüyle aynı
+        const int SeritBoyu = 93; int seritBoy;   // üst alanın yüksekliği: programın üstüyle aynı
         int LogoBoy() { return seritBoy - (int)(18 * olcek); }
         int LogoYeri(int lb) { return al().Cerceve && Logo != null ? lb + (int)(18 * olcek) : 0; }
         internal static readonly Color[] SayfaRenkleri = { Color.FromArgb(47, 140, 255), Color.FromArgb(168, 85, 247), Color.FromArgb(34, 197, 94), Color.FromArgb(245, 158, 11), Color.FromArgb(236, 72, 153), Color.FromArgb(6, 182, 212), Color.FromArgb(239, 68, 68), Color.FromArgb(132, 204, 22) };
-        string[] sekmeler = new string[0];
+        string[] sekmeler = new string[0]; bool sekmeEsit;
+        int Yan() { return sekmeEsit ? (int)(8 * olcek) : 0; }
 
         // Programın penceresindeki gibi en üstte gri başlık çubuğu: simge, ad ve sürüm (çerçeve kapalıyken yok)
         int Cubuk() { return al().Cerceve ? (int)(32 * olcek) : 0; }
