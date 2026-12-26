@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.30.0.0")]
-[assembly: AssemblyFileVersion("3.30.0.0")]
+[assembly: AssemblyVersion("3.31.0.0")]
+[assembly: AssemblyFileVersion("3.31.0.0")]
 
 namespace Technoscope
 {
@@ -8202,10 +8202,20 @@ namespace Technoscope
                     var y = SayfaProgram.Sec(f); if (y != null) program = y;
                     doldur(program);
                 };
-                var ilkRenk = b.Renk != "" ? ColorTranslator.FromHtml(b.Renk) : TusPencere.SayfaRenkleri[no % TusPencere.SayfaRenkleri.Length];
-                var btnRenk = new Button { Location = new Point(110, 86), Size = new Size(60, 26), Tag = "sabit", FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, BackColor = ilkRenk };
-                string renk = b.Renk;
-                btnRenk.Click += (o, e) => { using (var d = new ColorDialog { FullOpen = true, Color = btnRenk.BackColor }) if (d.ShowDialog(f) == DialogResult.OK) { btnRenk.BackColor = d.Color; renk = "#" + d.Color.R.ToString("X2") + d.Color.G.ToString("X2") + d.Color.B.ToString("X2"); } };
+                // Pencere ayarlarındaki renk satırı gibi: kod kutusu, renkli düğme, ↺ varsayılan ("" = sıraya göre)
+                var vars = TusPencere.SayfaRenkleri[no % TusPencere.SayfaRenkleri.Length]; string varsHex = "#" + vars.R.ToString("X2") + vars.G.ToString("X2") + vars.B.ToString("X2");
+                string renk = b.Renk, simdiki = Cikti.Hex(b.Renk, varsHex);
+                var kod = new TextBox { Location = new Point(110, 86), Size = new Size(76, 26), MaxLength = 9, CharacterCasing = CharacterCasing.Upper };
+                var btnRenk = new Button { Location = new Point(192, 85), Size = new Size(28, 26), Tag = "sabit", FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand };
+                Action<string> yaz = h => { simdiki = h; btnRenk.BackColor = ColorTranslator.FromHtml(h); if (Cikti.Hex(kod.Text, "") != h) kod.Text = h; };
+                yaz(simdiki);
+                Action<string> secRenk = h => { if (h == simdiki) return; yaz(h); renk = h; };
+                kod.TextChanged += (o, e) => { if (kod.Text.Trim().TrimStart('#').Length == 6) { var h = Cikti.Hex(kod.Text, ""); if (h != "") secRenk(h); } };
+                kod.Leave += (o, e) => { var h = Cikti.Hex(kod.Text, ""); if (h != "") secRenk(h); kod.Text = simdiki; };
+                btnRenk.Click += (o, e) => { using (var d = new ColorDialog { FullOpen = true, Color = btnRenk.BackColor }) if (d.ShowDialog(f) == DialogResult.OK) secRenk("#" + d.Color.R.ToString("X2") + d.Color.G.ToString("X2") + d.Color.B.ToString("X2")); };
+                var sifir = new Button { Text = "↺", Location = new Point(226, 86), Size = new Size(30, 26), FlatStyle = FlatStyle.System };
+                sifir.Click += (o, e) => { yaz(varsHex); kod.Text = varsHex; renk = ""; };
+                f.Controls.Add(kod); f.Controls.Add(sifir);
                 var tamam = new Button { Text = Dil.T("Tamam", "OK", "OK"), DialogResult = DialogResult.OK, Location = new Point(200, 128), Size = new Size(90, 30) };
                 var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(296, 128), Size = new Size(90, 30) };
                 f.Controls.Add(btnRenk); f.Controls.Add(new Label { Text = Dil.T("Sayfa rengi", "Page color", "Seitenfarbe"), Location = new Point(14, 90), AutoSize = true });
