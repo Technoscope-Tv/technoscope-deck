@@ -95,9 +95,9 @@ Sütun × satır, tuş boyutu, hep üstte, kısayolla farenin yanında aç, boş
 - **Pencere düğmeleri:** küçült, tam ekran ve kapat. Gizlerseniz pencereyi sağ tık menüsünden kapatın.
 - **Arka plan:** üst alan, logo ve tuşların arkasındaki zemin (rengi seçilir).
 - **Arka plan opaklığı:** sürgüyle %10–100, 5'er adım; yalnız zemini saydamlaştırır. **Pencere opaklığı** ise bütün pencereyi etkiler (sürgüyle %20–100).
-- **Sayfa adlarını gizle:** üst alan (logo ve sayfa adları) kaybolur, fare pencereye gelince yukarı doğru açılır; tuşlar yerinde kalır.
+- **Sayfa adlarını kapat:** üst alan (logo ve sayfa adları) tamamen kapanır, tuşlar yerinde kalır; böylece pencere ekranın köşesine taşınabilir. İşareti kaldırınca (ya da Alt+4) geri gelir.
 - **Taşıma:** pencereyi boş ya da dolu tuştan, ya da aralardan basılı tutup sürükleyin. Tuş fare bırakılınca çalışır; sürüklerseniz çalışmaz.
-- **Kısayollar:** her ayarın yanındadır ve o ayarı açar / kapatır. Hazır gelenler: Alt+1 çerçeve, Alt+2 pencere düğmeleri, Alt+3 arka plan, Alt+4 sayfa adlarını gizle, Alt+5 hep üstte, Alt+6 pencere ayarları, Alt+7 tuş penceresini aç / gizle, Alt+8 farenin yanında aç, Alt+9 boş tuşları gizle, Alt+0 fare çıkınca gizle, Alt+Shift+1 tuşa basınca gizle. Değiştirmek için kutuya tıklayıp tuşlara basın (Ctrl ya da Alt ile, ya da F tuşu); ✕ siler. Deck açıkken bu tuşlar başka programlara gitmez.
+- **Kısayollar:** her ayarın yanındadır ve o ayarı açar / kapatır. Hazır gelenler: Alt+1 çerçeve, Alt+2 pencere düğmeleri, Alt+3 arka plan, Alt+4 sayfa adlarını kapat, Alt+5 hep üstte, Alt+6 pencere ayarları, Alt+7 tuş penceresini aç / gizle, Alt+8 farenin yanında aç, Alt+9 boş tuşları gizle, Alt+0 fare çıkınca gizle, Alt+Shift+1 tuşa basınca gizle. Değiştirmek için kutuya tıklayıp tuşlara basın (Ctrl ya da Alt ile, ya da F tuşu); ✕ siler. Deck açıkken bu tuşlar başka programlara gitmez.
 
 ## Ses çubukları {#ses}
 

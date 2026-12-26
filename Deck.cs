@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("11.0.0.0")]
-[assembly: AssemblyFileVersion("11.0.0.0")]
+[assembly: AssemblyVersion("12.0.0.0")]
+[assembly: AssemblyFileVersion("12.0.0.0")]
 
 namespace Technoscope
 {
@@ -625,8 +625,8 @@ namespace Technoscope
         // Ayrı pencerenin görünüşü ve davranışı (Virtual Stream Deck'teki gibi)
         public int TusBoy = 104, KenarKalin = 1, Opaklik = 100;
         public int ArkaOpaklik = 100;
-        public bool AdlarGizli;   // v7.0: üst alan yalnız fare üstündeyken
-        // v8.0 kısayollar: 0 çerçeve, 1 pencere düğmeleri, 2 arka plan, 3 sayfa adlarını gizle, 4 hep üstte, 5 pencere ayarları,
+        public bool AdlarGizli;   // v12.0: üst alan (logo, sayfa adları) kapalı
+        // v8.0 kısayollar: 0 çerçeve, 1 pencere düğmeleri, 2 arka plan, 3 sayfa adlarını kapat, 4 hep üstte, 5 pencere ayarları,
         // 6 tuş penceresi aç / gizle, 7 farenin yanında aç, 8 boş tuşları gizle, 9 fare çıkınca gizle, 10 tuşa basınca gizle
         public string[] Kisa = { "Alt+D1", "Alt+D2", "Alt+D3", "Alt+D4", "Alt+D5", "Alt+D6", "Alt+D7", "Alt+D8", "Alt+D9", "Alt+D0", "Alt+Shift+D1" };
         public string Kisayol { get { return Kisa[6]; } set { Kisa[6] = value; } }
@@ -5416,8 +5416,8 @@ namespace Technoscope
         List<Rectangle> sayfaAlanlari = new List<Rectangle>(); float sayfaPx = 12;
         int SayfaUstunde(Point p) { return sayfaAlanlari.FindIndex(x => x.Contains(p)); }
         int tutKenar, tutBoy; Rectangle tutAlan; Point tutFare;   // kenardan boyutlandırma (1 sol, 2 sağ, 4 üst, 8 alt)
-        // v7.0 sayfa adlarını gizleme: fare üstündeyken açık. kayma = pencerenin açık haldeki yerinden aşağı farkı
-        bool fareIcerde; int kayma;
+        // sayfa adları kapalıyken tuşlar yerinde kalır: kayma = pencerenin açık haldeki yerinden aşağı farkı
+        int kayma;
         // Fare hangi kenarda / köşede
         int Kenarda(Point p)
         {
@@ -5445,7 +5445,7 @@ namespace Technoscope
             float boy = (kenar & 3) == 0 ? dikey : (kenar & 12) == 0 ? yatay : Math.Abs(yatay - ilkBoy) > Math.Abs(dikey - ilkBoy) ? yatay : dikey;
             a.TusBoy = Math.Max(40, Math.Min(200, (int)Math.Round(boy)));
             Yenile();
-            Location = new Point((kenar & 1) != 0 ? ilk.Right - Width : ilk.Left, (kenar & 4) != 0 ? ilk.Bottom - Height : ilk.Top); kayma = 0;
+            Location = new Point((kenar & 1) != 0 ? ilk.Right - Width : ilk.Left, (kenar & 4) != 0 ? ilk.Bottom - Height : ilk.Top); if (!a.AdlarGizli) kayma = 0;
             if (BoyutDegisti != null) BoyutDegisti();
         }
         public TusPencere(Func<TusAyar> al, Action kaydet, Action ayarlar, Action tuslar)
@@ -5503,7 +5503,6 @@ namespace Technoscope
         {
             if (!Visible || WindowState == FormWindowState.Minimized || MouseButtons != MouseButtons.None || ContextMenuStrip.Visible) return;
             bool icerde = Bounds.Contains(Cursor.Position);
-            if (icerde != fareIcerde) { fareIcerde = icerde; if (al().AdlarGizli) Yenile(); }
             if (!al().AyrilincaGizle) return;
             if (icerdeydi && !icerde) Hide();
             icerdeydi = icerde;
@@ -5656,7 +5655,7 @@ namespace Technoscope
             int ust, ib; UstBant(boy, gen, out ust, out ib);
             int kameraGen = kameraId != "" && !buyuk ? (int)Math.Round(boy * KameraEni) : 0;
             int ek = SekmeDiz(a, gen + kameraGen, boy, ust, ib);
-            bool gizli = a.AdlarGizli && !fareIcerde && !buyuk && tutKenar == 0 && !tut.HasValue;
+            bool gizli = a.AdlarGizli;
             int fark = 0;
             if (gizli) { fark = ek - Tepe(); ek = Tepe(); seritBoy = 0; sayfaAlanlari.Clear(); }
             izgara.Bounds = new Rectangle(0, ek, w, h); ses.Bounds = new Rectangle(kn, ek + h - kn / 3, w - 2 * kn, sh);
@@ -5690,6 +5689,7 @@ namespace Technoscope
                 boy = Math.Min(ekran.Width / (su + (su - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar), (ekran.Height - alt) / (satir + (satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
                 UstBant(boy, ekran.Width, out ust, out ib);
                 ek = SekmeDiz(a, tumu.Width, boy, ust, ib);
+                if (gizli) { ek = Tepe(); seritBoy = 0; sayfaAlanlari.Clear(); }
                 boy = Math.Min(boy, (ekran.Height - alt - ek) / (satir + (satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
                 izgara.Bounds = new Rectangle(0, ek, ekran.Width, ekran.Height - alt - ek); ses.Bounds = new Rectangle(kn, ekran.Height - alt - kn / 3, ekran.Width - 2 * kn, sh);
                 boyut = tumu.Size; if (Location != tumu.Location) Location = tumu.Location;
@@ -5698,8 +5698,9 @@ namespace Technoscope
             if (!buyuk)
             {
                 // tuşlar ekranda yerinde kalır: üst alan kapanınca pencere o kadar aşağıdan başlar, açılınca yukarı uzar
-                int taban = Top - kayma, yeni = gizli ? fark : a.AdlarGizli ? Math.Max(0, Screen.FromControl(this).WorkingArea.Top - taban) : 0;
-                if (yeni != kayma) { kayma = yeni; Top = taban + yeni; }
+                if (gizli) { if (fark != kayma) { int taban = Top - kayma; kayma = fark; Top = taban + fark; } }
+                // adlar yeniden açılınca pencere eski yerine döner; ekranın üstünden taşmaz
+                else if (kayma != 0) { Top = Math.Max(Top - kayma, Screen.FromControl(this).WorkingArea.Top); kayma = 0; KonumYaz(); }
             }
             if (Size != boyut) Size = boyut;
             if (!kameraAlan.IsEmpty) { int x = (int)Math.Round(Math.Max(18 * olcek, Math.Min(kameraAlan.Width * 0.09f, 26 * olcek))); kameraKapat = new Rectangle(kameraAlan.Right - x - 4, kameraAlan.Top + 4, x, x); }
@@ -6056,7 +6057,7 @@ namespace Technoscope
             };
             sil.Click += (o, e) => kis("");
             Controls.AddRange(new Control[] { txt, sil, lbl });
-            kutu(Dil.T("Sayfa adlarını gizle", "Hide page names", "Seitennamen ausblenden"), () => a.AdlarGizli, v => a.AdlarGizli = v, 3);
+            kutu(Dil.T("Sayfa adlarını kapat", "Turn off page names", "Seitennamen abschalten"), () => a.AdlarGizli, v => a.AdlarGizli = v, 3);
             etiket(Dil.T("Pencere ayarları kısayolu", "Hotkey: window settings", "Kürzel: Einstellungen")); kisaKutu(5, 256, y); y += 30;
             kutu(Dil.T("Hep üstte", "Always on top", "Immer oben"), () => a.Ustte, v => a.Ustte = v, 4);
             kutu(Dil.T("Kısayolla farenin yanında aç", "Show at cursor (hotkey)", "Mit Kürzel am Mauszeiger öffnen"), () => a.Imlecte, v => a.Imlecte = v, 7);
