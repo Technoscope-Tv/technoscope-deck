@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.31.0.0")]
-[assembly: AssemblyFileVersion("3.31.0.0")]
+[assembly: AssemblyVersion("3.32.0.0")]
+[assembly: AssemblyFileVersion("3.32.0.0")]
 
 namespace Technoscope
 {
@@ -5517,7 +5517,7 @@ namespace Technoscope
         // Pencere bundan dar olmaz: üstteki sekmeler (tam boylarıyla) ve sağdaki üç düğme sığmalı
         int EnAzEn(TusAyar a, float boy)
         {
-            int ust, ib; UstBant(boy, 100000, out ust, out ib); baslikYazisi = false; seritBoy = (int)(SeritBoyu * olcek);
+            int ust, ib; UstBant(boy, 100000, out ust, out ib); seritBoy = (int)(SeritBoyu * olcek);
             int ara = ib + (int)(8 * olcek), en = (int)(28 * olcek) + (al().Cerceve ? 0 : 2 * ara + ib) + LogoYeri(LogoBoy()) + 2 * Kalin();
             if (a.Cerceve) en = Math.Max(en, (int)(330 * olcek));   // başlık çubuğu sığsın
             if (a.Sayfalar.Count <= 1) return en;
@@ -5645,22 +5645,21 @@ namespace Technoscope
         // o da yetmezse yalnız açık sayfanın adı, ötekiler numara. Dönen: ızgaranın üstten başlayacağı yer
         int SekmeDiz(TusAyar a, int genislik, float boy, int ust, int ib)
         {
-            sayfaAlanlari.Clear(); baslikYazisi = true;
+            sayfaAlanlari.Clear();
             int st = SekmeBoyu(ib);
             seritBoy = a.Cerceve ? (int)(SeritBoyu * olcek) : ib + (int)(14 * olcek);
             if (a.Sayfalar.Count <= 1) return IzgaraUstu(boy);
             int sag = genislik - (int)(14 * olcek) - Kalin() - ib, acik = Math.Max(0, Math.Min(a.Sayfalar.Count - 1, a.Sayfa));
-            // sıra: bütün adlar (yazıyla, yazısız), sonra numaralar (yazıyla, yazısız)
-            foreach (var adlar in new[] { a.SayfaAdlari().ToArray(), Numarali(a, acik) })
-                foreach (bool yazili in new[] { true, false })
+            // sıra: bütün adlar, sığmazsa numaralar
+                foreach (var adlar in new[] { a.SayfaAdlari().ToArray(), Numarali(a, acik) })
                 {
-                    baslikYazisi = yazili; int h; float px;
+                    int h; float px;
                     var l = Yerlestir(adlar, sag, ust, ib, st, out h, out px);
                     if (l == null) continue;
                     seritBoy = h; sekmeler = adlar; sayfaPx = px; sayfaAlanlari.AddRange(l);
                     return IzgaraUstu(boy);
                 }
-            sekmeler = Numarali(a, acik); baslikYazisi = false;
+            sekmeler = Numarali(a, acik);
             int bas = (int)(14 * olcek) + Kalin() + LogoYeri(LogoBoy());
             sayfaAlanlari.AddRange(SayfaNumaralari.Yerler(sekmeler.Select(x => "    " + x).ToArray(), bas, Tepe() + (seritBoy - st) / 2, st, (int)(6 * olcek), (a.Cerceve ? sag + ib : sag - 2 * (ib + (int)(8 * olcek)) - (int)(10 * olcek)) - bas, out sayfaPx));
             return IzgaraUstu(boy);
@@ -5685,13 +5684,6 @@ namespace Technoscope
                     float bant = Tepe() + seritBoy; var once = g.Save(); g.SetClip(yol, System.Drawing.Drawing2D.CombineMode.Intersect);
                     using (var f = new SolidBrush(Tema.Baslik)) g.FillRectangle(f, 0, 0, Width, bant);
                     if (Logo != null) { int lb = LogoBoy(); float ly = Tepe() + (seritBoy - lb) / 2f; g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.DrawImage(Logo, Kalin() + 10 * olcek, ly, lb, lb);
-                        float x = Kalin() + 14 * olcek + lb, y = Tepe() + seritBoy / 2f - lb * 0.36f;
-                        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
-                        if (baslikYazisi) using (var k = KucukYazi(lb)) using (var bf = BuyukYazi(lb)) using (var mavi = new SolidBrush(Color.FromArgb(150, 200, 255)))
-                        {
-                            g.DrawString("Technoscope", k, mavi, x, y);
-                            g.DrawString("Deck", bf, Brushes.White, x, y + lb * 0.23f);
-                        }
                     }
                     BaslikCubugu(g);
                     g.Restore(once);
@@ -5778,16 +5770,9 @@ namespace Technoscope
         // logo ve yanında iki satır: Technoscope / Deck
         const int SeritBoyu = 118; int seritBoy;   // üst alanın yüksekliği: programın üstüyle aynı
         int LogoBoy() { return seritBoy - (int)(18 * olcek); }
-        int LogoYeri(int lb) { return al().Cerceve && Logo != null ? lb + (int)(18 * olcek) + (baslikYazisi ? BaslikEni(lb) : 0) : 0; }
-        static Font KucukYazi(int ib) { return new Font("Segoe UI", ib * 0.19f, GraphicsUnit.Pixel); }
-        static Font BuyukYazi(int ib) { return new Font("Segoe UI Semibold", ib * 0.34f, GraphicsUnit.Pixel); }
-        int BaslikEni(int ib)
-        {
-            using (var k = KucukYazi(ib)) using (var bf = BuyukYazi(ib))
-                return Math.Max(TextRenderer.MeasureText("Technoscope", k).Width, TextRenderer.MeasureText("Deck", bf).Width) + (int)(8 * olcek + ib * 0.22f);
-        }
+        int LogoYeri(int lb) { return al().Cerceve && Logo != null ? lb + (int)(18 * olcek) : 0; }
         internal static readonly Color[] SayfaRenkleri = { Color.FromArgb(47, 140, 255), Color.FromArgb(168, 85, 247), Color.FromArgb(34, 197, 94), Color.FromArgb(245, 158, 11), Color.FromArgb(236, 72, 153), Color.FromArgb(6, 182, 212), Color.FromArgb(239, 68, 68), Color.FromArgb(132, 204, 22) };
-        string[] sekmeler = new string[0]; bool baslikYazisi = true;
+        string[] sekmeler = new string[0];
 
         // Programın penceresindeki gibi en üstte gri başlık çubuğu: simge, ad ve sürüm (çerçeve kapalıyken yok)
         int Cubuk() { return al().Cerceve ? (int)(32 * olcek) : 0; }
