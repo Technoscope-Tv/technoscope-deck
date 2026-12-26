@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.18.0.0")]
-[assembly: AssemblyFileVersion("3.18.0.0")]
+[assembly: AssemblyVersion("3.19.0.0")]
+[assembly: AssemblyFileVersion("3.19.0.0")]
 
 namespace Technoscope
 {
@@ -5616,10 +5616,17 @@ namespace Technoscope
             for (int i = 0; i < sayfaAlanlari.Count && i < a.Sayfalar.Count; i++)
             {
                 var sr = sayfaAlanlari[i]; bool secik = i == a.Sayfa;
-                // her sayfanın kendi rengi: solda nokta, açık sayfada altta çizgi
-                var renk = SayfaRenkleri[i % SayfaRenkleri.Length]; bool koyu = !a.Cerceve || Koyu(zemin); float alt = sr.Bottom + 6 * olcek;
-                if (secik || !a.Cerceve) using (var f = new SolidBrush(!a.Cerceve ? Color.FromArgb(220, 22, 27, 37) : koyu ? Color.FromArgb(24, 255, 255, 255) : Color.FromArgb(22, 0, 0, 0))) g.FillRectangle(f, sr.X, a.Cerceve ? 0 : sr.Y, sr.Width, a.Cerceve ? alt : sr.Height);
-                if (secik) using (var f = new SolidBrush(renk)) g.FillRectangle(f, sr.X, (a.Cerceve ? alt : sr.Bottom) - 3 * olcek, sr.Width, 3 * olcek);
+                // her sayfanın kendi rengi: solda nokta; açık sayfa o rengin hafif tonunda yuvarlak hap (v3.19)
+                var renk = SayfaRenkleri[i % SayfaRenkleri.Length]; bool koyu = !a.Cerceve || Koyu(zemin);
+                using (var yol = TusIzgara.Yuvarlak(sr, sr.Height / 2f - 0.5f))
+                {
+                    if (!a.Cerceve) using (var f = new SolidBrush(Color.FromArgb(220, 22, 27, 37))) g.FillPath(f, yol);
+                    if (secik)
+                    {
+                        using (var f = new SolidBrush(Color.FromArgb(koyu ? 70 : 55, renk))) g.FillPath(f, yol);
+                        using (var k = new Pen(renk, Math.Max(1, olcek))) g.DrawPath(k, yol);
+                    }
+                }
                 float nokta = Math.Max(5, sr.Height * 0.24f), sol = sr.Height * 0.3f;
                 using (var f = new SolidBrush(renk)) g.FillEllipse(f, sr.X + sol, sr.Y + (sr.Height - nokta) / 2f, nokta, nokta);
                 int pay = (int)(sol + nokta);
@@ -5747,6 +5754,7 @@ namespace Technoscope
             {
                 var c = new CheckBox { Text = t, Location = new Point(18, y), AutoSize = true, Checked = v }; c.CheckedChanged += (o, e) => { f(c.Checked); degisti(); }; Controls.Add(c); y += 28;
             };
+            var sifirlar = new List<Action>();
             Action<string, string, string, Action<string>> renk = (t, v, vars, f) =>
             {
                 etiket(t);
@@ -5760,7 +5768,7 @@ namespace Technoscope
                 kod.TextChanged += (o, e) => { if (kod.Text.Trim().TrimStart('#').Length == 6) { var h = Cikti.Hex(kod.Text, ""); if (h != "") sec(h); } };   // 6 hane yazılınca / yapıştırılınca uygulanır
                 kod.Leave += (o, e) => { var h = Cikti.Hex(kod.Text, ""); if (h != "") sec(h); kod.Text = simdiki; };
                 b.Click += (o, e) => { using (var d = new ColorDialog { FullOpen = true, Color = b.BackColor }) if (d.ShowDialog(this) == DialogResult.OK) sec("#" + d.Color.R.ToString("X2") + d.Color.G.ToString("X2") + d.Color.B.ToString("X2")); };
-                var sifir = new Button { Text = "↺", Location = new Point(306, y), Size = new Size(30, 26), FlatStyle = FlatStyle.System }; sifir.Click += (o, e) => { sec(Cikti.Hex(vars, vars)); kod.Text = simdiki; };
+                var sifir = new Button { Text = "↺", Location = new Point(306, y), Size = new Size(30, 26), FlatStyle = FlatStyle.System }; Action don = () => { sec(Cikti.Hex(vars, vars)); kod.Text = simdiki; }; sifirlar.Add(don); sifir.Click += (o, e) => don();
                 Controls.Add(kod);
                 Controls.Add(b); Controls.Add(sifir); y += 32;
             };
@@ -5772,7 +5780,10 @@ namespace Technoscope
             kutu(Dil.T("Çerçeve ve arka plan", "Frame and background", "Rahmen und Hintergrund"), a.Cerceve, v => a.Cerceve = v);
             renk(Dil.T("Renk", "Color", "Farbe"), a.PencereZemini, TusAyar.PencereVarsayilan, v => a.CerceveRenk = v == TusAyar.PencereVarsayilan ? "" : v);
             renk(Dil.T("Kenar rengi", "Border color", "Randfarbe"), a.KenarRenk, "#BFBFBF", v => a.KenarRenk = v);
-            etiket(Dil.T("Kenar kalınlığı (px)", "Border thickness (px)", "Randstärke (px)")); sayi(190, 0, 10, a.KenarKalin, v => a.KenarKalin = v); y += 32;
+            etiket(Dil.T("Kenar kalınlığı (px)", "Border thickness (px)", "Randstärke (px)")); var nKalin = sayi(190, 0, 10, a.KenarKalin, v => a.KenarKalin = v); y += 32;
+            var btnVars = new Button { Text = Dil.T("Varsayılan renklere dön", "Restore default colors", "Standardfarben"), Location = new Point(190, y), Size = new Size(190, 28), FlatStyle = FlatStyle.System };
+            btnVars.Click += (o, e) => { foreach (var don in sifirlar) don(); nKalin.Value = 1; };
+            Controls.Add(btnVars); y += 34;
             etiket(Dil.T("Opaklık (%)", "Opacity (%)", "Deckkraft (%)")); sayi(190, 20, 100, a.Opaklik, v => a.Opaklik = v).Increment = 5; y += 40;
             baslik(Dil.T("Davranış", "Behavior", "Verhalten"));
             etiket(Dil.T("Kısayol (aç / gizle)", "Hotkey (show / hide)", "Tastenkürzel (ein / aus)"));

@@ -73,7 +73,7 @@ The logo button of a key opens the logo window.
 
 ## Button window {#pencere}
 
-The window has a dark background; each page has its own color in the top bar. You can pick another background color in **Window settings**.
+The window has a dark background; each page has its own color in the top bar. You can pick another background color in **Window settings**. **Restore default colors** undoes it.
 
 The button window does not appear on the taskbar; it lives in the icon next to the clock. **–** sends it there; click the icon to bring it back.
 
