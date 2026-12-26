@@ -73,6 +73,8 @@ Tuşun logo düğmesine basınca logo penceresi açılır.
 
 ## Tuş penceresi {#pencere}
 
+Pencere koyu zeminlidir; üstteki şeritte her sayfanın kendi rengi vardır. **Pencere ayarları**’ndan başka bir zemin rengi seçebilirsiniz.
+
 Tuş penceresi görev çubuğunda görünmez, saatin yanındaki simgede durur. **–** ile oraya alınır; simgeye tıklayınca geri gelir.
 
 ![Tuş penceresi](../ekran/tus-penceresi-tr.png)

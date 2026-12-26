@@ -73,6 +73,8 @@ Die Logo-Schaltfläche einer Taste öffnet das Logofenster.
 
 ## Tastenfenster {#pencere}
 
+Das Fenster hat einen dunklen Hintergrund; jede Seite hat in der oberen Leiste ihre eigene Farbe. In den **Fenstereinstellungen** lässt sich eine andere Farbe wählen.
+
 Das Tastenfenster erscheint nicht in der Taskleiste, sondern als Symbol neben der Uhr. **–** legt es dorthin; ein Klick auf das Symbol holt es zurück.
 
 ![Tastenfenster](../ekran/tus-penceresi-tr.png)

@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.17.0.0")]
-[assembly: AssemblyFileVersion("3.17.0.0")]
+[assembly: AssemblyVersion("3.18.0.0")]
+[assembly: AssemblyFileVersion("3.18.0.0")]
 
 namespace Technoscope
 {
@@ -628,6 +628,9 @@ namespace Technoscope
         // Boş renk: pencere programın koyu / açık temasına uyar (v1.3)
         public static string TemaZemini { get { return Tema.Koyu ? "#1E1E1E" : "#E9EDF2"; } }
         public string Zemin { get { return CerceveRenk != "" ? CerceveRenk : TemaZemini; } }
+        // v3.18: tuş penceresi renk seçilmemişse koyu; ayar ekranındaki tuşlar temaya uymayı sürdürür
+        public const string PencereVarsayilan = "#12151B";
+        public string PencereZemini { get { return CerceveRenk != "" ? CerceveRenk : PencereVarsayilan; } }
         public string CerceveRenk = "", KenarRenk = "#BFBFBF", Kisayol = "";
         public string Konum = "";   // Konum: ayrı pencerenin yeri "x,y"
         // Sayfalar: her biri "satır,sütun" → tuş; sütun / satır azalınca gizlenen tuş silinmez. T = açık sayfa.
@@ -4482,7 +4485,7 @@ namespace Technoscope
     // Tuşların çizildiği alan. Ayar = true ise tıklama tuşu çalıştırmaz, seçer.
     class TusIzgara : Control
     {
-        public Func<TusAyar> Al; public bool Ayar; public string Secili = "0,0"; public Action SecimDegisti;
+        public Func<TusAyar> Al; public bool Ayar, Pencere; public string Secili = "0,0"; public Action SecimDegisti;   // Pencere: tuş penceresindeki görünüş
         string uzerinde = "", basili = "";
         static Bitmap ikonlar; static bool ikonBakildi;
         static readonly string[] IkonSira = { "cut", "fade", "merge", "wipe", "wipereverse", "verticalwipe", "verticalwipereverse", "slide", "slidereverse", "verticalslide", "verticalslidereverse",
@@ -4783,6 +4786,9 @@ namespace Technoscope
             return p;
         }
 
+        static readonly Color TusZemini = Color.FromArgb(29, 34, 44);
+        static Color BosZemini(TusAyar a) { return a.Cerceve && ColorTranslator.FromHtml(a.PencereZemini).GetBrightness() > 0.5f ? Color.FromArgb(18, Color.Black) : Color.FromArgb(10, Color.White); }
+
         // Sensör tuşu: tek değer (üstte ad, ortada büyük değer) ya da alt alta liste
         void SensorCiz(Graphics g, VmixTus t, RectangleF dis, float tus, bool secili)
         {
@@ -4792,7 +4798,7 @@ namespace Technoscope
             for (int i = 0; i < idler.Length; i++) renkler[i] = Sensorler.SicaklikRengi(Sensorler.Bul(idler[i]), renkler[i]);
             using (var yol = Yuvarlak(r, Math.Min(tus * Kose, r.Height / 2) - h))
             {
-                using (var f = new SolidBrush(Color.FromArgb(24, 26, 32))) g.FillPath(f, yol);
+                using (var f = new SolidBrush(Pencere ? TusZemini : Color.FromArgb(24, 26, 32))) g.FillPath(f, yol);
                 var eski = g.Save(); g.SetClip(yol, System.Drawing.Drawing2D.CombineMode.Intersect);
                 using (var gri = new SolidBrush(Color.FromArgb(175, 182, 194)))
                 using (var turuncu = new SolidBrush(Color.FromArgb(255, 170, 70)))
@@ -5064,7 +5070,8 @@ namespace Technoscope
             if (!bos && !Ayar && VmixMotor.Hatali(yer)) { isim = t.Tur == "ptz" ? Dil.T("Cevap yok", "No reply", "Keine Antwort") : Dil.T("Gönderilemedi", "Not sent", "Nicht gesendet"); isimRenk = Color.FromArgb(255, 150, 30); }
             using (var yol = Yuvarlak(r, dis.Width * Kose - h))
             {
-                using (var f = new SolidBrush(zemin)) g.FillPath(f, yol);
+                Color dolgu = !Pencere ? zemin : bos ? BosZemini(a) : zemin == Color.Black ? TusZemini : zemin;
+                using (var f = new SolidBrush(dolgu)) g.FillPath(f, yol);
                 if (!bos)
                 {
                     var eski = g.Save(); g.SetClip(yol, System.Drawing.Drawing2D.CombineMode.Intersect);
@@ -5152,7 +5159,9 @@ namespace Technoscope
                     g.Restore(eski);
                 }
                 else if (Ayar) using (var f = new Pen(Color.FromArgb(120, 120, 120), Math.Max(1f, 4 * k))) { float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2, d = 16 * k; g.DrawLine(f, cx - d, cy, cx + d, cy); g.DrawLine(f, cx, cy - d, cx, cy + d); }
-                using (var hy = Yuvarlak(RectangleF.Inflate(r, h / 2, h / 2), dis.Width * Kose - h / 2)) using (var p = new Pen(secili ? Tema.Mavi : Color.FromArgb(71, 71, 71), secili ? h * 1.8f : h)) g.DrawPath(p, hy);
+                // Tuş penceresinde gri çerçeve yok; yalnız durum rengi (yayında kırmızı, ön izlemede yeşil) çerçeve olur
+                if (!Pencere || !bos && zemin != Color.Black)
+                    using (var hy = Yuvarlak(RectangleF.Inflate(r, h / 2, h / 2), dis.Width * Kose - h / 2)) using (var p = new Pen(secili ? Tema.Mavi : Pencere ? zemin : Color.FromArgb(71, 71, 71), secili ? h * 1.8f : h)) g.DrawPath(p, hy);
             }
         }
 
@@ -5386,7 +5395,7 @@ namespace Technoscope
             Text = "Technoscope Deck"; ShowInTaskbar = false; Font = new Font("Segoe UI", 9.5f); AutoScaleMode = AutoScaleMode.None;
             FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual;   // görev çubuğunda durur: küçültülünce oradan geri açılır
             using (var g = Graphics.FromHwnd(IntPtr.Zero)) olcek = g.DpiX / 96f;
-            izgara = new TusIzgara { Al = al, Yansit = Yansit }; ses = new SesCubuklari { Al = al, Font = Font };
+            izgara = new TusIzgara { Al = al, Yansit = Yansit, Pencere = true }; ses = new SesCubuklari { Al = al, Font = Font };
             Birakma.Ac(this, (yol, p) => { if (Birakildi != null) Birakildi(yol, izgara.Neresi(new Point(p.X - izgara.Left, p.Y - izgara.Top))); });
             var menu = new ContextMenuStrip();
             menu.Items.Add(Dil.T("Pencere ayarları…", "Window settings…", "Fenstereinstellungen…"), null, (s, e) => ayarlar());
@@ -5505,7 +5514,7 @@ namespace Technoscope
             if (a.Sayfalar.Count > 1)
             {
                 float px; int bosluk = (int)(6 * olcek);
-                var l = SayfaNumaralari.Yerler(a.SayfaAdlari(), 0, ust, ib, bosluk, 100000, out px);
+                var l = SayfaNumaralari.Yerler(SekmeAdlari(a), 0, ust, ib, bosluk, 100000, out px);
                 en += l[l.Count - 1].Right + (int)(10 * olcek);
             }
             return en;
@@ -5577,7 +5586,7 @@ namespace Technoscope
             {
                 // Sayfa çoksa numaralar sağdaki düğmelere değmeyecek kadar küçülür
                 int sol = (int)(14 * olcek), bosluk = (int)(6 * olcek), yer = sag - 2 * ara - sol - (int)(10 * olcek);
-                sayfaAlanlari.AddRange(SayfaNumaralari.Yerler(a.SayfaAdlari(), sol, ust, ib, bosluk, yer, out sayfaPx));
+                sayfaAlanlari.AddRange(SayfaNumaralari.Yerler(SekmeAdlari(a), sol, ust, ib, bosluk, yer, out sayfaPx));
             }
             kapatAlan = new Rectangle(sag, ust, ib, ib); buyutAlan = new Rectangle(sag - ara, ust, ib, ib); kucultAlan = new Rectangle(sag - 2 * ara, ust, ib, ib);
             Yansit();
@@ -5585,25 +5594,38 @@ namespace Technoscope
 
         public void Ciz(Graphics g)
         {
-            var a = al(); var zemin = ColorTranslator.FromHtml(a.Zemin); float kal = a.KenarKalin * olcek, kose = 24 * olcek;
+            var a = al(); var zemin = ColorTranslator.FromHtml(a.PencereZemini); float kal = a.KenarKalin * olcek, kose = 24 * olcek;
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             if (!a.Cerceve) g.Clear(Color.FromArgb(1, 0, 0, 0));   // görünmez ama fareyle tutulup taşınabilir
             else
                 using (var yol = TusIzgara.Yuvarlak(new RectangleF(kal / 2, kal / 2, Width - Math.Max(1, kal), Height - Math.Max(1, kal)), kose - kal / 2))
                 {
                     using (var f = new SolidBrush(zemin)) g.FillPath(f, yol);
-                    if (kal > 0) using (var p = new Pen(ColorTranslator.FromHtml(a.KenarRenk), kal)) g.DrawPath(p, yol);
+                    // üstte ayrı şerit
+                    float bant = kapatAlan.Bottom + 6 * olcek; var once = g.Save(); g.SetClip(yol, System.Drawing.Drawing2D.CombineMode.Intersect);
+                    using (var f = new SolidBrush(Koyu(zemin) ? Color.FromArgb(120, 0, 0, 0) : Color.FromArgb(20, 0, 0, 0))) g.FillRectangle(f, 0, 0, Width, bant);
+                    using (var f = new SolidBrush(Koyu(zemin) ? Color.FromArgb(22, 255, 255, 255) : Color.FromArgb(30, 0, 0, 0))) g.FillRectangle(f, 0, bant, Width, Math.Max(1, olcek));
+                    g.Restore(once);
+                    if (kal > 0) using (var p = new Pen(a.KenarRenk == "#BFBFBF" && a.CerceveRenk == "" ? Color.FromArgb(42, 48, 59) : ColorTranslator.FromHtml(a.KenarRenk), kal)) g.DrawPath(p, yol);
                 }
             var d0 = g.Save(); g.TranslateTransform(izgara.Left, izgara.Top); izgara.Ciz(g); g.Restore(d0);
             if (!kameraAlan.IsEmpty) KameraCiz(g);
-            DugmeCiz(g, kucultAlan, 1, !a.Cerceve || zemin.GetBrightness() < 0.5f);
-            DugmeCiz(g, buyutAlan, 2, !a.Cerceve || zemin.GetBrightness() < 0.5f);
-            DugmeCiz(g, kapatAlan, 3, !a.Cerceve || zemin.GetBrightness() < 0.5f);
+            DugmeCiz(g, kucultAlan, 1, !a.Cerceve || Koyu(zemin));
+            DugmeCiz(g, buyutAlan, 2, !a.Cerceve || Koyu(zemin));
+            DugmeCiz(g, kapatAlan, 3, !a.Cerceve || Koyu(zemin));
             for (int i = 0; i < sayfaAlanlari.Count && i < a.Sayfalar.Count; i++)
             {
                 var sr = sayfaAlanlari[i]; bool secik = i == a.Sayfa;
-                using (var yol = TusIzgara.Yuvarlak(sr, 4 * olcek)) using (var f = new SolidBrush(secik ? Color.FromArgb(46, 110, 220) : Color.FromArgb(200, 70, 74, 82))) g.FillPath(f, yol);
-                SayfaNumaralari.AdCiz(g, a.SayfaAdi(i), sr, sayfaPx);
+                // her sayfanın kendi rengi: solda nokta, açık sayfada altta çizgi
+                var renk = SayfaRenkleri[i % SayfaRenkleri.Length]; bool koyu = !a.Cerceve || Koyu(zemin); float alt = sr.Bottom + 6 * olcek;
+                if (secik || !a.Cerceve) using (var f = new SolidBrush(!a.Cerceve ? Color.FromArgb(220, 22, 27, 37) : koyu ? Color.FromArgb(24, 255, 255, 255) : Color.FromArgb(22, 0, 0, 0))) g.FillRectangle(f, sr.X, a.Cerceve ? 0 : sr.Y, sr.Width, a.Cerceve ? alt : sr.Height);
+                if (secik) using (var f = new SolidBrush(renk)) g.FillRectangle(f, sr.X, (a.Cerceve ? alt : sr.Bottom) - 3 * olcek, sr.Width, 3 * olcek);
+                float nokta = Math.Max(5, sr.Height * 0.24f), sol = sr.Height * 0.3f;
+                using (var f = new SolidBrush(renk)) g.FillEllipse(f, sr.X + sol, sr.Y + (sr.Height - nokta) / 2f, nokta, nokta);
+                int pay = (int)(sol + nokta);
+                using (var f = SayfaNumaralari.Yazi(sayfaPx)) using (var fr = new SolidBrush(secik ? (koyu ? Color.White : Color.Black) : Color.FromArgb(139, 148, 167)))
+                using (var o = new StringFormat(StringFormat.GenericTypographic) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                    g.DrawString(a.SayfaAdi(i), f, fr, new RectangleF(sr.X + pay, sr.Y, Math.Max(1, sr.Width - pay), sr.Height), o);
             }
             if (ses.Height > 0) { var d = g.Save(); g.TranslateTransform(ses.Left, ses.Top); ses.Ciz(g, a.Cerceve ? zemin : Color.Black); g.Restore(d); }
             if (tutKenar != 0)
@@ -5644,13 +5666,20 @@ namespace Technoscope
             }
         }
 
+        static bool Koyu(Color c) { return c.GetBrightness() < 0.5f; }
+        static readonly Color[] SayfaRenkleri = { Color.FromArgb(47, 140, 255), Color.FromArgb(168, 85, 247), Color.FromArgb(34, 197, 94), Color.FromArgb(245, 158, 11), Color.FromArgb(236, 72, 153), Color.FromArgb(6, 182, 212), Color.FromArgb(239, 68, 68), Color.FromArgb(132, 204, 22) };
+        // sekme genişliğinde renk noktasına yer
+        static string[] SekmeAdlari(TusAyar a) { return a.SayfaAdlari().Select(x => "    " + x).ToArray(); }
+
         void DugmeCiz(Graphics g, Rectangle r, int no, bool koyu)
         {
             // Çerçeve kapalıyken arkada her renk olabilir: düğmenin altına her zaman hafif bir zemin
-            using (var yol = TusIzgara.Yuvarlak(r, 4 * olcek))
-            using (var f = new SolidBrush(uzerinde == no ? Color.FromArgb(koyu ? 110 : 90, koyu ? Color.White : Color.Black) : Color.FromArgb(al().Cerceve ? 30 : 150, al().Cerceve && !koyu ? Color.Black : al().Cerceve ? Color.White : Color.Black))) g.FillPath(f, yol);
-            float b = r.Width * 0.26f, x1 = r.Left + b, x2 = r.Right - b, y1 = r.Top + b, y2 = r.Bottom - b;
-            using (var p = new Pen(koyu ? Color.FromArgb(225, 228, 232) : Color.FromArgb(50, 56, 66), Math.Max(1.4f, 1.6f * olcek)))
+            // v3.18: sade düğmeler; zemin yalnız fare üstündeyken (kapat kırmızı)
+            if (uzerinde == no || !al().Cerceve)
+                using (var yol = TusIzgara.Yuvarlak(r, 4 * olcek))
+                using (var f = new SolidBrush(uzerinde == no ? (no == 3 ? Color.FromArgb(220, 214, 48, 40) : Color.FromArgb(70, koyu ? Color.White : Color.Black)) : Color.FromArgb(150, Color.Black))) g.FillPath(f, yol);
+            float b = r.Width * 0.3f, x1 = r.Left + b, x2 = r.Right - b, y1 = r.Top + b, y2 = r.Bottom - b;
+            using (var p = new Pen(uzerinde == no ? (koyu || no == 3 ? Color.White : Color.Black) : koyu ? Color.FromArgb(150, 158, 174) : Color.FromArgb(80, 86, 98), Math.Max(1.2f, 1.3f * olcek)))
             {
                 if (no == 1) g.DrawLine(p, x1, y2, x2, y2);
                 else if (no == 3) { g.DrawLine(p, x1, y1, x2, y2); g.DrawLine(p, x1, y2, x2, y1); }
@@ -5683,7 +5712,7 @@ namespace Technoscope
                 if (!yalnizSes) { g.Clear(Color.Transparent); Ciz(g); }
                 else
                 {
-                    var a = al(); var zemin = ColorTranslator.FromHtml(a.Zemin); g.SetClip(ses.Bounds); g.Clear(a.Cerceve ? zemin : Color.FromArgb(1, 0, 0, 0));
+                    var a = al(); var zemin = ColorTranslator.FromHtml(a.PencereZemini); g.SetClip(ses.Bounds); g.Clear(a.Cerceve ? zemin : Color.FromArgb(1, 0, 0, 0));
                     g.TranslateTransform(ses.Left, ses.Top); ses.Ciz(g, a.Cerceve ? zemin : Color.Black);
                 }
             IntPtr ekran = GetDC(IntPtr.Zero), dc = CreateCompatibleDC(ekran), bm = IntPtr.Zero, eski = IntPtr.Zero;
@@ -5741,7 +5770,7 @@ namespace Technoscope
             BoyutYaz = () => { if (nBoy.Value != a.TusBoy) nBoy.Value = a.TusBoy; };
             baslik(Dil.T("Çerçeve", "Frame", "Rahmen"));
             kutu(Dil.T("Çerçeve ve arka plan", "Frame and background", "Rahmen und Hintergrund"), a.Cerceve, v => a.Cerceve = v);
-            renk(Dil.T("Renk", "Color", "Farbe"), a.Zemin, TusAyar.TemaZemini, v => a.CerceveRenk = v == TusAyar.TemaZemini ? "" : v);
+            renk(Dil.T("Renk", "Color", "Farbe"), a.PencereZemini, TusAyar.PencereVarsayilan, v => a.CerceveRenk = v == TusAyar.PencereVarsayilan ? "" : v);
             renk(Dil.T("Kenar rengi", "Border color", "Randfarbe"), a.KenarRenk, "#BFBFBF", v => a.KenarRenk = v);
             etiket(Dil.T("Kenar kalınlığı (px)", "Border thickness (px)", "Randstärke (px)")); sayi(190, 0, 10, a.KenarKalin, v => a.KenarKalin = v); y += 32;
             etiket(Dil.T("Opaklık (%)", "Opacity (%)", "Deckkraft (%)")); sayi(190, 20, 100, a.Opaklik, v => a.Opaklik = v).Increment = 5; y += 40;
