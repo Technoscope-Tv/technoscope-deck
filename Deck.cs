@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.23.0.0")]
-[assembly: AssemblyFileVersion("3.23.0.0")]
+[assembly: AssemblyVersion("3.24.0.0")]
+[assembly: AssemblyFileVersion("3.24.0.0")]
 
 namespace Technoscope
 {
@@ -5510,21 +5510,48 @@ namespace Technoscope
         // Pencere bundan dar olmaz: üstteki sekmeler (tam boylarıyla) ve sağdaki üç düğme sığmalı
         int EnAzEn(TusAyar a, float boy)
         {
-            int ust, ib; UstBant(boy, 100000, out ust, out ib); baslikYazisi = false;
-            int ara = ib + (int)(8 * olcek), en = (int)(28 * olcek) + 2 * ara + ib + LogoYeri(ib) + 2 * Kalin();
-            if (a.Sayfalar.Count > 1)
+            int ust, ib; UstBant(boy, 100000, out ust, out ib); baslikYazisi = false; seritBoy = (int)(MinSerit * olcek);
+            int ara = ib + (int)(8 * olcek), en = (int)(28 * olcek) + 2 * ara + ib + LogoYeri(LogoBoy()) + 2 * Kalin();
+            if (a.Sayfalar.Count <= 1) return en;
+            // numaralı adlar (hangi sayfa açık olursa olsun) 3 satıra sığana kadar genişler: sayfa değişince pencere oynamasın
+            int st = SekmeBoyu(ib);
+            for (; en < 4000 * olcek; en += (int)Math.Max(4, 10 * olcek))
             {
-                float px; int bosluk = (int)(6 * olcek);
-                // en uzun adlı sayfa açıkken de sığsın: sayfa değişince pencere oynamasın
-                int enUzun = 0;
-                for (int i = 0; i < a.Sayfalar.Count; i++)
-                {
-                    var l = SayfaNumaralari.Yerler(SekmeAdlari(a, i), 0, ust, ib, bosluk, 100000, out px);
-                    enUzun = Math.Max(enUzun, l[l.Count - 1].Right);
-                }
-                en += enUzun + (int)(10 * olcek);
+                int h, sag = en - (int)(14 * olcek) - Kalin() - ib; float px; bool hepsi = true;
+                for (int i = 0; i < a.Sayfalar.Count && hepsi; i++) hepsi = Yerlestir(Numarali(a, i), sag, ust, ib, st, out h, out px) != null;
+                if (hepsi) break;
             }
             return en;
+        }
+
+        int SekmeBoyu(int ib) { return Math.Min(ib, (int)(30 * olcek)); }
+        static string[] Numarali(TusAyar a, int acik) { return a.SayfaAdlari().Select((x, i) => i == acik ? x : (i + 1).ToString()).ToArray(); }
+
+        // Adları logonun sağına 1-3 satırda dizer; sığmazsa null. h = üst alanın gereken yüksekliği
+        List<Rectangle> Yerlestir(string[] adlar, int sag, int ust, int ib, int st, out int h, out float px)
+        {
+            int bosluk = (int)(6 * olcek), satirBosu = (int)(4 * olcek), ara = ib + (int)(8 * olcek), sol = (int)(14 * olcek) + Kalin() + LogoYeri(LogoBoy());
+            var dogal = SayfaNumaralari.Yerler(adlar.Select(x => "    " + x).ToArray(), 0, 0, st, bosluk, 100000, out px);
+            for (int n = 1; n <= 3; n++)
+            {
+                int blokBoy = n * st + (n - 1) * satirBosu, x = 0, satir = 0; h = Math.Max(seritBoy, blokBoy + (int)(14 * olcek));
+                int y0 = Kalin() + (h - blokBoy) / 2; var l = new List<Rectangle>();
+                foreach (var r in dogal)
+                {
+                    while (satir < n)
+                    {
+                        // düğmelerin hizasındaki satır onların solunda biter; alttakiler sağa kadar uzanır
+                        bool dugmeHizasi = y0 + satir * (st + satirBosu) < ust + ib + (int)(2 * olcek);
+                        int yer = dugmeHizasi ? sag - 2 * ara - sol - (int)(10 * olcek) : sag + ib - sol;
+                        if (x + r.Width <= yer) break;
+                        satir++; x = 0;
+                    }
+                    if (satir >= n) break;
+                    l.Add(new Rectangle(sol + x, y0 + satir * (st + satirBosu), r.Width, st)); x += r.Width + bosluk;
+                }
+                if (l.Count == dogal.Count) return l;
+            }
+            h = seritBoy; return null;
         }
 
         // 1. sayfada vMix'in, diğerlerinde sayfaya bağlı programın uyarısı
@@ -5549,9 +5576,9 @@ namespace Technoscope
             float boy = a.TusBoy * olcek; int su = TusIzgara.GorunenSutun(a, false), satir = TusIzgara.GorunenSatirlar(a, false).Count, n = ses.Satirlar().Count, kn = (int)Math.Round(boy * TusIzgara.Kenar), sh = n * ses.SatirBoyu;
             int w = (int)Math.Round(boy * (su + (su - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar)), h = (int)Math.Round(boy * (satir + (satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
             int gen = Math.Max(w, EnAzEn(a, boy));   // genişliği tuşlar belirler; sekme adları pencereyi büyütmez
-            int ust, ib, ek = UstBant(boy, gen, out ust, out ib);
+            int ust, ib; UstBant(boy, gen, out ust, out ib);
             int kameraGen = kameraId != "" && !buyuk ? (int)Math.Round(boy * KameraEni) : 0;
-            ek = SekmeDiz(a, gen + kameraGen, boy, ust, ib, ek);
+            int ek = SekmeDiz(a, gen + kameraGen, boy, ust, ib);
             izgara.Bounds = new Rectangle(0, ek, w, h); ses.Bounds = new Rectangle(kn, ek + h - kn / 3, w - 2 * kn, sh);
             var boyut = new Size(gen, ek + (n == 0 ? h : h + sh + kn * 2 / 3));
             kameraAlan = kameraKapat = Rectangle.Empty;
@@ -5581,8 +5608,8 @@ namespace Technoscope
                 var ekran = new Rectangle(tumu.X, tumu.Y, tumu.Width - kw, tumu.Height);
                 int alt = n == 0 ? 0 : sh + kn * 2 / 3;
                 boy = Math.Min(ekran.Width / (su + (su - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar), (ekran.Height - alt) / (satir + (satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
-                ek = UstBant(boy, ekran.Width, out ust, out ib);
-                ek = SekmeDiz(a, tumu.Width, boy, ust, ib, ek);
+                UstBant(boy, ekran.Width, out ust, out ib);
+                ek = SekmeDiz(a, tumu.Width, boy, ust, ib);
                 boy = Math.Min(boy, (ekran.Height - alt - ek) / (satir + (satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
                 izgara.Bounds = new Rectangle(0, ek, ekran.Width, ekran.Height - alt - ek); ses.Bounds = new Rectangle(kn, ekran.Height - alt - kn / 3, ekran.Width - 2 * kn, sh);
                 boyut = tumu.Size; if (Location != tumu.Location) Location = tumu.Location;
@@ -5597,37 +5624,31 @@ namespace Technoscope
 
         // Sekmeler: sığıyorsa tek satırda bütün adlar; sığmıyorsa ikinci satır; iki satıra da sığmazsa yalnız açık
         // sayfanın adı, ötekiler numara. Yer için önce logonun yanındaki yazıdan vazgeçilmeden denenir. Dönen: şeridin yüksekliği
-        int SekmeDiz(TusAyar a, int genislik, float boy, int ust, int ib, int ek)
+        // Üst alan programınki kadar (logo büyük); adlar 3 satıra kadar sarar. Sığmazsa önce logonun yanındaki yazı gizlenir,
+        // o da yetmezse yalnız açık sayfanın adı, ötekiler numara. Dönen: ızgaranın üstten başlayacağı yer
+        int SekmeDiz(TusAyar a, int genislik, float boy, int ust, int ib)
         {
             sayfaAlanlari.Clear(); baslikYazisi = true;
-            if (a.Sayfalar.Count <= 1) return ek;
-            int bosluk = (int)(6 * olcek), satirAra = ib + (int)(6 * olcek), sag = genislik - (int)(14 * olcek) - Kalin() - ib, ara = ib + (int)(8 * olcek);
-            float px; var dogal = SayfaNumaralari.Yerler(SekmeAdlari(a, -1), 0, ust, ib, bosluk, 100000, out px);
-            foreach (bool yazili in new[] { true, false })
-            {
-                baslikYazisi = yazili;
-                int sol = (int)(14 * olcek) + Kalin() + LogoYeri(ib), yer1 = sag - 2 * ara - sol - (int)(10 * olcek), yer2 = sag + ib - sol;
-                var l = new List<Rectangle>(); int x = 0, satir = 0;
-                foreach (var r in dogal)
+            int st = SekmeBoyu(ib);
+            seritBoy = a.Cerceve ? (int)Math.Max(MinSerit * olcek, Math.Min(118 * olcek, genislik * 0.17f)) : ib + (int)(14 * olcek);
+            if (a.Sayfalar.Count <= 1) return IzgaraUstu(boy);
+            int sag = genislik - (int)(14 * olcek) - Kalin() - ib, acik = Math.Max(0, Math.Min(a.Sayfalar.Count - 1, a.Sayfa));
+            // sıra: bütün adlar (yazıyla, yazısız), sonra numaralar (yazıyla, yazısız)
+            foreach (var adlar in new[] { a.SayfaAdlari().ToArray(), Numarali(a, acik) })
+                foreach (bool yazili in new[] { true, false })
                 {
-                    if (satir == 0 && x + r.Width > yer1) { satir = 1; x = 0; }
-                    if (x + r.Width > (satir == 0 ? yer1 : yer2)) break;
-                    l.Add(new Rectangle(sol + x, ust + satir * satirAra, r.Width, ib)); x += r.Width + bosluk;
+                    baslikYazisi = yazili; int h; float px;
+                    var l = Yerlestir(adlar, sag, ust, ib, st, out h, out px);
+                    if (l == null) continue;
+                    seritBoy = h; sekmeler = adlar; sayfaPx = px; sayfaAlanlari.AddRange(l);
+                    return IzgaraUstu(boy);
                 }
-                if (l.Count < dogal.Count) continue;
-                sekmeler = a.SayfaAdlari(); sayfaPx = px; sayfaAlanlari.AddRange(l);
-                return satir == 0 ? ek : Math.Max(0, (int)(ust + satirAra + ib + 14 * olcek - boy * TusIzgara.Kenar));
-            }
-            int acik = Math.Max(0, Math.Min(a.Sayfalar.Count - 1, a.Sayfa));
-            sekmeler = a.SayfaAdlari().Select((x, i) => i == acik ? x : (i + 1).ToString()).ToArray();
-            baslikYazisi = true;
-            var numarali = SekmeAdlari(a, acik);
-            var n = SayfaNumaralari.Yerler(numarali, 0, ust, ib, bosluk, 100000, out px);
-            if (n[n.Count - 1].Right > sag - 2 * ara - (int)(14 * olcek) - Kalin() - LogoYeri(ib) - (int)(10 * olcek)) baslikYazisi = false;
-            int bas = (int)(14 * olcek) + Kalin() + LogoYeri(ib);
-            sayfaAlanlari.AddRange(SayfaNumaralari.Yerler(numarali, bas, ust, ib, bosluk, sag - 2 * ara - bas - (int)(10 * olcek), out sayfaPx));
-            return ek;
+            sekmeler = Numarali(a, acik); baslikYazisi = false;
+            int bas = (int)(14 * olcek) + Kalin() + LogoYeri(LogoBoy());
+            sayfaAlanlari.AddRange(SayfaNumaralari.Yerler(sekmeler.Select(x => "    " + x).ToArray(), bas, Kalin() + (seritBoy - st) / 2, st, (int)(6 * olcek), sag - 2 * (ib + (int)(8 * olcek)) - bas - (int)(10 * olcek), out sayfaPx));
+            return IzgaraUstu(boy);
         }
+        int IzgaraUstu(float boy) { return Math.Max(0, (int)(Kalin() + seritBoy + 16 * olcek - boy * TusIzgara.Kenar)); }
 
         public void Ciz(Graphics g)
         {
@@ -5638,21 +5659,25 @@ namespace Technoscope
                 using (var yol = TusIzgara.Yuvarlak(new RectangleF(kal / 2, kal / 2, Width - Math.Max(1, kal), Height - Math.Max(1, kal)), kose - kal / 2))
                 {
                     using (var f = new SolidBrush(zemin)) g.FillPath(f, yol);
-                    // üstte ayrı şerit
-                    float bant = Math.Max(kapatAlan.Bottom, sayfaAlanlari.Count > 0 ? sayfaAlanlari[sayfaAlanlari.Count - 1].Bottom : 0) + 9 * olcek; var once = g.Save(); g.SetClip(yol, System.Drawing.Drawing2D.CombineMode.Intersect);
+                    // programdaki gibi: gri zeminde tuşların arkasında bir ton açık alan, üstte lacivert başlık
+                    if (a.CerceveRenk == "")
+                    {
+                        float kn = Kalin() + 10 * olcek, us = Kalin() + seritBoy + 8 * olcek;
+                        using (var y = TusIzgara.Yuvarlak(new RectangleF(kn, us, Width - 2 * kn, Height - us - kn), 4 * olcek)) using (var f = new SolidBrush(Tema.Yuzey)) g.FillPath(f, y);
+                    }
+                    float bant = Kalin() + seritBoy; var once = g.Save(); g.SetClip(yol, System.Drawing.Drawing2D.CombineMode.Intersect);
                     using (var f = new SolidBrush(Tema.Baslik)) g.FillRectangle(f, 0, 0, Width, bant);
-                    using (var f = new SolidBrush(Color.FromArgb(28, 58, 102))) g.FillRectangle(f, 0, bant, Width, Math.Max(1, olcek));
-                    if (Logo != null) { float boyu = kapatAlan.Height + 10 * olcek; g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.DrawImage(Logo, Kalin() + 10 * olcek, kapatAlan.Top - 5 * olcek, boyu, boyu);
-                        int ib = kapatAlan.Height; float x = Kalin() + 14 * olcek + boyu;
+                    if (Logo != null) { int lb = LogoBoy(); float ly = Kalin() + (seritBoy - lb) / 2f; g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.DrawImage(Logo, Kalin() + 10 * olcek, ly, lb, lb);
+                        float x = Kalin() + 14 * olcek + lb, y = Kalin() + seritBoy / 2f - lb * 0.36f;
                         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
-                        if (baslikYazisi) using (var k = KucukYazi(ib)) using (var bf = BuyukYazi(ib)) using (var mavi = new SolidBrush(Color.FromArgb(150, 200, 255)))
+                        if (baslikYazisi) using (var k = KucukYazi(lb)) using (var bf = BuyukYazi(lb)) using (var mavi = new SolidBrush(Color.FromArgb(150, 200, 255)))
                         {
-                            g.DrawString("Technoscope", k, mavi, x, kapatAlan.Top - 5 * olcek);
-                            g.DrawString("Deck", bf, Brushes.White, x, kapatAlan.Top - 5 * olcek + ib * 0.42f);
+                            g.DrawString("Technoscope", k, mavi, x, y);
+                            g.DrawString("Deck", bf, Brushes.White, x, y + lb * 0.23f);
                         }
                     }
                     g.Restore(once);
-                    if (kal > 0) using (var p = new Pen(a.KenarRenk == "#BFBFBF" && a.CerceveRenk == "" ? Tema.Baslik : ColorTranslator.FromHtml(a.KenarRenk), kal)) g.DrawPath(p, yol);
+                    if (kal > 0) using (var p = new Pen(a.KenarRenk == "#BFBFBF" && a.CerceveRenk == "" ? Tema.Yuzey : ColorTranslator.FromHtml(a.KenarRenk), kal)) g.DrawPath(p, yol);
                 }
             var d0 = g.Save(); g.TranslateTransform(izgara.Left, izgara.Top); izgara.Ciz(g); g.Restore(d0);
             if (!kameraAlan.IsEmpty) KameraCiz(g);
@@ -5731,17 +5756,17 @@ namespace Technoscope
         }
         int Kalin() { var a = al(); return a.Cerceve ? (int)Math.Ceiling(a.KenarKalin * olcek) : 0; }
         // logo ve yanında iki satır: Technoscope / Deck
-        int LogoYeri(int ib) { return al().Cerceve && Logo != null ? ib + (int)(18 * olcek) + (baslikYazisi ? BaslikEni(ib) : 0) : 0; }
-        static Font KucukYazi(int ib) { return new Font("Segoe UI", ib * 0.34f, GraphicsUnit.Pixel); }
-        static Font BuyukYazi(int ib) { return new Font("Segoe UI Semibold", ib * 0.62f, GraphicsUnit.Pixel); }
+        const int MinSerit = 64; int seritBoy;   // üst alanın yüksekliği
+        int LogoBoy() { return seritBoy - (int)(18 * olcek); }
+        int LogoYeri(int lb) { return al().Cerceve && Logo != null ? lb + (int)(18 * olcek) + (baslikYazisi ? BaslikEni(lb) : 0) : 0; }
+        static Font KucukYazi(int ib) { return new Font("Segoe UI", ib * 0.19f, GraphicsUnit.Pixel); }
+        static Font BuyukYazi(int ib) { return new Font("Segoe UI Semibold", ib * 0.34f, GraphicsUnit.Pixel); }
         int BaslikEni(int ib)
         {
             using (var k = KucukYazi(ib)) using (var bf = BuyukYazi(ib))
-                return Math.Max(TextRenderer.MeasureText("Technoscope", k).Width, TextRenderer.MeasureText("Deck", bf).Width) + (int)(8 * olcek);
+                return Math.Max(TextRenderer.MeasureText("Technoscope", k).Width, TextRenderer.MeasureText("Deck", bf).Width) + (int)(8 * olcek + ib * 0.22f);
         }
         static readonly Color[] SayfaRenkleri = { Color.FromArgb(47, 140, 255), Color.FromArgb(168, 85, 247), Color.FromArgb(34, 197, 94), Color.FromArgb(245, 158, 11), Color.FromArgb(236, 72, 153), Color.FromArgb(6, 182, 212), Color.FromArgb(239, 68, 68), Color.FromArgb(132, 204, 22) };
-        // Sekme genişliğinde renk noktasına yer. acik < 0: bütün adlar; yoksa yalnız o sayfanın adı, ötekiler numara
-        static string[] SekmeAdlari(TusAyar a, int acik) { return a.SayfaAdlari().Select((x, i) => "    " + (acik < 0 || i == acik ? x : (i + 1).ToString())).ToArray(); }
         string[] sekmeler = new string[0]; bool baslikYazisi = true;
 
         void DugmeCiz(Graphics g, Rectangle r, int no, bool koyu)
