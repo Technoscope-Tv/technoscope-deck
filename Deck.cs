@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.24.0.0")]
-[assembly: AssemblyFileVersion("3.24.0.0")]
+[assembly: AssemblyVersion("3.25.0.0")]
+[assembly: AssemblyFileVersion("3.25.0.0")]
 
 namespace Technoscope
 {
@@ -5511,7 +5511,8 @@ namespace Technoscope
         int EnAzEn(TusAyar a, float boy)
         {
             int ust, ib; UstBant(boy, 100000, out ust, out ib); baslikYazisi = false; seritBoy = (int)(MinSerit * olcek);
-            int ara = ib + (int)(8 * olcek), en = (int)(28 * olcek) + 2 * ara + ib + LogoYeri(LogoBoy()) + 2 * Kalin();
+            int ara = ib + (int)(8 * olcek), en = (int)(28 * olcek) + (al().Cerceve ? 0 : 2 * ara + ib) + LogoYeri(LogoBoy()) + 2 * Kalin();
+            if (a.Cerceve) en = Math.Max(en, (int)(330 * olcek));   // başlık çubuğu sığsın
             if (a.Sayfalar.Count <= 1) return en;
             // numaralı adlar (hangi sayfa açık olursa olsun) 3 satıra sığana kadar genişler: sayfa değişince pencere oynamasın
             int st = SekmeBoyu(ib);
@@ -5535,13 +5536,13 @@ namespace Technoscope
             for (int n = 1; n <= 3; n++)
             {
                 int blokBoy = n * st + (n - 1) * satirBosu, x = 0, satir = 0; h = Math.Max(seritBoy, blokBoy + (int)(14 * olcek));
-                int y0 = Kalin() + (h - blokBoy) / 2; var l = new List<Rectangle>();
+                int y0 = Tepe() + (h - blokBoy) / 2; var l = new List<Rectangle>();
                 foreach (var r in dogal)
                 {
                     while (satir < n)
                     {
                         // düğmelerin hizasındaki satır onların solunda biter; alttakiler sağa kadar uzanır
-                        bool dugmeHizasi = y0 + satir * (st + satirBosu) < ust + ib + (int)(2 * olcek);
+                        bool dugmeHizasi = !al().Cerceve && y0 + satir * (st + satirBosu) < ust + ib + (int)(2 * olcek);
                         int yer = dugmeHizasi ? sag - 2 * ara - sol - (int)(10 * olcek) : sag + ib - sol;
                         if (x + r.Width <= yer) break;
                         satir++; x = 0;
@@ -5618,7 +5619,12 @@ namespace Technoscope
             if (Size != boyut) Size = boyut;
             if (!kameraAlan.IsEmpty) { int x = (int)Math.Round(Math.Max(18 * olcek, Math.Min(kameraAlan.Width * 0.09f, 26 * olcek))); kameraKapat = new Rectangle(kameraAlan.Right - x - 4, kameraAlan.Top + 4, x, x); }
             int sag = Width - (int)(14 * olcek) - Kalin() - ib, ara = ib + (int)(8 * olcek);
-            kapatAlan = new Rectangle(sag, ust, ib, ib); buyutAlan = new Rectangle(sag - ara, ust, ib, ib); kucultAlan = new Rectangle(sag - 2 * ara, ust, ib, ib);
+            if (a.Cerceve)
+            {
+                int dw = (int)(46 * olcek), dx = Width - Kalin() - dw, dh = Cubuk();
+                kapatAlan = new Rectangle(dx, Kalin(), dw, dh); buyutAlan = new Rectangle(dx - dw, Kalin(), dw, dh); kucultAlan = new Rectangle(dx - 2 * dw, Kalin(), dw, dh);
+            }
+            else { kapatAlan = new Rectangle(sag, ust, ib, ib); buyutAlan = new Rectangle(sag - ara, ust, ib, ib); kucultAlan = new Rectangle(sag - 2 * ara, ust, ib, ib); }
             Yansit();
         }
 
@@ -5645,10 +5651,10 @@ namespace Technoscope
                 }
             sekmeler = Numarali(a, acik); baslikYazisi = false;
             int bas = (int)(14 * olcek) + Kalin() + LogoYeri(LogoBoy());
-            sayfaAlanlari.AddRange(SayfaNumaralari.Yerler(sekmeler.Select(x => "    " + x).ToArray(), bas, Kalin() + (seritBoy - st) / 2, st, (int)(6 * olcek), sag - 2 * (ib + (int)(8 * olcek)) - bas - (int)(10 * olcek), out sayfaPx));
+            sayfaAlanlari.AddRange(SayfaNumaralari.Yerler(sekmeler.Select(x => "    " + x).ToArray(), bas, Tepe() + (seritBoy - st) / 2, st, (int)(6 * olcek), (a.Cerceve ? sag + ib : sag - 2 * (ib + (int)(8 * olcek)) - (int)(10 * olcek)) - bas, out sayfaPx));
             return IzgaraUstu(boy);
         }
-        int IzgaraUstu(float boy) { return Math.Max(0, (int)(Kalin() + seritBoy + 16 * olcek - boy * TusIzgara.Kenar)); }
+        int IzgaraUstu(float boy) { return Math.Max(0, (int)(Tepe() + seritBoy + 16 * olcek - boy * TusIzgara.Kenar)); }
 
         public void Ciz(Graphics g)
         {
@@ -5662,13 +5668,13 @@ namespace Technoscope
                     // programdaki gibi: gri zeminde tuşların arkasında bir ton açık alan, üstte lacivert başlık
                     if (a.CerceveRenk == "")
                     {
-                        float kn = Kalin() + 10 * olcek, us = Kalin() + seritBoy + 8 * olcek;
+                        float kn = Kalin() + 10 * olcek, us = Tepe() + seritBoy + 8 * olcek;
                         using (var y = TusIzgara.Yuvarlak(new RectangleF(kn, us, Width - 2 * kn, Height - us - kn), 4 * olcek)) using (var f = new SolidBrush(Tema.Yuzey)) g.FillPath(f, y);
                     }
-                    float bant = Kalin() + seritBoy; var once = g.Save(); g.SetClip(yol, System.Drawing.Drawing2D.CombineMode.Intersect);
+                    float bant = Tepe() + seritBoy; var once = g.Save(); g.SetClip(yol, System.Drawing.Drawing2D.CombineMode.Intersect);
                     using (var f = new SolidBrush(Tema.Baslik)) g.FillRectangle(f, 0, 0, Width, bant);
-                    if (Logo != null) { int lb = LogoBoy(); float ly = Kalin() + (seritBoy - lb) / 2f; g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.DrawImage(Logo, Kalin() + 10 * olcek, ly, lb, lb);
-                        float x = Kalin() + 14 * olcek + lb, y = Kalin() + seritBoy / 2f - lb * 0.36f;
+                    if (Logo != null) { int lb = LogoBoy(); float ly = Tepe() + (seritBoy - lb) / 2f; g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.DrawImage(Logo, Kalin() + 10 * olcek, ly, lb, lb);
+                        float x = Kalin() + 14 * olcek + lb, y = Tepe() + seritBoy / 2f - lb * 0.36f;
                         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
                         if (baslikYazisi) using (var k = KucukYazi(lb)) using (var bf = BuyukYazi(lb)) using (var mavi = new SolidBrush(Color.FromArgb(150, 200, 255)))
                         {
@@ -5676,6 +5682,7 @@ namespace Technoscope
                             g.DrawString("Deck", bf, Brushes.White, x, y + lb * 0.23f);
                         }
                     }
+                    BaslikCubugu(g);
                     g.Restore(once);
                     if (kal > 0) using (var p = new Pen(a.KenarRenk == "#BFBFBF" && a.CerceveRenk == "" ? Tema.Yuzey : ColorTranslator.FromHtml(a.KenarRenk), kal)) g.DrawPath(p, yol);
                 }
@@ -5769,10 +5776,38 @@ namespace Technoscope
         static readonly Color[] SayfaRenkleri = { Color.FromArgb(47, 140, 255), Color.FromArgb(168, 85, 247), Color.FromArgb(34, 197, 94), Color.FromArgb(245, 158, 11), Color.FromArgb(236, 72, 153), Color.FromArgb(6, 182, 212), Color.FromArgb(239, 68, 68), Color.FromArgb(132, 204, 22) };
         string[] sekmeler = new string[0]; bool baslikYazisi = true;
 
+        // Programın penceresindeki gibi en üstte gri başlık çubuğu: simge, ad ve sürüm (çerçeve kapalıyken yok)
+        int Cubuk() { return al().Cerceve ? (int)(32 * olcek) : 0; }
+        int Tepe() { return Kalin() + Cubuk(); }
+        void BaslikCubugu(Graphics g)
+        {
+            using (var f = new SolidBrush(Tema.Koyu ? Color.FromArgb(32, 32, 32) : Color.FromArgb(243, 243, 243))) g.FillRectangle(f, 0, 0, Width, Tepe());
+            float s = 16 * olcek, x = Kalin() + 10 * olcek;
+            if (Logo != null) g.DrawImage(Logo, x, Kalin() + (Cubuk() - s) / 2, s, s);
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
+            var v = typeof(TusPencere).Assembly.GetName().Version;
+            using (var yz = new Font("Segoe UI", 12 * olcek, GraphicsUnit.Pixel)) using (var f = new SolidBrush(Tema.Koyu ? Color.FromArgb(200, 200, 200) : Color.FromArgb(30, 30, 30)))
+                g.DrawString("Technoscope Deck v" + v.Major + "." + v.Minor, yz, f, x + s + 8 * olcek, Kalin() + (Cubuk() - yz.GetHeight(g)) / 2);
+        }
+
         void DugmeCiz(Graphics g, Rectangle r, int no, bool koyu)
         {
             // Çerçeve kapalıyken arkada her renk olabilir: düğmenin altına her zaman hafif bir zemin
             // v3.18: sade düğmeler; zemin yalnız fare üstündeyken (kapat kırmızı)
+            if (al().Cerceve)
+            {
+                // başlık çubuğundaki düğmeler: Windows'unkiler gibi
+                if (uzerinde == no) using (var f = new SolidBrush(no == 3 ? Color.FromArgb(196, 43, 28) : Color.FromArgb(40, Tema.Koyu ? Color.White : Color.Black))) g.FillRectangle(f, r);
+                float y = 5 * olcek, mx = r.Left + r.Width / 2f, my = r.Top + r.Height / 2f;
+                using (var p = new Pen(uzerinde == 3 && no == 3 ? Color.White : Tema.Koyu ? Color.White : Color.Black, Math.Max(1f, olcek)))
+                {
+                    if (no == 1) g.DrawLine(p, mx - y, my, mx + y, my);
+                    else if (no == 3) { g.DrawLine(p, mx - y, my - y, mx + y, my + y); g.DrawLine(p, mx - y, my + y, mx + y, my - y); }
+                    else if (!buyuk) g.DrawRectangle(p, mx - y, my - y, 2 * y, 2 * y);
+                    else { g.DrawRectangle(p, mx - y, my - y + 3 * olcek, 2 * y - 3 * olcek, 2 * y - 3 * olcek); g.DrawLines(p, new[] { new PointF(mx - y + 3 * olcek, my - y + 3 * olcek), new PointF(mx - y + 3 * olcek, my - y), new PointF(mx + y, my - y), new PointF(mx + y, my + y - 3 * olcek), new PointF(mx + y - 3 * olcek, my + y - 3 * olcek) }); }
+                }
+                return;
+            }
             if (uzerinde == no || !al().Cerceve)
                 using (var yol = TusIzgara.Yuvarlak(r, 4 * olcek))
                 using (var f = new SolidBrush(uzerinde == no ? (no == 3 ? Color.FromArgb(220, 214, 48, 40) : Color.FromArgb(70, koyu ? Color.White : Color.Black)) : Color.FromArgb(150, Color.Black))) g.FillPath(f, yol);
