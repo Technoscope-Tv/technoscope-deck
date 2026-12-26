@@ -94,9 +94,10 @@ Spalten × Zeilen, Tastengröße, immer oben, am Mauszeiger öffnen, leere Taste
 - **Rahmen:** die graue Titelleiste und die Randlinie (Farbe und Stärke wählbar).
 - **Fensterknöpfe:** Minimieren, Vollbild und Schließen. Ausgeblendet schließen Sie das Fenster über das Rechtsklickmenü.
 - **Hintergrund:** der obere Bereich, das Logo und die Fläche hinter den Tasten (Farbe wählbar).
-- **Hintergrund-Deckkraft:** macht nur den Hintergrund durchsichtig. **Deckkraft** wirkt auf das ganze Fenster.
+- **Hintergrund-Deckkraft:** Schieberegler von 10 bis 100 % in 5er-Schritten; macht nur den Hintergrund durchsichtig. **Deckkraft** wirkt auf das ganze Fenster.
 - **Seitennamen ausblenden:** der obere Bereich (Logo und Seitennamen) verschwindet und öffnet sich nach oben, wenn die Maus über dem Fenster ist; die Tasten bleiben an ihrem Platz.
-- **Kürzel:** Fenster ein- / ausblenden, Seitennamen dauerhaft zeigen / wieder ausblenden, Fenstereinstellungen öffnen / schließen. In das Feld klicken und die Tasten drücken (mit Strg oder Alt, oder eine F-Taste); ✕ löscht.
+- **Verschieben:** das Fenster an leeren Tasten und an den Lücken zwischen den Tasten ziehen.
+- **Kürzel:** stehen neben der jeweiligen Einstellung und schalten sie ein / aus. Voreingestellt: Alt+1 Rahmen, Alt+2 Fensterknöpfe, Alt+3 Hintergrund, Alt+4 Seitennamen ausblenden, Alt+5 immer oben, Alt+6 Fenstereinstellungen, Alt+7 Tastenfenster ein / aus, Alt+8 am Mauszeiger öffnen, Alt+9 leere Tasten ausblenden, Alt+0 beim Verlassen ausblenden, Alt+Umschalt+1 nach Tastendruck ausblenden. Zum Ändern in das Feld klicken und die Tasten drücken (mit Strg oder Alt, oder eine F-Taste); ✕ löscht. Solange Deck läuft, erreichen diese Tasten keine anderen Programme.
 
 ## Tonregler {#ses}
 

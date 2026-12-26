@@ -94,9 +94,10 @@ Sütun × satır, tuş boyutu, hep üstte, kısayolla farenin yanında aç, boş
 - **Çerçeve:** üstteki gri çubuk ve pencerenin kenar çizgisi (rengi ve kalınlığı seçilir).
 - **Pencere düğmeleri:** küçült, tam ekran ve kapat. Gizlerseniz pencereyi sağ tık menüsünden kapatın.
 - **Arka plan:** üst alan, logo ve tuşların arkasındaki zemin (rengi seçilir).
-- **Arka plan opaklığı:** yalnız zemini saydamlaştırır. **Opaklık** ise bütün pencereyi etkiler.
+- **Arka plan opaklığı:** sürgüyle %10–100, 5'er adım; yalnız zemini saydamlaştırır. **Opaklık** ise bütün pencereyi etkiler.
 - **Sayfa adlarını gizle:** üst alan (logo ve sayfa adları) kaybolur, fare pencereye gelince yukarı doğru açılır; tuşlar yerinde kalır.
-- **Kısayollar:** pencereyi aç / gizle, sayfa adlarını sabit göster / yeniden gizle, pencere ayarlarını aç / kapat. Kutuya tıklayıp tuşlara basın (Ctrl ya da Alt ile, ya da F tuşu); ✕ siler.
+- **Taşıma:** pencereyi boş tuşlardan ve tuşların arasından tutup sürükleyin.
+- **Kısayollar:** her ayarın yanındadır ve o ayarı açar / kapatır. Hazır gelenler: Alt+1 çerçeve, Alt+2 pencere düğmeleri, Alt+3 arka plan, Alt+4 sayfa adlarını gizle, Alt+5 hep üstte, Alt+6 pencere ayarları, Alt+7 tuş penceresini aç / gizle, Alt+8 farenin yanında aç, Alt+9 boş tuşları gizle, Alt+0 fare çıkınca gizle, Alt+Shift+1 tuşa basınca gizle. Değiştirmek için kutuya tıklayıp tuşlara basın (Ctrl ya da Alt ile, ya da F tuşu); ✕ siler. Deck açıkken bu tuşlar başka programlara gitmez.
 
 ## Ses çubukları {#ses}
 
