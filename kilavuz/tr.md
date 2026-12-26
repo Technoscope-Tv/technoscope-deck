@@ -73,7 +73,7 @@ Tuşun logo düğmesine basınca logo penceresi açılır.
 
 ## Tuş penceresi {#pencere}
 
-Pencere koyu zeminlidir; üstteki şeritte her sayfanın kendi rengi vardır. **Pencere ayarları**’ndan başka bir zemin rengi seçebilirsiniz. **Varsayılan renklere dön** bunu geri alır.
+Pencere koyu zeminlidir; üst alanda sayfa adları durur, her sayfanın kendi rengi vardır. **Pencere ayarları**’ndan başka bir zemin rengi seçebilirsiniz. **Varsayılan renklere dön** bunu geri alır.
 
 Tuş penceresi görev çubuğunda görünmez, saatin yanındaki simgede durur. **–** ile oraya alınır; simgeye tıklayınca geri gelir.
 
@@ -82,14 +82,21 @@ Tuş penceresi görev çubuğunda görünmez, saatin yanındaki simgede durur. *
 Bu pencereye tıklamak klavyeyi elinizdeki programdan almaz.
 
 - Boş yerinden tutup taşıyın, kenarından çekip büyütün ya da küçültün.
-- Sol üstten sayfa değiştirin; sağ üstte küçült, tam ekran ve kapat vardır.
+- Üstteki adlardan sayfa değiştirin; adlar en çok iki satır olur. Küçült, tam ekran ve kapat sağ üsttedir.
 - **Kayıt, Stream ve hazır ayar yükleme** tuşlarını yaklaşık 1 saniye **basılı tutun**. Erken bırakırsanız bir şey olmaz.
 - Geçiş tuşunun üstünde fare tekerleği süreyi 100 ms değiştirir.
 - Sağ tık: pencere ayarları, tuşları ayarla, **Hep üstte** (aç / kapat), pencereyi kapat.
 
 ### Pencere ayarları {#ayarlar}
 
-Sütun × satır, tuş boyutu, çerçeve ve renkler, opaklık, **aç / gizle kısayolu**, hep üstte, kısayolla farenin yanında aç, boş tuşları gizle, fare çıkınca gizle, tuşa basınca gizle.
+Sütun × satır, tuş boyutu, hep üstte, kısayolla farenin yanında aç, boş tuşları gizle, fare çıkınca gizle, tuşa basınca gizle.
+
+- **Çerçeve:** üstteki gri çubuk ve pencerenin kenar çizgisi (rengi ve kalınlığı seçilir).
+- **Pencere düğmeleri:** küçült, tam ekran ve kapat. Gizlerseniz pencereyi sağ tık menüsünden kapatın.
+- **Arka plan:** üst alan, logo ve tuşların arkasındaki zemin (rengi seçilir).
+- **Arka plan opaklığı:** yalnız zemini saydamlaştırır. **Opaklık** ise bütün pencereyi etkiler.
+- **Sayfa adlarını gizle:** üst alan (logo ve sayfa adları) kaybolur, fare pencereye gelince yukarı doğru açılır; tuşlar yerinde kalır.
+- **Kısayollar:** pencereyi aç / gizle, sayfa adlarını sabit göster / yeniden gizle, pencere ayarlarını aç / kapat. Kutuya tıklayıp tuşlara basın (Ctrl ya da Alt ile, ya da F tuşu); ✕ siler.
 
 ## Ses çubukları {#ses}
 

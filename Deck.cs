@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("6.0.0.0")]
-[assembly: AssemblyFileVersion("6.0.0.0")]
+[assembly: AssemblyVersion("7.0.0.0")]
+[assembly: AssemblyFileVersion("7.0.0.0")]
 
 namespace Technoscope
 {
@@ -625,6 +625,8 @@ namespace Technoscope
         // Ayrı pencerenin görünüşü ve davranışı (Virtual Stream Deck'teki gibi)
         public int TusBoy = 104, KenarKalin = 1, Opaklik = 100;
         public int ArkaOpaklik = 100;
+        public bool AdlarGizli;   // v7.0: üst alan yalnız fare üstündeyken
+        public string KisayolAdlar = "", KisayolAyar = "";
         public bool Dugmeler = true, ArkaPlan = true, Cerceve = true, Imlecte, BosGizle, AyrilincaGizle, KullanincaGizle;
         // Boş renk: pencere programın koyu / açık temasına uyar (v1.3)
         public static string TemaZemini { get { return Tema.Koyu ? "#1E1E1E" : "#E9EDF2"; } }
@@ -824,7 +826,7 @@ namespace Technoscope
             var l = new List<string>
             {
                 "T|sutun|" + Sutun, "T|satir|" + Satir, "T|ustte|" + (Ustte ? 1 : 0), "T|konum|" + Konum,
-                "T|tusBoy|" + TusBoy, "T|cerceve|" + (Cerceve ? 1 : 0), "T|arkaPlan|" + (ArkaPlan ? 1 : 0), "T|arkaOpaklik|" + ArkaOpaklik, "T|dugmeler|" + (Dugmeler ? 1 : 0), "T|zeminRenk|" + CerceveRenk, "T|kenarRenk|" + KenarRenk, "T|kenarKalin|" + KenarKalin, "T|opaklik|" + Opaklik, "T|kisayol|" + Kisayol,
+                "T|tusBoy|" + TusBoy, "T|cerceve|" + (Cerceve ? 1 : 0), "T|arkaPlan|" + (ArkaPlan ? 1 : 0), "T|arkaOpaklik|" + ArkaOpaklik, "T|dugmeler|" + (Dugmeler ? 1 : 0), "T|adlarGizli|" + (AdlarGizli ? 1 : 0), "T|kisayolAdlar|" + KisayolAdlar, "T|kisayolAyar|" + KisayolAyar, "T|zeminRenk|" + CerceveRenk, "T|kenarRenk|" + KenarRenk, "T|kenarKalin|" + KenarKalin, "T|opaklik|" + Opaklik, "T|kisayol|" + Kisayol,
                 "T|sesSayfali|1", "T|vmixSabit|" + (vmixSabit ? 1 : 0), "T|haSayfasi|" + (haSabit ? 1 : 0), "T|imlecte|" + (Imlecte ? 1 : 0), "T|bosGizle|" + (BosGizle ? 1 : 0), "T|ayrilincaGizle|" + (AyrilincaGizle ? 1 : 0), "T|kullanincaGizle|" + (KullanincaGizle ? 1 : 0), "T|sesAdim|" + SesAdim, "T|gainAdim|" + GainAdim, "T|efektSes|" + EfektSes, "T|efektCikis|" + EfektCikis, "T|vmDosya|" + VmDosya
             };
             for (int sn = 0; sn < Sayfalar.Count; sn++)
@@ -918,6 +920,9 @@ namespace Technoscope
             else if (ad == "kenarKalin" && sayi) KenarKalin = Math.Max(0, Math.Min(10, n));
             else if (ad == "opaklik" && sayi) Opaklik = Math.Max(20, Math.Min(100, n));
             else if (ad == "kisayol") Kisayol = deger;
+            else if (ad == "adlarGizli") AdlarGizli = deger == "1";
+            else if (ad == "kisayolAdlar") KisayolAdlar = deger;
+            else if (ad == "kisayolAyar") KisayolAyar = deger;
             else if (ad == "imlecte") Imlecte = deger == "1";
             else if (ad == "bosGizle") BosGizle = deger == "1";
             else if (ad == "ayrilincaGizle") AyrilincaGizle = deger == "1";
@@ -5370,6 +5375,9 @@ namespace Technoscope
         List<Rectangle> sayfaAlanlari = new List<Rectangle>(); float sayfaPx = 12;
         int SayfaUstunde(Point p) { return sayfaAlanlari.FindIndex(x => x.Contains(p)); }
         int tutKenar, tutBoy; Rectangle tutAlan; Point tutFare;   // kenardan boyutlandırma (1 sol, 2 sağ, 4 üst, 8 alt)
+        // v7.0 sayfa adlarını gizleme: fare üstünde ya da kısayolla sabitlenmişse açık. kayma = pencerenin açık haldeki yerinden aşağı farkı
+        bool adlarSabit, fareIcerde; int kayma;
+        public void AdlarSabitle() { adlarSabit = !adlarSabit; Yenile(); }
         // Fare hangi kenarda / köşede
         int Kenarda(Point p)
         {
@@ -5397,7 +5405,7 @@ namespace Technoscope
             float boy = (kenar & 3) == 0 ? dikey : (kenar & 12) == 0 ? yatay : Math.Abs(yatay - ilkBoy) > Math.Abs(dikey - ilkBoy) ? yatay : dikey;
             a.TusBoy = Math.Max(40, Math.Min(200, (int)Math.Round(boy)));
             Yenile();
-            Location = new Point((kenar & 1) != 0 ? ilk.Right - Width : ilk.Left, (kenar & 4) != 0 ? ilk.Bottom - Height : ilk.Top);
+            Location = new Point((kenar & 1) != 0 ? ilk.Right - Width : ilk.Left, (kenar & 4) != 0 ? ilk.Bottom - Height : ilk.Top); kayma = 0;
             if (BoyutDegisti != null) BoyutDegisti();
         }
         public TusPencere(Func<TusAyar> al, Action kaydet, Action ayarlar, Action tuslar)
@@ -5432,9 +5440,10 @@ namespace Technoscope
             // Monitör artık bağlı değilse pencere görünmez yerde açılmasın
             if (p.Length >= 2 && int.TryParse(p[0], out x) && int.TryParse(p[1], out y) && Screen.AllScreens.Any(e => { var r = Rectangle.Intersect(e.WorkingArea, new Rectangle(new Point(x, y), Size)); return r.Width >= 60 && r.Height >= 60; })) Location = new Point(x, y);
             else { var a = Screen.PrimaryScreen.WorkingArea; Location = new Point(a.X + Math.Max(0, (a.Width - Width) / 2), a.Y + Math.Max(0, (a.Height - Height) / 2)); }
+            kayma = 0; Yenile();   // kayıtlı yer adlar açıkkenki yer
         }
 
-        void KonumYaz() { string k = Left + "," + Top; if (al().Konum != k) { al().Konum = k; kaydet(); } }
+        void KonumYaz() { string k = Left + "," + (Top - kayma); if (al().Konum != k) { al().Konum = k; kaydet(); } }
 
         public void Ac(bool imlecte)
         {
@@ -5443,6 +5452,7 @@ namespace Technoscope
             {
                 var f = Cursor.Position; var a = Screen.FromPoint(f).WorkingArea;
                 Location = new Point(Math.Max(a.X, Math.Min(a.Right - Width, f.X - Width / 2)), Math.Max(a.Y, Math.Min(a.Bottom - Height, f.Y - Height / 2)));
+                kayma = 0; Yenile();
             }
             if (!Visible) Show();
             BringToFront(); Yansit();
@@ -5451,8 +5461,10 @@ namespace Technoscope
         // Fare pencereden çıkınca gizle (seçiliyse); ses sürüklenirken ya da pencere taşınırken gizlenmez
         public void FareBak()
         {
-            if (!Visible || WindowState == FormWindowState.Minimized || !al().AyrilincaGizle || MouseButtons != MouseButtons.None || ContextMenuStrip.Visible) return;
+            if (!Visible || WindowState == FormWindowState.Minimized || MouseButtons != MouseButtons.None || ContextMenuStrip.Visible) return;
             bool icerde = Bounds.Contains(Cursor.Position);
+            if (icerde != fareIcerde) { fareIcerde = icerde; if (al().AdlarGizli) Yenile(); }
+            if (!al().AyrilincaGizle) return;
             if (icerdeydi && !icerde) Hide();
             icerdeydi = icerde;
         }
@@ -5491,7 +5503,7 @@ namespace Technoscope
             if (s) { izgara.FareCik(); ses.FareOynat(Kaydir(e, ses)); } else izgara.FareOynat(Kaydir(e, izgara));
             Cursor = s ? ses.Cursor : izgara.Cursor;
         }
-        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); izgara.FareBirak(); ses.FareBirak(); if (tut.HasValue) { tut = null; KonumYaz(); } if (tutKenar != 0) { tutKenar = 0; icerdeydi = false; al().Konum = Left + "," + Top; kaydet(); Yansit(); } }
+        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); izgara.FareBirak(); ses.FareBirak(); if (tut.HasValue) { tut = null; KonumYaz(); } if (tutKenar != 0) { tutKenar = 0; icerdeydi = false; al().Konum = Left + "," + (Top - kayma); kaydet(); Yansit(); } }
         protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); izgara.FareCik(); if (uzerinde != 0) { uzerinde = 0; Yansit(); } }
         protected override void OnMouseWheel(MouseEventArgs e)
         {
@@ -5502,9 +5514,9 @@ namespace Technoscope
         void TamEkran()
         {
             buyuk = !buyuk; uzerinde = 0;
-            if (buyuk) eskiYer = Location;
+            if (buyuk) { eskiYer = new Point(Left, Top - kayma); kayma = 0; }
             Yenile();
-            if (!buyuk) Location = eskiYer;
+            if (!buyuk) { Location = eskiYer; kayma = 0; Yenile(); }
         }
 
         protected override void OnResize(EventArgs e) { base.OnResize(e); if (izgara != null && WindowState == FormWindowState.Normal) Yansit(); }
@@ -5586,7 +5598,7 @@ namespace Technoscope
             if (WindowState == FormWindowState.Minimized) return;
             var a = al(); if (TopMost != a.Ustte) TopMost = a.Ustte;
             if (kameraId != "" && !a.EvSayfasi) { kameraId = izgara.GorunenKamera = ""; if (kameraSaat != null) kameraSaat.Stop(); }
-            if (buyuk && !a.Dugmeler) { buyuk = false; Location = eskiYer; }   // düğmesiz tam ekranda kalınmasın
+            if (buyuk && !a.Dugmeler) { buyuk = false; Location = eskiYer; kayma = 0; }   // düğmesiz tam ekranda kalınmasın
             UyariYaz(a); opak = (byte)(a.Opaklik * 255 / 100); if (!Katmanli) Opacity = a.Opaklik / 100.0;
             float boy = a.TusBoy * olcek; int su = TusIzgara.GorunenSutun(a, false), satir = TusIzgara.GorunenSatirlar(a, false).Count, n = ses.Satirlar().Count, kn = (int)Math.Round(boy * TusIzgara.Kenar), sh = n * ses.SatirBoyu;
             int w = (int)Math.Round(boy * (su + (su - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar)), h = (int)Math.Round(boy * (satir + (satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
@@ -5598,6 +5610,9 @@ namespace Technoscope
             int ust, ib; UstBant(boy, gen, out ust, out ib);
             int kameraGen = kameraId != "" && !buyuk ? (int)Math.Round(boy * KameraEni) : 0;
             int ek = SekmeDiz(a, gen + kameraGen, boy, ust, ib);
+            bool gizli = a.AdlarGizli && !adlarSabit && !fareIcerde && !buyuk && tutKenar == 0 && !tut.HasValue;
+            int fark = 0;
+            if (gizli) { fark = ek - Tepe(); ek = Tepe(); seritBoy = 0; sayfaAlanlari.Clear(); }
             izgara.Bounds = new Rectangle(0, ek, w, h); ses.Bounds = new Rectangle(kn, ek + h - kn / 3, w - 2 * kn, sh);
             var boyut = new Size(gen, ek + (n == 0 ? h : h + sh + kn * 2 / 3));
             kameraAlan = kameraKapat = Rectangle.Empty;
@@ -5634,6 +5649,12 @@ namespace Technoscope
                 boyut = tumu.Size; if (Location != tumu.Location) Location = tumu.Location;
                 if (kw > 0) kameraAlan = new Rectangle(ekran.Width, (tumu.Height - (int)((kw - kn) * oran)) / 2, kw - kn, (int)((kw - kn) * oran));
             }
+            if (!buyuk)
+            {
+                // tuşlar ekranda yerinde kalır: üst alan kapanınca pencere o kadar aşağıdan başlar, açılınca yukarı uzar
+                int taban = Top - kayma, yeni = gizli ? fark : a.AdlarGizli ? Math.Max(0, Screen.FromControl(this).WorkingArea.Top - taban) : 0;
+                if (yeni != kayma) { kayma = yeni; Top = taban + yeni; }
+            }
             if (Size != boyut) Size = boyut;
             if (!kameraAlan.IsEmpty) { int x = (int)Math.Round(Math.Max(18 * olcek, Math.Min(kameraAlan.Width * 0.09f, 26 * olcek))); kameraKapat = new Rectangle(kameraAlan.Right - x - 4, kameraAlan.Top + 4, x, x); }
             int sag = Width - (int)(14 * olcek) - Kalin() - ib, ara = ib + (int)(8 * olcek);
@@ -5643,7 +5664,7 @@ namespace Technoscope
                 kapatAlan = new Rectangle(dx, Kalin(), dw, dh); buyutAlan = new Rectangle(dx - dw, Kalin(), dw, dh); kucultAlan = new Rectangle(dx - 2 * dw, Kalin(), dw, dh);
             }
             else { kapatAlan = new Rectangle(sag, ust, ib, ib); buyutAlan = new Rectangle(sag - ara, ust, ib, ib); kucultAlan = new Rectangle(sag - 2 * ara, ust, ib, ib); }
-            if (!a.Dugmeler) kapatAlan = buyutAlan = kucultAlan = Rectangle.Empty;   // v6.0: düğmeler gizli; sağ tıktan kapatılır
+            if (!a.Dugmeler || (gizli && !a.Cerceve)) kapatAlan = buyutAlan = kucultAlan = Rectangle.Empty;   // v6.0: düğmeler gizli; sağ tıktan kapatılır
             Yansit();
         }
 
@@ -5695,7 +5716,7 @@ namespace Technoscope
                             oz.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = a.ArkaOpaklik / 100f });
                             g.DrawImage(katman, new Rectangle(0, 0, Width, Height), 0, 0, Width, Height, GraphicsUnit.Pixel, oz);
                         }
-                    if (Logo != null) { int lb = LogoBoy(); float ly = Tepe() + (seritBoy - lb) / 2f; g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.DrawImage(Logo, Kalin() + 10 * olcek, ly, lb, lb); }
+                    if (Logo != null && seritBoy > 0) { int lb = LogoBoy(); float ly = Tepe() + (seritBoy - lb) / 2f; g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.DrawImage(Logo, Kalin() + 10 * olcek, ly, lb, lb); }
                 }
                 if (a.Cerceve)
                 {
@@ -5958,6 +5979,26 @@ namespace Technoscope
             };
             sil.Click += (o, e) => kis("");
             Controls.AddRange(new Control[] { txt, sil, lbl });
+            // v7.0: iki kısayol daha (sayfa adlarını sabit gösterme, pencere ayarları)
+            Action<string, string, Action<string>> kisayolSatiri = (ad, deger, yaz) =>
+            {
+                etiket(ad);
+                var t = new TextBox { Location = new Point(190, y), Size = new Size(110, 26), ReadOnly = true, Text = deger };
+                var x = new Button { Text = "✕", Location = new Point(306, y), Size = new Size(30, 26), FlatStyle = FlatStyle.System }; y += 30;
+                Action<string> ata = v => { yaz(v); t.Text = v; degisti(); lbl.Text = kisayolHata(); };
+                t.KeyDown += (o, e) =>
+                {
+                    e.SuppressKeyPress = true;
+                    if (e.KeyCode == Keys.ControlKey || e.KeyCode == Keys.ShiftKey || e.KeyCode == Keys.Menu || e.KeyCode == Keys.LWin || e.KeyCode == Keys.RWin) return;
+                    if (!e.Control && !e.Alt && !(e.KeyCode >= Keys.F1 && e.KeyCode <= Keys.F24)) { lbl.Text = Dil.T("Ctrl ya da Alt ile birlikte basın", "Press together with Ctrl or Alt", "Zusammen mit Strg oder Alt drücken"); return; }
+                    ata((e.Control ? "Ctrl+" : "") + (e.Alt ? "Alt+" : "") + (e.Shift ? "Shift+" : "") + e.KeyCode);
+                };
+                x.Click += (o, e) => ata("");
+                Controls.AddRange(new Control[] { t, x });
+            };
+            kutu(Dil.T("Sayfa adlarını gizle", "Hide page names", "Seitennamen ausblenden"), a.AdlarGizli, v => a.AdlarGizli = v);
+            kisayolSatiri(Dil.T("Adları göster kısayolu", "Hotkey: show names", "Kürzel: Namen zeigen"), a.KisayolAdlar, v => a.KisayolAdlar = v);
+            kisayolSatiri(Dil.T("Pencere ayarları kısayolu", "Hotkey: window settings", "Kürzel: Einstellungen"), a.KisayolAyar, v => a.KisayolAyar = v);
             kutu(Dil.T("Hep üstte", "Always on top", "Immer oben"), a.Ustte, v => a.Ustte = v);
             var chkUstte = (CheckBox)Controls[Controls.Count - 1]; UstteYaz = () => chkUstte.Checked = a.Ustte;
             kutu(Dil.T("Kısayolla farenin yanında aç", "Show at cursor (hotkey)", "Mit Kürzel am Mauszeiger öffnen"), a.Imlecte, v => a.Imlecte = v);
@@ -5965,7 +6006,13 @@ namespace Technoscope
             kutu(Dil.T("Fare çıkınca gizle", "Hide on leave", "Beim Verlassen ausblenden"), a.AyrilincaGizle, v => a.AyrilincaGizle = v);
             kutu(Dil.T("Tuşa basınca gizle", "Hide on use", "Nach Tastendruck ausblenden"), a.KullanincaGizle, v => a.KullanincaGizle = v);
             ClientSize = new Size(400, y + 10);
-            Load += (o, e) => { Tema.Uygula(this); lbl.Text = kisayolHata(); };
+            Load += (o, e) =>
+            {
+                Tema.Uygula(this); lbl.Text = kisayolHata();
+                // ekrana sığmazsa (büyük Windows ölçeği) kaydırılır
+                int enYuksek = Screen.FromControl(this).WorkingArea.Height;
+                if (Height > enYuksek) { AutoScroll = true; int en = ClientSize.Width + SystemInformation.VerticalScrollBarWidth; Height = enYuksek; ClientSize = new Size(en, ClientSize.Height); }
+            };
         }
 
         // "Ctrl+Shift+Q" → RegisterHotKey değerleri; geçersizse false
@@ -8339,8 +8386,9 @@ namespace Technoscope
         void TusAyarAc()
         {
             if (tusAyarPencere != null) { tusAyarPencere.Close(); return; }   // aynı düğme kapatır
-            string kis = A.Tus.Kisayol;
-            tusAyarPencere = new TusPencereAyar(A.Tus, () => { if (A.Tus.Kisayol != kis) { kis = A.Tus.Kisayol; KisayolKur(); } TusDegisti(); if (tusPencere != null) tusPencere.Yenile(); }, () => kisayolHata);
+            Func<string> uc = () => A.Tus.Kisayol + "|" + A.Tus.KisayolAdlar + "|" + A.Tus.KisayolAyar;
+            string kis = uc();
+            tusAyarPencere = new TusPencereAyar(A.Tus, () => { if (uc() != kis) { kis = uc(); KisayolKur(); } TusDegisti(); if (tusPencere != null) tusPencere.Yenile(); }, () => kisayolHata);
             tusAyarPencere.FormClosed += (o, e) => tusAyarPencere = null;
             tusAyarPencere.TopMost = true;   // hep üstteki tuş penceresinin altında kalmasın
             tusAyarPencere.StartPosition = FormStartPosition.Manual;
@@ -8371,16 +8419,21 @@ namespace Technoscope
         [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, int mod, int tus);
         [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h, int id);
         const int KisayolNo = 0x7601; string kisayolHata = "";
-        void KisayolBirak() { try { if (IsHandleCreated) UnregisterHotKey(Handle, KisayolNo); } catch { } }
+        void KisayolBirak() { try { if (IsHandleCreated) for (int i = 0; i < 3; i++) UnregisterHotKey(Handle, KisayolNo + i); } catch { } }
         void KisayolKur()
         {
             int mod, tus; kisayolHata = ""; if (Demo) return;
-            KisayolBirak(); if (!TusPencereAyar.KisayolCoz(A.Tus.Kisayol, out mod, out tus)) return;
-            try { if (!RegisterHotKey(Handle, KisayolNo, mod | 0x4000, tus)) kisayolHata = Dil.T("Bu kısayolu başka bir program kullanıyor", "Another program uses this hotkey", "Ein anderes Programm nutzt dieses Kürzel"); } catch { }
+            KisayolBirak();
+            var hepsi = new[] { A.Tus.Kisayol, A.Tus.KisayolAdlar, A.Tus.KisayolAyar };
+            for (int i = 0; i < hepsi.Length; i++)
+                if (TusPencereAyar.KisayolCoz(hepsi[i], out mod, out tus))
+                    try { if (!RegisterHotKey(Handle, KisayolNo + i, mod | 0x4000, tus)) kisayolHata = hepsi[i] + ": " + Dil.T("Bu kısayolu başka bir program kullanıyor", "Another program uses this hotkey", "Ein anderes Programm nutzt dieses Kürzel"); } catch { }
         }
         protected override void WndProc(ref Message m)
         {
             if (m.Msg == 0x0312 && m.WParam.ToInt32() == KisayolNo) { TusPencereAcKapat(A.Tus.Imlecte); return; }
+            if (m.Msg == 0x0312 && m.WParam.ToInt32() == KisayolNo + 1) { if (tusPencere != null && tusPencere.Visible) tusPencere.AdlarSabitle(); return; }
+            if (m.Msg == 0x0312 && m.WParam.ToInt32() == KisayolNo + 2) { TusAyarAc(); return; }
             base.WndProc(ref m);
         }
 
@@ -9098,8 +9151,8 @@ namespace Technoscope
                 using (var kendi = Process.GetCurrentProcess()) kontrol(SayfaProgram.Calisiyor(@"C:\x\" + kendi.ProcessName + ".exe") && !SayfaProgram.Calisiyor(@"C:\x\olmayan-program.exe"), "Bağlı programın açık olduğu anlaşılır");
                 Tema.Koyu = true; var rk = Ayar.Coz(new[] { "T|cerceveRenk|#1E1E1E" }).Tus; var rk2 = Ayar.Coz(new[] { "T|cerceveRenk|#102030" }).Tus; var koyuZ = rk.Zemin; Tema.Koyu = false;
                 kontrol(koyuZ == "#1E1E1E" && rk.Zemin == TusAyar.TemaZemini && rk.Zemin != koyuZ && Ayar.Coz(rk2.Satirlar()).Tus.Zemin == "#102030", "Tuş penceresi temaya uyar, elle seçilen renk kalır");
-                { var av = Ayar.Coz(new[] { "T|cerceve|0" }).Tus; var av2 = Ayar.Coz(new TusAyar { Cerceve = false, ArkaPlan = true, ArkaOpaklik = 40, Dugmeler = false }.Satirlar()).Tus;
-                  kontrol(!av.Cerceve && !av.ArkaPlan && !av2.Cerceve && av2.ArkaPlan && av2.ArkaOpaklik == 40 && !av2.Dugmeler && av.Dugmeler, "Çerçeve ve arka plan ayrı kaydedilir, eski ayar korunur"); }
+                { var av = Ayar.Coz(new[] { "T|cerceve|0" }).Tus; var av2 = Ayar.Coz(new TusAyar { Cerceve = false, ArkaPlan = true, ArkaOpaklik = 40, Dugmeler = false, AdlarGizli = true, KisayolAdlar = "Ctrl+F1", KisayolAyar = "Alt+F2" }.Satirlar()).Tus;
+                  kontrol(!av.Cerceve && !av.ArkaPlan && !av2.Cerceve && av2.ArkaPlan && av2.ArkaOpaklik == 40 && !av2.Dugmeler && av.Dugmeler && av2.AdlarGizli && !av.AdlarGizli && av2.KisayolAdlar == "Ctrl+F1" && av2.KisayolAyar == "Alt+F2", "Çerçeve ve arka plan ayrı kaydedilir, eski ayar korunur"); }
                 kontrol(Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "slogo" }) && !Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "sprogram" }) && !Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "wsol" }) && !Sistem.YalnizLogo(null), "Yalnız logo tuşu basılmaz");
                 { var gs = new TusAyar { Sutun = 4, Satir = 7, BosGizle = true }; gs.T["0,1"] = new VmixTus { Tur = "sayfa" }; gs.T["6,0"] = new VmixTus { Tur = "sayfa" };
                   kontrol(TusIzgara.GorunenSatirlar(gs, false).SequenceEqual(new[] { 0, 6 }) && TusIzgara.GorunenSatirlar(gs, true).Count == 7, "Tuş penceresi boş satırları atlar, sayfaya göre kısalır"); }

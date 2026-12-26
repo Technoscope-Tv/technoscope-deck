@@ -73,7 +73,7 @@ Die Logo-Schaltfläche einer Taste öffnet das Logofenster.
 
 ## Tastenfenster {#pencere}
 
-Das Fenster hat einen dunklen Hintergrund; jede Seite hat in der oberen Leiste ihre eigene Farbe. In den **Fenstereinstellungen** lässt sich eine andere Farbe wählen. **Standardfarben** macht das rückgängig.
+Das Fenster hat einen dunklen Hintergrund; oben stehen die Seitennamen, jede Seite hat ihre eigene Farbe. In den **Fenstereinstellungen** lässt sich eine andere Farbe wählen. **Standardfarben** macht das rückgängig.
 
 Das Tastenfenster erscheint nicht in der Taskleiste, sondern als Symbol neben der Uhr. **–** legt es dorthin; ein Klick auf das Symbol holt es zurück.
 
@@ -82,14 +82,21 @@ Das Tastenfenster erscheint nicht in der Taskleiste, sondern als Symbol neben de
 Ein Klick in dieses Fenster nimmt dem Programm, in dem Sie arbeiten, nicht die Tastatur weg.
 
 - An einer freien Stelle verschieben, an den Rändern größer oder kleiner ziehen.
-- Oben links die Seite wechseln; oben rechts Minimieren, Vollbild und Schließen.
+- Über die Namen oben die Seite wechseln; sie brauchen höchstens zwei Zeilen. Minimieren, Vollbild und Schließen sind oben rechts.
 - Die Tasten **Aufnahme, Stream und Vorlage laden** etwa 1 Sekunde **gedrückt halten**. Zu frühes Loslassen bewirkt nichts.
 - Das Mausrad über einer Übergangstaste ändert die Dauer um 100 ms.
 - Rechtsklick: Fenstereinstellungen, Tasten einrichten, **Immer im Vordergrund** (ein / aus), Fenster schließen.
 
 ### Fenstereinstellungen {#ayarlar}
 
-Spalten × Zeilen, Tastengröße, Rahmen und Farben, Deckkraft, **Kürzel zum Ein- / Ausblenden**, immer oben, am Mauszeiger öffnen, leere Tasten ausblenden, beim Verlassen ausblenden, nach Tastendruck ausblenden.
+Spalten × Zeilen, Tastengröße, immer oben, am Mauszeiger öffnen, leere Tasten ausblenden, beim Verlassen ausblenden, nach Tastendruck ausblenden.
+
+- **Rahmen:** die graue Titelleiste und die Randlinie (Farbe und Stärke wählbar).
+- **Fensterknöpfe:** Minimieren, Vollbild und Schließen. Ausgeblendet schließen Sie das Fenster über das Rechtsklickmenü.
+- **Hintergrund:** der obere Bereich, das Logo und die Fläche hinter den Tasten (Farbe wählbar).
+- **Hintergrund-Deckkraft:** macht nur den Hintergrund durchsichtig. **Deckkraft** wirkt auf das ganze Fenster.
+- **Seitennamen ausblenden:** der obere Bereich (Logo und Seitennamen) verschwindet und öffnet sich nach oben, wenn die Maus über dem Fenster ist; die Tasten bleiben an ihrem Platz.
+- **Kürzel:** Fenster ein- / ausblenden, Seitennamen dauerhaft zeigen / wieder ausblenden, Fenstereinstellungen öffnen / schließen. In das Feld klicken und die Tasten drücken (mit Strg oder Alt, oder eine F-Taste); ✕ löscht.
 
 ## Tonregler {#ses}
 

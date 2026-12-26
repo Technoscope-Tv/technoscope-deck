@@ -73,7 +73,7 @@ The logo button of a key opens the logo window.
 
 ## Button window {#pencere}
 
-The window has a dark background; each page has its own color in the top bar. You can pick another background color in **Window settings**. **Restore default colors** undoes it.
+The window has a dark background; the page names are in the top area and each page has its own color. You can pick another background color in **Window settings**. **Restore default colors** undoes it.
 
 The button window does not appear on the taskbar; it lives in the icon next to the clock. **–** sends it there; click the icon to bring it back.
 
@@ -82,14 +82,21 @@ The button window does not appear on the taskbar; it lives in the icon next to t
 Clicking this window does not take the keyboard away from the program you are working in.
 
 - Drag an empty area to move it, drag an edge to resize it.
-- Switch pages at the top left; minimize, full screen and close are at the top right.
+- Switch pages with the names at the top; they take two rows at most. Minimize, full screen and close are at the top right.
 - **Hold** the **Record, Stream and load preset** buttons for about 1 second. Releasing early does nothing.
 - The mouse wheel over a transition button changes its duration by 100 ms.
 - Right-click: window settings, set up buttons, **Always on top** (on / off), close window.
 
 ### Window settings {#ayarlar}
 
-Columns × rows, key size, frame and colors, opacity, **show / hide hotkey**, always on top, show at cursor, hide unused keys, hide on leave, hide on use.
+Columns × rows, key size, always on top, show at cursor, hide unused keys, hide on leave, hide on use.
+
+- **Frame:** the gray title bar and the border line (color and thickness can be chosen).
+- **Window buttons:** minimize, full screen and close. If hidden, close the window from the right-click menu.
+- **Background:** the top area, the logo and the surface behind the keys (color can be chosen).
+- **Background opacity:** makes only the background see-through. **Opacity** affects the whole window.
+- **Hide page names:** the top area (logo and page names) disappears and opens upwards when the mouse is over the window; the keys stay where they are.
+- **Hotkeys:** show / hide the window, keep the page names shown / hide them again, open / close the window settings. Click the box and press the keys (with Ctrl or Alt, or an F key); ✕ clears it.
 
 ## Audio faders {#ses}
 
