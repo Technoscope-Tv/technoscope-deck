@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.21.0.0")]
-[assembly: AssemblyFileVersion("3.21.0.0")]
+[assembly: AssemblyVersion("3.22.0.0")]
+[assembly: AssemblyFileVersion("3.22.0.0")]
 
 namespace Technoscope
 {
@@ -5611,7 +5611,7 @@ namespace Technoscope
 
         public void Ciz(Graphics g)
         {
-            var a = al(); var zemin = ColorTranslator.FromHtml(a.PencereZemini); float kal = a.KenarKalin * olcek, kose = 24 * olcek;
+            var a = al(); var zemin = ColorTranslator.FromHtml(a.PencereZemini); float kal = a.KenarKalin * olcek, kose = 8 * olcek;   // Windows pencerelerindeki gibi az yuvarlak
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             if (!a.Cerceve) g.Clear(Color.FromArgb(1, 0, 0, 0));   // görünmez ama fareyle tutulup taşınabilir
             else
