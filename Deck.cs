@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("5.0.0.0")]
-[assembly: AssemblyFileVersion("5.0.0.0")]
+[assembly: AssemblyVersion("6.0.0.0")]
+[assembly: AssemblyFileVersion("6.0.0.0")]
 
 namespace Technoscope
 {
@@ -625,7 +625,7 @@ namespace Technoscope
         // Ayrı pencerenin görünüşü ve davranışı (Virtual Stream Deck'teki gibi)
         public int TusBoy = 104, KenarKalin = 1, Opaklik = 100;
         public int ArkaOpaklik = 100;
-        public bool ArkaPlan = true, Cerceve = true, Imlecte, BosGizle, AyrilincaGizle, KullanincaGizle;
+        public bool Dugmeler = true, ArkaPlan = true, Cerceve = true, Imlecte, BosGizle, AyrilincaGizle, KullanincaGizle;
         // Boş renk: pencere programın koyu / açık temasına uyar (v1.3)
         public static string TemaZemini { get { return Tema.Koyu ? "#1E1E1E" : "#E9EDF2"; } }
         public string Zemin { get { return CerceveRenk != "" ? CerceveRenk : TemaZemini; } }
@@ -824,7 +824,7 @@ namespace Technoscope
             var l = new List<string>
             {
                 "T|sutun|" + Sutun, "T|satir|" + Satir, "T|ustte|" + (Ustte ? 1 : 0), "T|konum|" + Konum,
-                "T|tusBoy|" + TusBoy, "T|cerceve|" + (Cerceve ? 1 : 0), "T|arkaPlan|" + (ArkaPlan ? 1 : 0), "T|arkaOpaklik|" + ArkaOpaklik, "T|zeminRenk|" + CerceveRenk, "T|kenarRenk|" + KenarRenk, "T|kenarKalin|" + KenarKalin, "T|opaklik|" + Opaklik, "T|kisayol|" + Kisayol,
+                "T|tusBoy|" + TusBoy, "T|cerceve|" + (Cerceve ? 1 : 0), "T|arkaPlan|" + (ArkaPlan ? 1 : 0), "T|arkaOpaklik|" + ArkaOpaklik, "T|dugmeler|" + (Dugmeler ? 1 : 0), "T|zeminRenk|" + CerceveRenk, "T|kenarRenk|" + KenarRenk, "T|kenarKalin|" + KenarKalin, "T|opaklik|" + Opaklik, "T|kisayol|" + Kisayol,
                 "T|sesSayfali|1", "T|vmixSabit|" + (vmixSabit ? 1 : 0), "T|haSayfasi|" + (haSabit ? 1 : 0), "T|imlecte|" + (Imlecte ? 1 : 0), "T|bosGizle|" + (BosGizle ? 1 : 0), "T|ayrilincaGizle|" + (AyrilincaGizle ? 1 : 0), "T|kullanincaGizle|" + (KullanincaGizle ? 1 : 0), "T|sesAdim|" + SesAdim, "T|gainAdim|" + GainAdim, "T|efektSes|" + EfektSes, "T|efektCikis|" + EfektCikis, "T|vmDosya|" + VmDosya
             };
             for (int sn = 0; sn < Sayfalar.Count; sn++)
@@ -910,6 +910,7 @@ namespace Technoscope
             else if (ad == "tusBoy" && sayi) TusBoy = Math.Max(40, Math.Min(200, n));
             else if (ad == "cerceve") Cerceve = ArkaPlan = deger == "1";   // v4 ve öncesinde tek işaretti; arkaPlan satırı sonra gelir
             else if (ad == "arkaPlan") ArkaPlan = deger == "1";
+            else if (ad == "dugmeler") Dugmeler = deger == "1";
             else if (ad == "arkaOpaklik" && sayi) ArkaOpaklik = Math.Max(10, Math.Min(100, n));
             else if (ad == "cerceveRenk") { CerceveRenk = Cikti.Hex(deger, "#1E1E1E"); if (CerceveRenk == "#1E1E1E") CerceveRenk = ""; }   // v1.2 ve öncesi: seçilmemişse #1E1E1E yazılıydı
             else if (ad == "zeminRenk") CerceveRenk = Cikti.Hex(deger, "");
@@ -5521,7 +5522,7 @@ namespace Technoscope
         int EnAzEn(TusAyar a, float boy)
         {
             int ust, ib; UstBant(boy, 100000, out ust, out ib); seritBoy = a.ArkaPlan ? (int)(SeritBoyu * olcek) : ib + (int)(14 * olcek);
-            int ara = ib + (int)(8 * olcek), en = (int)(28 * olcek) + (al().Cerceve ? 0 : 2 * ara + ib) + LogoYeri(LogoBoy()) + 2 * Kalin();
+            int ara = ib + (int)(8 * olcek), en = (int)(28 * olcek) + (al().Cerceve || !al().Dugmeler ? 0 : 2 * ara + ib) + LogoYeri(LogoBoy()) + 2 * Kalin();
             if (a.Cerceve) en = Math.Max(en, (int)(330 * olcek));   // başlık çubuğu sığsın
             if (a.Sayfalar.Count <= 1) return en;
             // numaralı adlar (hangi sayfa açık olursa olsun) 2 satıra sığana kadar genişler: sayfa değişince pencere oynamasın
@@ -5554,7 +5555,7 @@ namespace Technoscope
                     while (satir < n)
                     {
                         // düğmelerin hizasındaki satır onların solunda biter; alttakiler sağa kadar uzanır
-                        bool dugmeHizasi = !al().Cerceve && y0 + satir * (st + satirBosu) < ust + ib + (int)(2 * olcek);
+                        bool dugmeHizasi = !al().Cerceve && al().Dugmeler && y0 + satir * (st + satirBosu) < ust + ib + (int)(2 * olcek);
                         int yer = dugmeHizasi ? sag - 2 * ara - sol - (int)(10 * olcek) : sag + ib - sol;
                         if (x + r.Width <= yer) break;
                         satir++; x = 0;
@@ -5585,6 +5586,7 @@ namespace Technoscope
             if (WindowState == FormWindowState.Minimized) return;
             var a = al(); if (TopMost != a.Ustte) TopMost = a.Ustte;
             if (kameraId != "" && !a.EvSayfasi) { kameraId = izgara.GorunenKamera = ""; if (kameraSaat != null) kameraSaat.Stop(); }
+            if (buyuk && !a.Dugmeler) { buyuk = false; Location = eskiYer; }   // düğmesiz tam ekranda kalınmasın
             UyariYaz(a); opak = (byte)(a.Opaklik * 255 / 100); if (!Katmanli) Opacity = a.Opaklik / 100.0;
             float boy = a.TusBoy * olcek; int su = TusIzgara.GorunenSutun(a, false), satir = TusIzgara.GorunenSatirlar(a, false).Count, n = ses.Satirlar().Count, kn = (int)Math.Round(boy * TusIzgara.Kenar), sh = n * ses.SatirBoyu;
             int w = (int)Math.Round(boy * (su + (su - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar)), h = (int)Math.Round(boy * (satir + (satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
@@ -5641,6 +5643,7 @@ namespace Technoscope
                 kapatAlan = new Rectangle(dx, Kalin(), dw, dh); buyutAlan = new Rectangle(dx - dw, Kalin(), dw, dh); kucultAlan = new Rectangle(dx - 2 * dw, Kalin(), dw, dh);
             }
             else { kapatAlan = new Rectangle(sag, ust, ib, ib); buyutAlan = new Rectangle(sag - ara, ust, ib, ib); kucultAlan = new Rectangle(sag - 2 * ara, ust, ib, ib); }
+            if (!a.Dugmeler) kapatAlan = buyutAlan = kucultAlan = Rectangle.Empty;   // v6.0: düğmeler gizli; sağ tıktan kapatılır
             Yansit();
         }
 
@@ -5667,7 +5670,7 @@ namespace Technoscope
                 }
             sekmeler = Numarali(a, acik);
             int bas = (int)(14 * olcek) + Kalin() + LogoYeri(LogoBoy());
-            sayfaAlanlari.AddRange(SayfaNumaralari.Yerler(sekmeler.Select(x => "    " + x).ToArray(), bas, Tepe() + (seritBoy - st) / 2, st, (int)(6 * olcek), (a.Cerceve ? sag + ib : sag - 2 * (ib + (int)(8 * olcek)) - (int)(10 * olcek)) - bas, out sayfaPx));
+            sayfaAlanlari.AddRange(SayfaNumaralari.Yerler(sekmeler.Select(x => "    " + x).ToArray(), bas, Tepe() + (seritBoy - st) / 2, st, (int)(6 * olcek), (a.Cerceve || !a.Dugmeler ? sag + ib : sag - 2 * (ib + (int)(8 * olcek)) - (int)(10 * olcek)) - bas, out sayfaPx));
             return IzgaraUstu(boy);
         }
         int IzgaraUstu(float boy) { return Math.Max(0, (int)(Tepe() + seritBoy + 16 * olcek - boy * TusIzgara.Kenar)); }
@@ -5816,6 +5819,7 @@ namespace Technoscope
 
         void DugmeCiz(Graphics g, Rectangle r, int no, bool koyu)
         {
+            if (r.IsEmpty) return;
             // Çerçeve kapalıyken arkada her renk olabilir: düğmenin altına her zaman hafif bir zemin
             // v3.18: sade düğmeler; zemin yalnız fare üstündeyken (kapat kırmızı)
             if (al().Cerceve)
@@ -5928,6 +5932,7 @@ namespace Technoscope
             BoyutYaz = () => { if (nBoy.Value != a.TusBoy) nBoy.Value = a.TusBoy; };
             baslik(Dil.T("Çerçeve", "Frame", "Rahmen"));
             kutu(Dil.T("Çerçeve", "Frame", "Rahmen"), a.Cerceve, v => a.Cerceve = v);
+            kutu(Dil.T("Pencere düğmeleri", "Window buttons", "Fensterknöpfe"), a.Dugmeler, v => a.Dugmeler = v);
             kutu(Dil.T("Arka plan", "Background", "Hintergrund"), a.ArkaPlan, v => a.ArkaPlan = v);
             etiket(Dil.T("Arka plan opaklığı (%)", "Background opacity (%)", "Hintergrund-Deckkraft (%)")); sayi(190, 10, 100, a.ArkaOpaklik, v => a.ArkaOpaklik = v).Increment = 5; y += 32;
             renk(Dil.T("Renk", "Color", "Farbe"), a.PencereZemini, TusAyar.PencereVarsayilan, v => a.CerceveRenk = v == TusAyar.PencereVarsayilan ? "" : v);
@@ -9093,8 +9098,8 @@ namespace Technoscope
                 using (var kendi = Process.GetCurrentProcess()) kontrol(SayfaProgram.Calisiyor(@"C:\x\" + kendi.ProcessName + ".exe") && !SayfaProgram.Calisiyor(@"C:\x\olmayan-program.exe"), "Bağlı programın açık olduğu anlaşılır");
                 Tema.Koyu = true; var rk = Ayar.Coz(new[] { "T|cerceveRenk|#1E1E1E" }).Tus; var rk2 = Ayar.Coz(new[] { "T|cerceveRenk|#102030" }).Tus; var koyuZ = rk.Zemin; Tema.Koyu = false;
                 kontrol(koyuZ == "#1E1E1E" && rk.Zemin == TusAyar.TemaZemini && rk.Zemin != koyuZ && Ayar.Coz(rk2.Satirlar()).Tus.Zemin == "#102030", "Tuş penceresi temaya uyar, elle seçilen renk kalır");
-                { var av = Ayar.Coz(new[] { "T|cerceve|0" }).Tus; var av2 = Ayar.Coz(new TusAyar { Cerceve = false, ArkaPlan = true, ArkaOpaklik = 40 }.Satirlar()).Tus;
-                  kontrol(!av.Cerceve && !av.ArkaPlan && !av2.Cerceve && av2.ArkaPlan && av2.ArkaOpaklik == 40, "Çerçeve ve arka plan ayrı kaydedilir, eski ayar korunur"); }
+                { var av = Ayar.Coz(new[] { "T|cerceve|0" }).Tus; var av2 = Ayar.Coz(new TusAyar { Cerceve = false, ArkaPlan = true, ArkaOpaklik = 40, Dugmeler = false }.Satirlar()).Tus;
+                  kontrol(!av.Cerceve && !av.ArkaPlan && !av2.Cerceve && av2.ArkaPlan && av2.ArkaOpaklik == 40 && !av2.Dugmeler && av.Dugmeler, "Çerçeve ve arka plan ayrı kaydedilir, eski ayar korunur"); }
                 kontrol(Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "slogo" }) && !Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "sprogram" }) && !Sistem.YalnizLogo(new VmixTus { Tur = "sistem", Gecis = "wsol" }) && !Sistem.YalnizLogo(null), "Yalnız logo tuşu basılmaz");
                 { var gs = new TusAyar { Sutun = 4, Satir = 7, BosGizle = true }; gs.T["0,1"] = new VmixTus { Tur = "sayfa" }; gs.T["6,0"] = new VmixTus { Tur = "sayfa" };
                   kontrol(TusIzgara.GorunenSatirlar(gs, false).SequenceEqual(new[] { 0, 6 }) && TusIzgara.GorunenSatirlar(gs, true).Count == 7, "Tuş penceresi boş satırları atlar, sayfaya göre kısalır"); }
