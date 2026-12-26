@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.32.0.0")]
-[assembly: AssemblyFileVersion("3.32.0.0")]
+[assembly: AssemblyVersion("3.33.0.0")]
+[assembly: AssemblyFileVersion("3.33.0.0")]
 
 namespace Technoscope
 {
@@ -5785,7 +5785,7 @@ namespace Technoscope
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
             var v = typeof(TusPencere).Assembly.GetName().Version;
             using (var yz = new Font("Segoe UI", 12 * olcek, GraphicsUnit.Pixel)) using (var f = new SolidBrush(Tema.Koyu ? Color.FromArgb(200, 200, 200) : Color.FromArgb(30, 30, 30)))
-                g.DrawString("Technoscope Deck v" + v.Major + "." + v.Minor, yz, f, x + s + 8 * olcek, Kalin() + (Cubuk() - yz.GetHeight(g)) / 2);
+                g.DrawString("Technoscope Deck " + Dil.T("Tuş Penceresi", "Button Window", "Tastenfenster") + " v" + v.Major + "." + v.Minor, yz, f, x + s + 8 * olcek, Kalin() + (Cubuk() - yz.GetHeight(g)) / 2);
         }
 
         void DugmeCiz(Graphics g, Rectangle r, int no, bool koyu)
@@ -7136,7 +7136,7 @@ namespace Technoscope
             btnSayfaEkle.Click += (o, e) => { A.Tus.SayfaSayisi(A.Tus.Sayfalar.Count + 1); A.Tus.Sayfa = A.Tus.Sayfalar.Count - 1; TuslarYenilendi(); TusDegisti(); };
             btnSayfaSil.Click += (o, e) =>
             {
-                if (A.Tus.T.Values.Any(t => t.Tur != "") && MessageBox.Show(this, Dil.T("Bu sayfadaki tuşlar silinsin mi?", "Delete the buttons on this page?", "Tasten dieser Seite löschen?"), Baslik, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                if (MessageBox.Show(this, string.Format(Dil.T("“{0}” sayfası silinsin mi?", "Delete the page “{0}”?", "Seite „{0}“ löschen?"), A.Tus.SayfaAdlari().ElementAt(A.Tus.Sayfa)), Baslik, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
                 A.Tus.SayfaSil(); TuslarYenilendi(); TusDegisti();
             };
             ipucu.SetToolTip(btnYedek, Dil.T("Virtual Stream Deck yedeğinden vMix tuşlarını alır", "Imports the vMix buttons from a Virtual Stream Deck backup", "Übernimmt die vMix-Tasten aus einer Virtual-Stream-Deck-Sicherung"));
