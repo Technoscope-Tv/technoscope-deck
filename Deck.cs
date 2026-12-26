@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("3.28.0.0")]
-[assembly: AssemblyFileVersion("3.28.0.0")]
+[assembly: AssemblyVersion("3.29.0.0")]
+[assembly: AssemblyFileVersion("3.29.0.0")]
 
 namespace Technoscope
 {
@@ -711,7 +711,7 @@ namespace Technoscope
         }
 
         // v1.2: sayfanın adı ve bağlı olduğu program (sayfayla birlikte taşınır / silinir)
-        public class SayfaBilgi { public string Ad = "", Program = ""; public int AdDil = -1; }   // AdDil: adın yazıldığı dil; -1 bilinmiyor
+        public class SayfaBilgi { public string Ad = "", Program = "", Renk = ""; public int AdDil = -1; }   // AdDil: adın yazıldığı dil; -1 bilinmiyor. Renk: "" = sıraya göre
         readonly Dictionary<Dictionary<string, VmixTus>, SayfaBilgi> bilgiler = new Dictionary<Dictionary<string, VmixTus>, SayfaBilgi>();
         public SayfaBilgi Bilgi(int i) { SayfaBilgi x; if (!bilgiler.TryGetValue(Sayfalar[i], out x)) bilgiler[Sayfalar[i]] = x = new SayfaBilgi(); return x; }
         public SayfaBilgi AcikBilgi { get { return Bilgi(Math.Max(0, Math.Min(Sayfalar.Count - 1, Sayfa))); } }
@@ -833,6 +833,7 @@ namespace Technoscope
                 if (b.Ad != "") l.Add(on + "sayfaAd|" + tek(b.Ad));
                 if (b.Ad != "" && b.AdDil >= 0) l.Add(on + "sayfaAdDil|" + b.AdDil);
                 if (b.Program != "") l.Add(on + "sayfaProgram|" + tek(b.Program));
+                if (b.Renk != "") l.Add(on + "sayfaRenk|" + b.Renk);
                 l.Add(on + "ses|" + string.Join(",", Kanallar.Where(k => x.Ses.Contains(k))));
                 for (int i = 0; i < x.Girisler.Count; i++) l.Add(on + "giris" + i + "|" + tek(x.Girisler[i].Key) + "|" + tek(x.Girisler[i].Ad));
                 for (int i = 0; i < x.Cihazlar.Count; i++) l.Add(on + "cihazSes" + i + "|" + (x.Cihazlar[i].Giris ? "1|" : "0|") + tek(x.Cihazlar[i].Id) + "|" + tek(x.Cihazlar[i].Ad));
@@ -877,11 +878,12 @@ namespace Technoscope
                 int hedef = sm.Groups[1].Success ? int.Parse(sm.Groups[1].Value) : 0; if (hedef >= EnCokSayfa) return;
                 SayfaSayisi(hedef + 1); int eski = Sayfa; Sayfa = hedef; TusOku(sm.Groups[2].Value, deger); Sayfa = eski; return;
             }
-            var bm = Regex.Match(ad, @"^(?:s(\d{1,3})\.)?(sayfaAd|sayfaAdDil|sayfaProgram)$");
+            var bm = Regex.Match(ad, @"^(?:s(\d{1,3})\.)?(sayfaAd|sayfaAdDil|sayfaProgram|sayfaRenk)$");
             if (bm.Success)
             {
                 int hedef = bm.Groups[1].Success ? int.Parse(bm.Groups[1].Value) : 0; if (hedef >= EnCokSayfa) return;
-                SayfaSayisi(hedef + 1); if (bm.Groups[2].Value == "sayfaAd") Bilgi(hedef).Ad = deger; else if (bm.Groups[2].Value == "sayfaAdDil") Bilgi(hedef).AdDil = sayi && n >= 0 && n < Dil.Kodlar.Length ? n : -1; else Bilgi(hedef).Program = deger;
+                SayfaSayisi(hedef + 1); if (bm.Groups[2].Value == "sayfaAd") Bilgi(hedef).Ad = deger; else if (bm.Groups[2].Value == "sayfaAdDil") Bilgi(hedef).AdDil = sayi && n >= 0 && n < Dil.Kodlar.Length ? n : -1; else if (bm.Groups[2].Value == "sayfaRenk") { if (Regex.IsMatch(deger, "^#[0-9A-Fa-f]{6}$")) Bilgi(hedef).Renk = deger; }
+                else Bilgi(hedef).Program = deger;
                 return;
             }
             var sesm = Regex.Match(ad, @"^(?:s(\d{1,3})\.)?(ses|girisSes|giris\d+|cihazSes\d+)$");
@@ -5704,7 +5706,7 @@ namespace Technoscope
             {
                 var sr = sayfaAlanlari[i]; bool secik = i == a.Sayfa;
                 // her sayfanın kendi rengi: solda nokta; açık sayfa o rengin hafif tonunda çerçeveli
-                var renk = SayfaRenkleri[i % SayfaRenkleri.Length];
+                var renk = a.Bilgi(i).Renk != "" ? ColorTranslator.FromHtml(a.Bilgi(i).Renk) : SayfaRenkleri[i % SayfaRenkleri.Length];
                 using (var yol = TusIzgara.Yuvarlak(sr, sr.Height / 2f - 0.5f))
                 {
                     if (!a.Cerceve) using (var f = new SolidBrush(Color.FromArgb(220, 22, 27, 37))) g.FillPath(f, yol);
@@ -5784,7 +5786,7 @@ namespace Technoscope
             using (var k = KucukYazi(ib)) using (var bf = BuyukYazi(ib))
                 return Math.Max(TextRenderer.MeasureText("Technoscope", k).Width, TextRenderer.MeasureText("Deck", bf).Width) + (int)(8 * olcek + ib * 0.22f);
         }
-        static readonly Color[] SayfaRenkleri = { Color.FromArgb(47, 140, 255), Color.FromArgb(168, 85, 247), Color.FromArgb(34, 197, 94), Color.FromArgb(245, 158, 11), Color.FromArgb(236, 72, 153), Color.FromArgb(6, 182, 212), Color.FromArgb(239, 68, 68), Color.FromArgb(132, 204, 22) };
+        internal static readonly Color[] SayfaRenkleri = { Color.FromArgb(47, 140, 255), Color.FromArgb(168, 85, 247), Color.FromArgb(34, 197, 94), Color.FromArgb(245, 158, 11), Color.FromArgb(236, 72, 153), Color.FromArgb(6, 182, 212), Color.FromArgb(239, 68, 68), Color.FromArgb(132, 204, 22) };
         string[] sekmeler = new string[0]; bool baslikYazisi = true;
 
         // Programın penceresindeki gibi en üstte gri başlık çubuğu: simge, ad ve sürüm (çerçeve kapalıyken yok)
@@ -8180,7 +8182,7 @@ namespace Technoscope
         void SayfaAyarAc()
         {
             var b = A.Tus.AcikBilgi; int no = A.Tus.Sayfa; var yok = Dil.T("Yok", "None", "Keins"); var sec = Dil.T("Program seç…", "Choose application…", "Programm wählen…");
-            using (var f = new Form { Text = Dil.T("Sayfa ", "Page ", "Seite ") + (no + 1), ClientSize = new Size(400, 132), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, AutoScaleMode = AutoScaleMode.Dpi })
+            using (var f = new Form { Text = Dil.T("Sayfa ", "Page ", "Seite ") + (no + 1), ClientSize = new Size(400, 168), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, AutoScaleMode = AutoScaleMode.Dpi })
             {
                 var txtAd = new TextBox { Location = new Point(110, 14), Size = new Size(276, 24), MaxLength = 24, Text = no == 0 || b.Ad != "" ? A.Tus.SayfaAdi(no) : "" };
                 string ilkAd = txtAd.Text;
@@ -8200,14 +8202,19 @@ namespace Technoscope
                     var y = SayfaProgram.Sec(f); if (y != null) program = y;
                     doldur(program);
                 };
-                var tamam = new Button { Text = Dil.T("Tamam", "OK", "OK"), DialogResult = DialogResult.OK, Location = new Point(200, 92), Size = new Size(90, 30) };
-                var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(296, 92), Size = new Size(90, 30) };
+                var ilkRenk = b.Renk != "" ? ColorTranslator.FromHtml(b.Renk) : TusPencere.SayfaRenkleri[no % TusPencere.SayfaRenkleri.Length];
+                var btnRenk = new Button { Location = new Point(110, 86), Size = new Size(60, 26), Tag = "sabit", FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, BackColor = ilkRenk };
+                string renk = b.Renk;
+                btnRenk.Click += (o, e) => { using (var d = new ColorDialog { FullOpen = true, Color = btnRenk.BackColor }) if (d.ShowDialog(f) == DialogResult.OK) { btnRenk.BackColor = d.Color; renk = "#" + d.Color.R.ToString("X2") + d.Color.G.ToString("X2") + d.Color.B.ToString("X2"); } };
+                var tamam = new Button { Text = Dil.T("Tamam", "OK", "OK"), DialogResult = DialogResult.OK, Location = new Point(200, 128), Size = new Size(90, 30) };
+                var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(296, 128), Size = new Size(90, 30) };
+                f.Controls.Add(btnRenk); f.Controls.Add(new Label { Text = Dil.T("Sayfa rengi", "Page color", "Seitenfarbe"), Location = new Point(14, 90), AutoSize = true });
                 f.Controls.AddRange(new Control[] { new Label { Text = Dil.T("Sayfa adı", "Page name", "Seitenname"), Location = new Point(14, 18), AutoSize = true }, txtAd, new Label { Text = Dil.T("Program", "Application", "Programm"), Location = new Point(14, 54), AutoSize = true }, cmb, tamam, vazgec });
                 f.AcceptButton = tamam; f.CancelButton = vazgec; f.Load += (o, e) => Tema.Uygula(f);
                 if (f.ShowDialog(this) != DialogResult.OK) return;
                 if (txtAd.Text != ilkAd) { b.Ad = txtAd.Text.Trim(); b.AdDil = Dil.K; if (no == 0 && b.Ad == "vMix") b.Ad = ""; }
                 if (program == TusAyar.EvProgrami) for (int i = 0; i < A.Tus.Sayfalar.Count; i++) if (i != no && A.Tus.Bilgi(i).Program == program) A.Tus.Bilgi(i).Program = "";   // tek Home Assistant sayfası olur
-                b.Program = program;
+                b.Program = program; b.Renk = renk;
                 A.Tus.EvSabitle();
                 TuslarYenilendi(); TusDegisti();
             }
