@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("30.0.0.0")]
-[assembly: AssemblyFileVersion("30.0.0.0")]
+[assembly: AssemblyVersion("31.0.0.0")]
+[assembly: AssemblyFileVersion("31.0.0.0")]
 
 namespace Technoscope
 {
@@ -1986,7 +1986,7 @@ namespace Technoscope
         static void KlasorYaz(IEnumerable<string> l) { Directory.CreateDirectory(Kok); File.WriteAllLines(KlasorListesi, l, new UTF8Encoding(false)); }
         static bool Resim(string f) { return Uzantilar.Contains(Path.GetExtension(f).ToLowerInvariant()); }
         // ---- v30.0: listeden çıkarılan kaynaklar ("tür|kimlik|ad"); dosyalar silinmez, geri getirilebilir ----
-        public class Cikan { public string Tur, Id, Ad; }   // tür: gomulu, klasor, paket
+        public class Cikan { public string Tur, Id, Ad; }   // tür: gomulu, klasor, paket; v31.0: kategori ("kaynak>ad"), ikon (kimliği), acik (başta gizli olan "hazir" gösterilsin)
         static string GizliListe { get { return Path.Combine(Kok, "ikon-gizli.txt"); } }
         public static List<Cikan> Cikanlar()
         {
@@ -2008,15 +2008,42 @@ namespace Technoscope
             l.AddRange(Paketler().Select(x => new Cikan { Tur = "paket", Id = Path.GetFileName(x.Klasor), Ad = (x.Ad + " " + x.Surum).Trim() }));
             return l.Where(x => !gizli.Any(y => Ayni(y, x.Tur, x.Id))).ToList();
         }
+        // v31.0: sağ tıkla silinen kategori ve ikonlar. Kaynağıyla birlikte saklanır: sonradan eklenen klasördeki aynı adlılar görünür
+        public static void KategoriSil(string ad)
+        {
+            if (GomuluKaynaklar().Any(x => x.Ad == ad)) CikanYaz("kategori", "gomulu>" + ad, ad);
+            foreach (var k in Klasorler()) if (Path.GetFileName(k) == ad || Directory.Exists(Path.Combine(k, ad))) CikanYaz("kategori", k + ">" + ad, ad);
+            foreach (var p in Paketler()) if (p.Ad == ad) CikanYaz("paket", Path.GetFileName(p.Klasor), (p.Ad + " " + p.Surum).Trim());
+        }
+        // "Kendi logolarım" boşken, "Hazır logolar" istenmedikçe listede durmaz
+        static string KendiAd { get { return Dil.T("Kendi logolarım", "My logos", "Meine Logos"); } }
+        static string HazirAd { get { return Dil.T("Hazır logolar", "Built-in logos", "Fertige Logos"); } }
+        public static bool KendiAcik { get { return !Cikanlar().Any(x => Ayni(x, "kategori", "kendi")); } set { CikanYaz("kategori", "kendi", value ? null : KendiAd); } }
+        public static bool HazirAcik { get { return Cikanlar().Any(x => Ayni(x, "acik", "hazir")); } set { CikanYaz("acik", "hazir", value ? HazirAd : null); } }
+        public static void IkonSil(Oge o)
+        {
+            CikanYaz("ikon", o.Id, o.Ad); if (o.Tur != Paket) return;
+            foreach (var k in Klasorler()) try { foreach (var y in new[] { k }.Concat(Directory.GetDirectories(k)).Select(x => Path.Combine(x, Dosya(o.Id)))) if (File.Exists(y)) CikanYaz("ikon", y, o.Ad); } catch { }   // aynı ikonun ekli klasördeki kopyası
+        }
+        // "Geri getir" satırları: aynı adlı kategoriler ve tek tek silinen ikonlar birer satırdır
+        public static List<KeyValuePair<string, List<Cikan>>> GeriGelecekler()
+        {
+            var l = Cikanlar(); var ikon = l.Where(x => x.Tur == "ikon").ToList();
+            var s = l.Where(x => x.Tur != "ikon" && x.Tur != "acik").GroupBy(x => x.Tur + "|" + x.Ad).Select(x => new KeyValuePair<string, List<Cikan>>(x.First().Ad, x.ToList())).ToList();
+            if (ikon.Count > 0) s.Add(new KeyValuePair<string, List<Cikan>>(Dil.T("tek tek silinen ikonlar", "icons deleted one by one", "einzeln gelöschte Symbole"), ikon));
+            if (!HazirAcik) s.Add(new KeyValuePair<string, List<Cikan>>(HazirAd, new List<Cikan> { new Cikan { Tur = "kategori", Id = "hazir", Ad = HazirAd } }));
+            return s;
+        }
         public static void Cikar(Cikan c) { if (c.Tur != "klasor" || Directory.Exists(c.Id)) CikanYaz(c.Tur, c.Id, c.Ad); if (c.Tur == "klasor") KlasorCikar(c.Id); }
-        public static void GeriGetir(Cikan c) { if (c.Tur == "klasor") KlasorEkle(c.Id); CikanYaz(c.Tur, c.Id, null); }
+        public static void GeriGetir(Cikan c) { if (Ayni(c, "kategori", "hazir")) { HazirAcik = true; return; } if (c.Tur == "klasor") KlasorEkle(c.Id); CikanYaz(c.Tur, c.Id, null); }
         // Klasördeki resim sayısını döndürür; resim yoksa eklemez
         public static int KlasorEkle(string klasor)
         {
             klasor = klasor.Trim().Trim('"').TrimEnd('\\', '/'); if (!Directory.Exists(klasor)) throw new DirectoryNotFoundException(Dil.T("Klasör bulunamadı: ", "Folder not found: ", "Ordner nicht gefunden: ") + klasor);
             int n = Directory.GetFiles(klasor).Count(Resim) + Directory.GetDirectories(klasor).Sum(x => Directory.GetFiles(x).Count(Resim));
             if (n > 0) KlasorYaz(Klasorler().Where(x => !x.Equals(klasor, StringComparison.OrdinalIgnoreCase)).Concat(new[] { klasor }));
-            if (n > 0) CikanYaz("klasor", klasor, null);
+            if (n > 0)   // yeniden eklenen klasör bütün ikonlarıyla gelir
+                foreach (var c in Cikanlar().Where(x => Ayni(x, "klasor", klasor) || x.Tur == "kategori" && x.Id.StartsWith(klasor + ">", StringComparison.OrdinalIgnoreCase) || x.Tur == "ikon" && x.Id.StartsWith(klasor + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))) CikanYaz(c.Tur, c.Id, null);
             return n;
         }
         public static void KlasorCikar(string klasor) { KlasorYaz(Klasorler().Where(x => !x.Equals(klasor, StringComparison.OrdinalIgnoreCase))); }
@@ -2034,17 +2061,21 @@ namespace Technoscope
         {
             var paketler = Paketler(); var bilgi = new Dictionary<string, Oge>(StringComparer.OrdinalIgnoreCase); foreach (var o in paketler.SelectMany(x => x.Ogeler)) bilgi[Dosya(o.Id)] = o;
             var gizli = Cikanlar(); paketler.RemoveAll(x => gizli.Any(y => Ayni(y, "paket", Path.GetFileName(x.Klasor))));
-            var l = GomuluKaynaklar().Where(x => !gizli.Any(y => y.Tur == "gomulu")).Select(x => new Kaynak { Ad = x.Ad, Ogeler = x.Ogeler.ToList() }).ToList(); var gorulen = new HashSet<string>(l.SelectMany(x => x.Ogeler).Select(x => Dosya(x.Id)), StringComparer.OrdinalIgnoreCase);
+            var gizliKat = new HashSet<string>(gizli.Where(x => x.Tur == "kategori").Select(x => x.Id), StringComparer.OrdinalIgnoreCase); var gizliIkon = new HashSet<string>(gizli.Where(x => x.Tur == "ikon").Select(x => x.Id), StringComparer.OrdinalIgnoreCase);
+            // silinen kategorinin ve ikonun paketteki kopyası da görünmez
+            var silinen = new HashSet<string>(gizliIkon.Select(x => Dosya(x)).Concat(GomuluKaynaklar().Where(x => gizliKat.Contains("gomulu>" + x.Ad)).SelectMany(x => x.Ogeler).Select(x => Dosya(x.Id))), StringComparer.OrdinalIgnoreCase);
+            var l = GomuluKaynaklar().Where(x => !gizli.Any(y => y.Tur == "gomulu") && !gizliKat.Contains("gomulu>" + x.Ad)).Select(x => new Kaynak { Ad = x.Ad, Ogeler = x.Ogeler.Where(y => !gizliIkon.Contains(y.Id)).ToList() }).Where(x => x.Ogeler.Count > 0).ToList(); var gorulen = new HashSet<string>(l.SelectMany(x => x.Ogeler).Select(x => Dosya(x.Id)), StringComparer.OrdinalIgnoreCase);
             foreach (var kok in Klasorler())
                 foreach (var k in new[] { kok }.Concat(Directory.Exists(kok) ? Directory.GetDirectories(kok).OrderBy(x => Path.GetFileName(x), StringComparer.CurrentCultureIgnoreCase) : Enumerable.Empty<string>()))
                     try
                     {
                         var ad = Path.GetFileName(k); if (!Directory.Exists(k)) continue;
-                        var ogeler = Directory.GetFiles(k).Where(x => Resim(x) && !gorulen.Contains(Path.GetFileName(x))).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).Select(f => Dosyadan(f, ad, bilgi)).ToList(); if (ogeler.Count == 0) continue;
+                        if (gizliKat.Contains(kok + ">" + ad)) { silinen.UnionWith(Directory.GetFiles(k).Select(x => Path.GetFileName(x))); continue; }
+                        var ogeler = Directory.GetFiles(k).Where(x => Resim(x) && !gizliIkon.Contains(x) && !gorulen.Contains(Path.GetFileName(x))).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).Select(f => Dosyadan(f, ad, bilgi)).ToList(); if (ogeler.Count == 0) continue;
                         foreach (var o in ogeler) gorulen.Add(Path.GetFileName(o.Id)); var ayni = l.FirstOrDefault(x => x.Ad == ad); if (ayni != null) ayni.Ogeler.AddRange(ogeler); else l.Add(new Kaynak { Ad = ad, Klasor = kok, Ogeler = ogeler });
                     }
                     catch { }
-            foreach (var p in paketler) { var kalan = p.Ogeler.Where(x => !gorulen.Contains(Path.GetFileName(x.Id))).ToList(); if (kalan.Count > 0) l.Add(new Kaynak { Ad = p.Ad, Ogeler = kalan }); }
+            foreach (var p in paketler) { bool sonradan = gizli.Any(y => Ayni(y, "acik", "paket:" + Path.GetFileName(p.Klasor))); var kalan = p.Ogeler.Where(x => !gorulen.Contains(Path.GetFileName(x.Id)) && !gizliIkon.Contains(x.Id) && (sonradan || !silinen.Contains(Path.GetFileName(x.Id)))).ToList(); if (kalan.Count > 0) l.Add(new Kaynak { Ad = p.Ad, Ogeler = kalan }); }
             return l;
         }
 
@@ -2067,7 +2098,8 @@ namespace Technoscope
                     using (var k = e.Open()) using (var h = File.Create(Path.Combine(ikon ? ikonlar : hedef, n))) k.CopyTo(h);
                 }
                 using (var k = liste.Open()) using (var h = File.Create(Path.Combine(hedef, "icons.json"))) k.CopyTo(h);   // en son: yarım kalan paket okunmaz
-                CikanYaz("paket", ad, null);
+                CikanYaz("paket", ad, null); CikanYaz("acik", "paket:" + ad, ad);   // eklenen paket bütün ikonlarıyla gelir
+                foreach (var c in Cikanlar().Where(x => x.Tur == "ikon" && x.Id.StartsWith(hedef + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))) CikanYaz(c.Tur, c.Id, null);
                 return PaketOku(hedef);
             }
         }
@@ -2148,7 +2180,7 @@ namespace Technoscope
         {
             const int Sutun = 7, Satir = 7, KSatir = 25; const float SolOran = 0.26f;
             public List<string> KAd = new List<string>(); public int Klasor; public string Secili = "", Bos = "";
-            public Action<LogoKitap.Oge> Secildi, Uzerinde, SagTik; public Action<int> KlasorSecildi; public Action Kaydi;
+            public Action<LogoKitap.Oge> Secildi, Uzerinde, SagTik; public Action<int> KlasorSagTik, KlasorSecildi; public Action Kaydi;
             List<LogoKitap.Oge> l = new List<LogoKitap.Oge>(); int ust, kUst, ustundeK = -1, ustundeL = -1;
             readonly Dictionary<string, Bitmap> kucuk = new Dictionary<string, Bitmap>();
             public Raf() { SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true); TabStop = false; Tag = "sabit"; }
@@ -2213,7 +2245,7 @@ namespace Technoscope
             protected override void OnMouseDown(MouseEventArgs e)
             {
                 base.OnMouseDown(e); Bak(e.Location);
-                if (e.Button == MouseButtons.Right) { if (ustundeL >= 0 && SagTik != null) SagTik(l[ustundeL]); return; }
+                if (e.Button == MouseButtons.Right) { if (ustundeK >= 0) { if (KlasorSagTik != null) KlasorSagTik(ustundeK); } else if (ustundeL >= 0 && SagTik != null) SagTik(l[ustundeL]); return; }
                 if (e.Button != MouseButtons.Left) return;
                 if (ustundeK >= 0) { if (KlasorSecildi != null) KlasorSecildi(ustundeK); }
                 else if (ustundeL >= 0 && Secildi != null) Secildi(l[ustundeL]);
@@ -2264,14 +2296,16 @@ namespace Technoscope
             raf = new Raf { Location = new Point(12, 46), Size = new Size(716, 525), Secili = simdiki };
             var kaydirma = new VScrollBar { Location = new Point(731, 46), Size = new Size(17, 525), TabStop = false };
 
-            var klasorler = new List<KeyValuePair<string, List<LogoKitap.Oge>>>(); const int kendiNo = 0; var kokler = new List<string>(); var hepsi = new List<LogoKitap.Oge>(); bool dolduruluyor = false;
+            var klasorler = new List<KeyValuePair<string, List<LogoKitap.Oge>>>(); int kendiNo = -1, hazirNo = -1; var kokler = new List<string>(); var hepsi = new List<LogoKitap.Oge>(); bool dolduruluyor = false;
             Func<string> renkSecili = () => cmbRenk.SelectedIndex > 0 ? (string)cmbRenk.SelectedItem : "";
             Action yukle = () =>
             {
                 klasorler.Clear(); kokler.Clear(); Action<string, List<LogoKitap.Oge>, string> koy = (a, x, kok) => { klasorler.Add(new KeyValuePair<string, List<LogoKitap.Oge>>(a, x)); kokler.Add(kok); };
-                koy(Dil.T("Kendi logolarım", "My logos", "Meine Logos"), LogoKitap.Kendiler(), "");
+                var kendiler = LogoKitap.KendiAcik ? LogoKitap.Kendiler() : new List<LogoKitap.Oge>(); kendiNo = kendiler.Count > 0 ? 0 : -1;
+                if (kendiNo == 0) koy(Dil.T("Kendi logolarım", "My logos", "Meine Logos"), kendiler, "");
                 foreach (var k in LogoKitap.Kaynaklar()) koy(k.Ad, k.Ogeler, k.Klasor);
-                koy(Dil.T("Hazır logolar", "Built-in logos", "Fertige Logos"), LogoKitap.HazirOgeler(TusLogo.Hazir), "");
+                hazirNo = LogoKitap.HazirAcik ? klasorler.Count : -1; var silinen = LogoKitap.Cikanlar();
+                if (hazirNo >= 0) koy(Dil.T("Hazır logolar", "Built-in logos", "Fertige Logos"), LogoKitap.HazirOgeler(TusLogo.Hazir).Where(x => !silinen.Any(y => y.Tur == "ikon" && y.Id == x.Id)).ToList(), "");
                 raf.KAd = klasorler.Select(x => x.Key).ToList(); hepsi = klasorler.SelectMany(x => x.Value).ToList();
                 var renkler = hepsi.Where(x => x.Renk != "").GroupBy(x => x.Renk).OrderByDescending(x => x.Count()).Select(x => x.Key).Take(24).ToList();
                 dolduruluyor = true; cmbRenk.Items.Clear(); cmbRenk.Items.Add(Dil.T("Hepsi", "All", "Alle")); foreach (var r in renkler) cmbRenk.Items.Add(r);
@@ -2282,7 +2316,8 @@ namespace Technoscope
             {
                 if (ara.Text.Trim() != "") { raf.Klasor = -1; raf.Bos = Dil.T("Bulunamadı. Başka bir sözcük deneyin.", "Nothing found. Try another word.", "Nichts gefunden. Anderes Wort versuchen."); raf.Goster(LogoKitap.Ara(hepsi, ara.Text, renkSecili(), 700)); return; }
                 if (raf.Klasor < 0 || raf.Klasor >= klasorler.Count) raf.Klasor = 0;
-                raf.Bos = raf.Klasor == kendiNo ? Dil.T("“Kendi resmim…” ile eklediğiniz logolar burada durur.", "Logos you add with “My own picture…” are kept here.", "Mit „Eigenes Bild…“ hinzugefügte Logos stehen hier.") : "";
+                raf.Bos = klasorler.Count > 0 ? "" : Dil.T("Liste boş. “İkon ekle…” ile ekleyin.", "The list is empty. Use “Add icons…”.", "Die Liste ist leer. Mit „Symbole…“ hinzufügen.");
+                if (klasorler.Count == 0) { raf.Goster(new List<LogoKitap.Oge>()); return; }
                 string renk = renkSecili(); raf.Goster(klasorler[raf.Klasor].Value.Where(x => renk == "" || x.Renk == "" || x.Renk == renk).ToList());
             };
             raf.Kaydi = () => { kaydirma.Enabled = raf.EnUst > 0; kaydirma.LargeChange = Raf.GorunenSatir; kaydirma.Maximum = raf.EnUst + Raf.GorunenSatir - 1; kaydirma.Value = raf.Ust; };
@@ -2298,8 +2333,13 @@ namespace Technoscope
             Button kaldir = null;
             raf.SagTik = o =>
             {
-                if (o.Tur != LogoKitap.Kendi) return;
-                var m = new ContextMenuStrip(); m.Items.Add(Dil.T("Adını değiştir…", "Rename…", "Umbenennen…"), null, (x, y) => { var yeni = AdSor(this, o.Ad); if (string.IsNullOrEmpty(yeni)) return; try { LogoKitap.Adlandir(o.Id, yeni); } catch { } yukle(); goster(); });
+                var m = new ContextMenuStrip();
+                if (o.Tur != LogoKitap.Kendi)
+                {
+                    m.Items.Add(Dil.T("Sil", "Delete", "Löschen"), null, (x, y) => dene(() => { int yer = raf.Ust; LogoKitap.IkonSil(o); yukle(); goster(); raf.Ust = yer; }));
+                    m.Show(MousePosition); return;
+                }
+                m.Items.Add(Dil.T("Adını değiştir…", "Rename…", "Umbenennen…"), null, (x, y) => { var yeni = AdSor(this, o.Ad); if (string.IsNullOrEmpty(yeni)) return; try { LogoKitap.Adlandir(o.Id, yeni); } catch { } yukle(); goster(); });
                 m.Items.Add(Dil.T("Resmi değiştir…", "Change picture…", "Bild ändern…"), null, (x, y) =>
                 {
                     using (var d = new OpenFileDialog { Filter = Dil.T("Resim", "Image", "Bild") + "|*.png;*.jpg;*.jpeg;*.gif;*.bmp" })
@@ -2314,7 +2354,17 @@ namespace Technoscope
                 });
                 m.Show(MousePosition);
             };
-            ara.TextChanged += (o, e) => { if (ara.Text.Trim() == "" && raf.Klasor < 0) raf.Klasor = kendiNo; goster(); };
+            raf.KlasorSagTik = i =>
+            {
+                string kad = klasorler[i].Key; var m = new ContextMenuStrip();
+                m.Items.Add((Dil.T("Sil: ", "Delete: ", "Löschen: ") + kad).Replace("&", "&&"), null, (x, y) => dene(() =>
+                {
+                    if (i == kendiNo) LogoKitap.KendiAcik = false; else if (i == hazirNo) LogoKitap.HazirAcik = false; else LogoKitap.KategoriSil(kad);
+                    if (raf.Klasor > i) raf.Klasor--; yukle(); if (raf.Klasor >= klasorler.Count) raf.Klasor = Math.Max(0, klasorler.Count - 1); goster();
+                }));
+                m.Show(MousePosition);
+            };
+            ara.TextChanged += (o, e) => { if (ara.Text.Trim() == "" && raf.Klasor < 0) raf.Klasor = 0; goster(); };
             cmbRenk.SelectedIndexChanged += (o, e) => { if (dolduruluyor) return; sonRenk = renkSecili(); goster(); };
 
             var kendi = new Button { Text = Dil.T("Kendi resmim…", "My own picture…", "Eigenes Bild…"), Location = new Point(12, 603), Size = new Size(136, 30), FlatStyle = FlatStyle.System };
@@ -2331,10 +2381,10 @@ namespace Technoscope
                             if (d.FileNames.Length == 1)
                             {
                                 var isim = AdSor(this, LogoKitap.DosyaAdi(d.FileName)); if (isim == null) return;
-                                var yol = TusLogo.Kopyala(d.FileName, false); LogoKitap.Adlandir(yol, isim == "" ? LogoKitap.DosyaAdi(d.FileName) : isim); bitir(yol); return;
+                                var yol = TusLogo.Kopyala(d.FileName, false); LogoKitap.Adlandir(yol, isim == "" ? LogoKitap.DosyaAdi(d.FileName) : isim); LogoKitap.KendiAcik = true; bitir(yol); return;
                             }
-                            foreach (var f in d.FileNames) LogoKitap.Adlandir(TusLogo.Kopyala(f, false), LogoKitap.DosyaAdi(f));
-                            yukle(); raf.KlasorSecildi(kendiNo);
+                            LogoKitap.KendiAcik = true; foreach (var f in d.FileNames) LogoKitap.Adlandir(TusLogo.Kopyala(f, false), LogoKitap.DosyaAdi(f));
+                            yukle(); raf.KlasorSecildi(Math.Max(0, kendiNo));
                         }
                         catch (Exception ex) { MessageBox.Show(this, ex.Message, "Logo", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
             };
@@ -2358,11 +2408,11 @@ namespace Technoscope
                 var m = new ContextMenuStrip(); m.Items.Add(Dil.T("Klasör…", "Folder…", "Ordner…"), null, (x, y) => dene(klasorSec)); m.Items.Add(Dil.T("Stream Deck ikon paketi…", "Stream Deck icon pack…", "Stream-Deck-Symbolpaket…"), null, (x, y) => dene(paketSec));
                 m.Items.Add(new ToolStripSeparator());
                 foreach (var k in LogoKitap.Ekliler()) { var kk = k; m.Items.Add((Dil.T("Listeden çıkar: ", "Remove from list: ", "Aus Liste entfernen: ") + k.Ad).Replace("&", "&&"), null, (x, y) => dene(() => { LogoKitap.Cikar(kk); yukle(); goster(); })); }
-                foreach (var k in LogoKitap.Cikanlar()) { var kk = k; m.Items.Add((Dil.T("Geri getir: ", "Bring back: ", "Zurückholen: ") + k.Ad).Replace("&", "&&"), null, (x, y) => dene(() => { LogoKitap.GeriGetir(kk); yukle(); goster(); })); }
+                foreach (var k in LogoKitap.GeriGelecekler()) { var kk = k; m.Items.Add((Dil.T("Geri getir: ", "Bring back: ", "Zurückholen: ") + k.Key).Replace("&", "&&"), null, (x, y) => dene(() => { foreach (var c in kk.Value) LogoKitap.GeriGetir(c); yukle(); goster(); })); }
                 m.Show(paket, new Point(0, paket.Height));
             };
             Controls.AddRange(new Control[] { ara, lblRenk, cmbRenk, raf, kaydirma, ad, kendi, paket, kaldir, vazgec }); CancelButton = vazgec; ActiveControl = ara;
-            yukle(); int acilan = klasorler.FindIndex(x => x.Value.Any(y => y.Id == simdiki)); raf.Klasor = acilan >= 0 ? acilan : Math.Max(1, vmix ? klasorler.FindIndex(x => x.Key == "Yayın ve Canlı") : 1); goster();
+            yukle(); int acilan = klasorler.FindIndex(x => x.Value.Any(y => y.Id == simdiki)); raf.Klasor = acilan >= 0 ? acilan : Math.Max(kendiNo + 1, vmix ? klasorler.FindIndex(x => x.Key == "Yayın ve Canlı") : 0); goster();
             Load += (o, e) => { Tema.Uygula(this); Tema.KoyuKaydirma(kaydirma); };
         }
     }
@@ -9710,8 +9760,12 @@ namespace Technoscope
                         }
                         LogoKitap.PaketEkle(zipYol); var pk = LogoKitap.Paketler(); var dosyalar = Directory.GetFiles(gec, "*", SearchOption.AllDirectories);
                         kontrol(pk.Count == 1 && pk[0].Ad == "Deneme" && pk[0].Ogeler.Count == 40 && pk[0].Ogeler[0].Ad == "İleri Sar" && pk[0].Ogeler[0].Renk == "Şeffaf" && !dosyalar.Any(x => x.EndsWith(".exe")) && !File.Exists(Path.Combine(gec, "kac.png")), "Stream Deck ikon paketi eklenir");
-                        var gomEk = LogoKitap.Ekliler(); int oncekiK = LogoKitap.Kaynaklar().Count; foreach (var c in gomEk) LogoKitap.Cikar(c); bool cikti = LogoKitap.Kaynaklar().Count == 0 && LogoKitap.Ekliler().Count == 0 && LogoKitap.Cikanlar().Count == 2 && TusLogo.Al("@kp-cal-mavi") != null;
-                        foreach (var c in LogoKitap.Cikanlar()) LogoKitap.GeriGetir(c); kontrol(gomEk.Count == 2 && cikti && LogoKitap.Kaynaklar().Count == oncekiK && LogoKitap.Cikanlar().Count == 0, "İkonlar listeden çıkar ve geri gelir, tuştaki logo kalır");
+                        var gomEk = LogoKitap.Ekliler(); int oncekiK = LogoKitap.Kaynaklar().Count; foreach (var c in gomEk) LogoKitap.Cikar(c); bool cikti = LogoKitap.Kaynaklar().Count == 0 && LogoKitap.Ekliler().Count == 0 && LogoKitap.Cikanlar().Count(x => x.Tur != "acik") == 2 && TusLogo.Al("@kp-cal-mavi") != null;
+                        foreach (var c in LogoKitap.Cikanlar().Where(x => x.Tur != "acik")) LogoKitap.GeriGetir(c); kontrol(gomEk.Count == 2 && cikti && LogoKitap.Kaynaklar().Count == oncekiK && !LogoKitap.Cikanlar().Any(x => x.Tur != "acik"), "İkonlar listeden çıkar ve geri gelir, tuştaki logo kalır");
+                        int kat1 = LogoKitap.Kaynaklar().Count; string dvYeni = Path.Combine(gec, "yeni", "DaVinci"); Directory.CreateDirectory(dvYeni); var ilkIkon = LogoKitap.Kaynaklar().First(x => x.Ad == "Windows").Ogeler[0];
+                        LogoKitap.KategoriSil("DaVinci"); LogoKitap.IkonSil(ilkIkon); bool silindi = LogoKitap.Kaynaklar().Count == kat1 - 1 && !LogoKitap.Kaynaklar().SelectMany(x => x.Ogeler).Any(x => x.Id == ilkIkon.Id) && LogoKitap.GeriGelecekler().Count == 3 && !LogoKitap.HazirAcik;
+                        File.WriteAllBytes(Path.Combine(dvYeni, LogoKitap.GomuluKaynaklar().First(x => x.Ad == "DaVinci").Ogeler[0].Id.Substring(4) + ".png"), png); LogoKitap.KlasorEkle(Path.Combine(gec, "yeni")); bool yenisi = LogoKitap.Kaynaklar().Single(x => x.Ad == "DaVinci").Ogeler.Count == 1; LogoKitap.KlasorCikar(Path.Combine(gec, "yeni"));
+                        foreach (var c in LogoKitap.GeriGelecekler().SelectMany(x => x.Value).ToList()) LogoKitap.GeriGetir(c); bool acildi = LogoKitap.HazirAcik; LogoKitap.HazirAcik = false; kontrol(silindi && yenisi && acildi && LogoKitap.Kaynaklar().Count == kat1 && !LogoKitap.Cikanlar().Any(x => x.Tur != "acik"), "Kategori ve ikon silinir, yenisi eklenir, geri gelir");
                         string r1 = Path.Combine(gec, "r1.png"), r2 = Path.Combine(gec, "r2.png"); using (var b = new Bitmap(20, 20)) b.Save(r1); using (var b = new Bitmap(30, 30)) b.Save(r2);
                         var kenL = TusLogo.Kopyala(r1); LogoKitap.Adlandir(kenL, "Benim"); bool ilk20 = TusLogo.Al(kenL).Width == 20; LogoKitap.Degistir(kenL, r2); bool yeni30 = TusLogo.Al(kenL).Width == 30 && LogoKitap.Ad(kenL) == "Benim"; LogoKitap.Sil(kenL);
                         kontrol(ilk20 && yeni30 && TusLogo.Al(kenL) == null && LogoKitap.Kendiler().Count == 0, "Kendi logosunun resmi değişir, silinir");
