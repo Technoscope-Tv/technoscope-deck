@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("25.0.0.0")]
-[assembly: AssemblyFileVersion("25.0.0.0")]
+[assembly: AssemblyVersion("26.0.0.0")]
+[assembly: AssemblyFileVersion("26.0.0.0")]
 
 namespace Technoscope
 {
@@ -6751,6 +6751,7 @@ namespace Technoscope
             new Thread(() =>
             {
                 KisayollariDuzelt(eski, Application.ExecutablePath);
+                try { KisayoluAdlandir(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)); } catch { }
                 for (int k = 0; k < 60; k++)
                 {
                     try { if (!File.Exists(eski)) return; File.Delete(eski); return; }
@@ -6813,13 +6814,22 @@ namespace Technoscope
             catch { }
         }
 
-        // v3.16: masaüstünde "Technoscope Deck" adlı kısayol; varsa yeni exe'ye çevrilir (ikincisi açılmaz)
+        // v26.0: kısayolun adı yalnız "Deck"; eski adlı kısayol yeni ada çevrilir
+        const string KisayolAdi = "Deck.lnk", EskiKisayolAdi = "Technoscope Deck.lnk";
+        internal static void KisayoluAdlandir(string klasor)
+        {
+            string eski = Path.Combine(klasor, EskiKisayolAdi), yeni = Path.Combine(klasor, KisayolAdi);
+            if (File.Exists(eski) && !File.Exists(yeni)) File.Move(eski, yeni);
+        }
+
+        // v3.16: masaüstünde "Deck" adlı kısayol; varsa yeni exe'ye çevrilir (ikincisi açılmaz)
         public static string MasaustuKisayolu()
         {
             var t = Type.GetTypeFromProgID("WScript.Shell");
             if (t == null) throw new Exception("WScript.Shell");
             string exe = Path.GetFullPath(Application.ExecutablePath);
-            string yol = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Technoscope Deck.lnk");
+            string masaustu = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), yol = Path.Combine(masaustu, KisayolAdi);
+            KisayoluAdlandir(masaustu);
             object kabuk = Activator.CreateInstance(t), k = null;
             try
             {
@@ -6828,7 +6838,7 @@ namespace Technoscope
                 kt.InvokeMember("TargetPath", BindingFlags.SetProperty, null, k, new object[] { exe });
                 kt.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, k, new object[] { Path.GetDirectoryName(exe) });
                 kt.InvokeMember("IconLocation", BindingFlags.SetProperty, null, k, new object[] { exe + ",0" });
-                kt.InvokeMember("Description", BindingFlags.SetProperty, null, k, new object[] { "Technoscope Deck" });
+                kt.InvokeMember("Description", BindingFlags.SetProperty, null, k, new object[] { "Deck" });
                 kt.InvokeMember("Save", BindingFlags.InvokeMethod, null, k, null);
             }
             finally
@@ -6836,6 +6846,7 @@ namespace Technoscope
                 if (k != null) try { Marshal.ReleaseComObject(k); } catch { }
                 try { Marshal.ReleaseComObject(kabuk); } catch { }
             }
+            File.Delete(Path.Combine(masaustu, EskiKisayolAdi));   // ikinci kısayol kalmasın
             return yol;
         }
 
@@ -7201,7 +7212,7 @@ namespace Technoscope
         public AnaForm()
         {
             Etkin = this;
-            Text = Baslik + " v" + Assembly.GetExecutingAssembly().GetName().Version.ToString(2);
+            Text = "Deck";
             FormBorderStyle = FormBorderStyle.Sizable;
             MaximizeBox = true;
             if (Program.SonKonum.HasValue) { StartPosition = FormStartPosition.Manual; Location = Program.SonKonum.Value; }
@@ -7256,12 +7267,12 @@ namespace Technoscope
             txtAdres.TextChanged += (o, e) => { A.VmixAdres = txtAdres.Text.Trim() == "" ? "127.0.0.1:8088" : txtAdres.Text.Trim(); Kaydet(); };
             lblAltDurum = new Label { Location = new Point(14, 404), Size = new Size(530, 22), TextAlign = ContentAlignment.MiddleLeft, Tag = "sabit", ForeColor = Tema.Ikincil };
             var btnKisayol = new Button { Text = Dil.T("Kısayol oluştur", "Create shortcut", "Verknüpfung"), Location = new Point(540, 582), Size = new Size(116, 30), FlatStyle = FlatStyle.System };
-            ipucu.SetToolTip(btnKisayol, Dil.T("Masaüstüne \"Technoscope Deck\" adlı kısayol koy. Güncellemeden sonra kısayol kendiliğinden yeni sürümü açar.",
-                                               "Put a \"Technoscope Deck\" shortcut on the desktop. After an update it opens the new version by itself.",
-                                               "Verknüpfung \"Technoscope Deck\" auf den Desktop legen. Nach einem Update öffnet sie von selbst die neue Version."));
+            ipucu.SetToolTip(btnKisayol, Dil.T("Masaüstüne \"Deck\" adlı kısayol koy. Güncellemeden sonra kısayol kendiliğinden yeni sürümü açar.",
+                                               "Put a \"Deck\" shortcut on the desktop. After an update it opens the new version by itself.",
+                                               "Verknüpfung \"Deck\" auf den Desktop legen. Nach einem Update öffnet sie von selbst die neue Version."));
             btnKisayol.Click += (o, e) =>
             {
-                try { Guncelleme.MasaustuKisayolu(); lblAltDurum.Text = Dil.T("Masaüstüne \"Technoscope Deck\" kısayolu kondu.", "\"Technoscope Deck\" shortcut placed on the desktop.", "Verknüpfung \"Technoscope Deck\" auf dem Desktop angelegt."); }
+                try { Guncelleme.MasaustuKisayolu(); lblAltDurum.Text = Dil.T("Masaüstüne \"Deck\" kısayolu kondu.", "\"Deck\" shortcut placed on the desktop.", "Verknüpfung \"Deck\" auf dem Desktop angelegt."); }
                 catch (Exception ex) { lblAltDurum.Text = Dil.T("Kısayol oluşturulamadı: ", "Could not create the shortcut: ", "Verknüpfung konnte nicht angelegt werden: ") + ex.Message; }
             };
             Controls.AddRange(new Control[] { lblAdres, txtAdres, btnKisayol });
