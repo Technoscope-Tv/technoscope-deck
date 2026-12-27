@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("16.0.0.0")]
-[assembly: AssemblyFileVersion("16.0.0.0")]
+[assembly: AssemblyVersion("17.0.0.0")]
+[assembly: AssemblyFileVersion("17.0.0.0")]
 
 namespace Technoscope
 {
@@ -5654,11 +5654,8 @@ namespace Technoscope
             UyariYaz(a); opak = (byte)(a.Opaklik * 255 / 100); if (!Katmanli) Opacity = a.Opaklik / 100.0;
             float boy = a.TusBoy * olcek; int su = TusIzgara.GorunenSutun(a, false), satir = TusIzgara.GorunenSatirlar(a, false).Count, n = ses.Satirlar().Count, kn = (int)Math.Round(boy * TusIzgara.Kenar), sh = n * ses.SatirBoyu;
             int w = (int)Math.Round(boy * (su + (su - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar)), h = (int)Math.Round(boy * (satir + (satir - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar));
-            // genişlik her sayfada en geniş sayfanınki: sayfa değişince üst kısım oynamaz, yükseklik alttan kısalabilir
-            int enSu = su, acikSayfa = a.Sayfa;
-            for (int i = 0; i < a.Sayfalar.Count; i++) { a.Sayfa = i; enSu = Math.Max(enSu, TusIzgara.GorunenSutun(a, false)); }
-            a.Sayfa = acikSayfa;
-            int gen = Math.Max((int)Math.Round(boy * (enSu + (enSu - 1) * TusIzgara.Ara + 2 * TusIzgara.Kenar)), EnAzEn(a, boy));
+            // genişlik açık sayfanın sütunlarına göre (boş tuşlar gizliyse sayfa değişince sağdan genişler, daralır)
+            int gen = Math.Max(w, EnAzEn(a, boy));
             int ust, ib; UstBant(boy, gen, out ust, out ib);
             int kameraGen = kameraId != "" && !buyuk ? (int)Math.Round(boy * KameraEni) : 0;
             int ek = SekmeDiz(a, gen + kameraGen, boy, ust, ib);
