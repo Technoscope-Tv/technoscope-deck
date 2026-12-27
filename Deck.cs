@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("19.0.0.0")]
-[assembly: AssemblyFileVersion("19.0.0.0")]
+[assembly: AssemblyVersion("20.0.0.0")]
+[assembly: AssemblyFileVersion("20.0.0.0")]
 
 namespace Technoscope
 {
@@ -8107,6 +8107,19 @@ namespace Technoscope
             TuslarYenilendi(); TusDegisti();
         }
 
+        // Bu pencereler ana pencerenin yazı boyuyla açılır: düğmeler ve pencere de aynı oranda büyür (küçülür), ekrana sığmazsa sığana kadar
+        DialogResult OlcekliGoster(Form f)
+        {
+            float o; using (var g = CreateGraphics()) o = olcek * g.DpiX / 96f;
+            var alan = Screen.FromControl(this).WorkingArea; var pay = f.Size - f.ClientSize;
+            float h = Math.Min(o, Math.Min((alan.Width - pay.Width) / (float)f.ClientSize.Width, (alan.Height - pay.Height) / (float)f.ClientSize.Height));
+            f.AutoScaleMode = AutoScaleMode.None;
+            if (h < o) f.Font = new Font(Font.FontFamily, Font.Size * h / o, Font.Style);
+            foreach (Control c in f.Controls) c.Bounds = new Rectangle((int)Math.Round(c.Left * h), (int)Math.Round(c.Top * h), (int)Math.Round(c.Width * h), (int)Math.Round(c.Height * h));
+            f.ClientSize = new Size((int)Math.Round(f.ClientSize.Width * h), (int)Math.Round(f.ClientSize.Height * h));
+            return f.ShowDialog(this);
+        }
+
         // Listede yazacak değerler ve sıraları
         // Listede bir satıra verilen ad; boş bırakılırsa kendi adı yazar; null: vazgeçildi
         string AdSor(string simdiki)
@@ -8118,7 +8131,7 @@ namespace Technoscope
                 var tamam = new Button { Text = Dil.T("Tamam", "OK", "OK"), DialogResult = DialogResult.OK, Location = new Point(162, 70), Size = new Size(90, 30) };
                 var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(258, 70), Size = new Size(90, 30) };
                 f.Controls.AddRange(new Control[] { kutu, bilgi, tamam, vazgec }); f.AcceptButton = tamam; f.CancelButton = vazgec; f.Load += (o, e) => Tema.Uygula(f);
-                return f.ShowDialog(this) == DialogResult.OK ? kutu.Text.Trim() : null;
+                return OlcekliGoster(f) == DialogResult.OK ? kutu.Text.Trim() : null;
             }
         }
 
@@ -8159,7 +8172,7 @@ namespace Technoscope
                 var tamam = new Button { Text = Dil.T("Tamam", "OK", "OK"), DialogResult = DialogResult.OK, Location = new Point(492, 466), Size = new Size(90, 30) };
                 var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), DialogResult = DialogResult.Cancel, Location = new Point(588, 466), Size = new Size(90, 30) };
                 f.Controls.AddRange(new Control[] { lb, yukari, asagi, renk, adDugme, tamam, vazgec }); f.AcceptButton = tamam; f.CancelButton = vazgec; f.Load += (o, e) => Tema.Uygula(f);
-                return f.ShowDialog(this) != DialogResult.OK ? null : lb.Secilenler().Select(id => Sensorler.Renkli(id, lb.RenkAl(lb.Sira.IndexOf(id)), lb.Adlar.ContainsKey(id) ? lb.Adlar[id] : "")).ToList();
+                return OlcekliGoster(f) != DialogResult.OK ? null : lb.Secilenler().Select(id => Sensorler.Renkli(id, lb.RenkAl(lb.Sira.IndexOf(id)), lb.Adlar.ContainsKey(id) ? lb.Adlar[id] : "")).ToList();
             }
         }
 
@@ -8187,7 +8200,7 @@ namespace Technoscope
                 };
                 f.Controls.AddRange(new Control[] { new Label { Text = Dil.T("Adres", "Address", "Adresse"), Location = new Point(14, 18), AutoSize = true }, txtAdres, new Label { Text = Dil.T("Erişim anahtarı", "Access token", "Zugriffstoken"), Location = new Point(14, 50), AutoSize = true }, txtAnahtar, bilgi, durum, dene, tamam, vazgec });
                 f.AcceptButton = tamam; f.CancelButton = vazgec; f.Load += (o, e) => Tema.Uygula(f);
-                if (f.ShowDialog(this) != DialogResult.OK) return false;
+                if (OlcekliGoster(f) != DialogResult.OK) return false;
                 HomeAssistant.Adres = HomeAssistant.Kok(txtAdres.Text); HomeAssistant.Anahtar = txtAnahtar.Text.Trim(); Kaydet(); VmixMotor.Surum++;
                 return true;
             }
