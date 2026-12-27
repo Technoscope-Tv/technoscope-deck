@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("22.0.0.0")]
-[assembly: AssemblyFileVersion("22.0.0.0")]
+[assembly: AssemblyVersion("23.0.0.0")]
+[assembly: AssemblyFileVersion("23.0.0.0")]
 
 namespace Technoscope
 {
@@ -90,6 +90,7 @@ namespace Technoscope
                         if (s.StartsWith("AYAR|tema|")) Koyu = s.Substring(10) == "koyu";
                         if (s == "AYAR|tuspencere|1") TusAcikti = true;
                         if (s.StartsWith("AYAR|tepsi|")) Tepsi = s.Substring(11) == "1";
+                        if (s == "AYAR|acilistepsi|1") AcilisTepsi = true;
                         if (s.StartsWith("AYAR|haAdres|")) HomeAssistant.Adres = s.Substring(13);
                         if (s.StartsWith("AYAR|haAnahtar|")) HomeAssistant.Anahtar = HomeAssistant.Coz(s.Substring(15));
                         int o; if (s.StartsWith("AYAR|olcek|") && int.TryParse(s.Substring(11), out o)) Olcek = Math.Max(70, Math.Min(300, o));
@@ -103,6 +104,7 @@ namespace Technoscope
         public static int Olcek = 100;
         public static bool TusAcikti;   // program kapanırken tuş penceresi açıktı
         public static bool Tepsi;       // v1.15: çarpı programı kapatmaz, saatin yanına küçültür
+        public static bool AcilisTepsi; // v23.0: Windows açılışında ana pencere görünmez; saatin yanında, tuş penceresi açık başlar
 
         // Başlıktaki ☾ / ☀ düğmesi
         public static Button Dugmesi(Point konum, Action degisti)
@@ -6683,10 +6685,13 @@ namespace Technoscope
             using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Run)) return k == null ? null : k.GetValue(Ad) as string;
         }
         public static bool Acik { get { try { return Kayitli() != null; } catch { return false; } } }
+        public const string Arg = "--acilis";   // programı Windows'un açtığını belli eder
+        // Kayıttaki satırdan exe yolu: "C:\...\Deck.exe" --acilis (eski kayıtlarda ek yoktur)
+        internal static string Yol(string v) { v = v.Trim(); int i = v.StartsWith("\"") ? v.IndexOf('"', 1) : -1; return i > 0 ? v.Substring(1, i - 1) : v; }
         public static void Ayarla(bool ac)
         {
             using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Run))
-                if (ac) k.SetValue(Ad, "\"" + Application.ExecutablePath + "\""); else k.DeleteValue(Ad, false);
+                if (ac) k.SetValue(Ad, "\"" + Application.ExecutablePath + "\" " + Arg); else k.DeleteValue(Ad, false);
             // Görev Yöneticisi'nden kapatılmışsa işaret yeniden açar
             if (ac) using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Onayli, true)) if (k != null) k.DeleteValue(Ad, false);
         }
@@ -6696,7 +6701,7 @@ namespace Technoscope
             try
             {
                 var v = Kayitli(); if (v == null) return;
-                var yol = v.Trim().Trim('"');
+                var yol = Yol(v);
                 if (!File.Exists(yol) || eski != null && string.Equals(yol, eski, StringComparison.OrdinalIgnoreCase)) Ayarla(true);
             }
             catch { }
@@ -7057,7 +7062,7 @@ namespace Technoscope
     {
         public static void Kaydet(string dosya, Ayar a)
         {
-            var l = new List<string> { "AYAR|dil|" + Dil.Kodlar[Dil.K], Tema.AyarSatiri(), "AYAR|olcek|" + Tema.Olcek, "AYAR|tuspencere|" + (Tema.TusAcikti ? 1 : 0), "AYAR|tepsi|" + (Tema.Tepsi ? 1 : 0) };
+            var l = new List<string> { "AYAR|dil|" + Dil.Kodlar[Dil.K], Tema.AyarSatiri(), "AYAR|olcek|" + Tema.Olcek, "AYAR|tuspencere|" + (Tema.TusAcikti ? 1 : 0), "AYAR|tepsi|" + (Tema.Tepsi ? 1 : 0), "AYAR|acilistepsi|" + (Tema.AcilisTepsi ? 1 : 0) };
             // Home Assistant bağlantısı yalnız ayar dosyasında durur; yedeğe girmez
             if (string.Equals(dosya, AnaForm.AyarDosyasi, StringComparison.OrdinalIgnoreCase)) { l.Add("AYAR|haAdres|" + HomeAssistant.Adres); l.Add("AYAR|haAnahtar|" + HomeAssistant.Sifrele(HomeAssistant.Anahtar)); }
             l.AddRange(a.Satirlar());
@@ -7188,7 +7193,7 @@ namespace Technoscope
             Font = new Font("Segoe UI", 9.5f);
             AutoScaleMode = AutoScaleMode.Dpi;
             AutoScaleDimensions = new SizeF(96f, 96f);
-            ClientSize = new Size(980, 646);
+            ClientSize = new Size(980, 668);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             var header = new Panel { Location = new Point(0, 0), Size = new Size(980, 118), BackColor = Koyu, Tag = "baslik" };
@@ -7257,6 +7262,15 @@ namespace Technoscope
                 catch (Exception ex) { lblAltDurum.Text = Dil.T("Ayarlanamadı: ", "Could not set: ", "Konnte nicht eingestellt werden: ") + ex.Message; }
             };
             Controls.Add(chkBaslat);
+            var chkSaat = new CheckBox { Text = Dil.T("Windows açılışında saatin yanında başlasın", "At Windows start, stay next to the clock", "Beim Windows-Start neben der Uhr starten"), Location = new Point(14, 640), AutoSize = true, Checked = Tema.AcilisTepsi };
+            chkSaat.CheckedChanged += (o, e) =>
+            {
+                Tema.AcilisTepsi = chkSaat.Checked; Kaydet();
+                // Eski açılış kaydında "--acilis" yoktur: yeniden yazılır
+                try { if (chkSaat.Checked && WindowsBaslat.Acik) WindowsBaslat.Ayarla(true); }
+                catch (Exception ex) { lblAltDurum.Text = Dil.T("Ayarlanamadı: ", "Could not set: ", "Konnte nicht eingestellt werden: ") + ex.Message; }
+            };
+            Controls.Add(chkSaat);
             // vMix sayfası dışında adres satırı yoktur: onay kutusu yukarı çıkar, pencere kısalır
             Load += (o, e) =>
             {
@@ -7265,6 +7279,7 @@ namespace Technoscope
                 {
                     chkTepsi.Top = A.Tus.Sayfa == 0 ? (int)Math.Round(ust * olcek) : lblAdres.Top;
                     chkBaslat.Top = chkTepsi.Top + (int)Math.Round(ara * olcek);
+                    chkSaat.Top = chkBaslat.Top + (int)Math.Round(ara * olcek);
                     foreach (var d in altDugmeler) d.Top = A.Tus.Sayfa == 0 ? (int)Math.Round(dugmeUst * olcek) : p.Bottom + 2;
                     ClientSize = new Size(ClientSize.Width, chkTepsi.Top + alt);
                 };
@@ -7283,6 +7298,11 @@ namespace Technoscope
             };
             FormClosed += (o, e) => { cikiliyor = true; TepsiKaldir(); if (Etkin == this) Etkin = null; Voicemeeter.IzlemeyiBirak(); SesCihazi.IzlemeyiBirak(); };
             Shown += (o, e) => { ayarKutulariniYaz(); if (ilkKurulum) Kaydet(); };
+            if (Program.Acilista)
+            {
+                Program.Acilista = false; Opacity = 0;   // pencere görünüp kaybolmasın
+                Shown += (o, e) => BeginInvoke((Action)(() => { TusPencereAc(); TepsiyeKucult(); Opacity = 1; }));
+            }
         }
 
 
@@ -8981,6 +9001,7 @@ namespace Technoscope
         public static int Dongu, Donen;
         public static Point? SonKonum;
         public static bool TusAcik;   // dil / tema değişirken tuş penceresi açıktı
+        public static bool Acilista;  // Windows açılışında saatin yanında başlanacak
         [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
 
         [STAThread]
@@ -9003,6 +9024,7 @@ namespace Technoscope
             Application.SetCompatibleTextRenderingDefault(false);
             Tema.Yukle(AnaForm.AyarDosyasi);
             TusAcik = Tema.TusAcikti;
+            Acilista = Tema.AcilisTepsi && args.Contains(WindowsBaslat.Arg);
             Guncelleme.EskiyiSil();
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             Application.ThreadException += (o, e) => HataGoster(e.Exception);
@@ -9209,6 +9231,7 @@ namespace Technoscope
                             var eskiAd = WindowsBaslat.Ad; WindowsBaslat.Ad = "Technoscope Deck (test)";
                             WindowsBaslat.Ayarla(true); bool acik = WindowsBaslat.Acik; WindowsBaslat.Ayarla(false);
                             kontrol(acik && !WindowsBaslat.Acik, "Windows ile başlat açılıp kapanır");
+                            kontrol(WindowsBaslat.Yol("\"C:\\a b\\Deck.exe\" --acilis") == "C:\\a b\\Deck.exe" && WindowsBaslat.Yol("\"C:\\x.exe\"") == "C:\\x.exe", "Açılış kaydından program yolu okunur");
                             WindowsBaslat.Ad = eskiAd;
                         }
                         {
