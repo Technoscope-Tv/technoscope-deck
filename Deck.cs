@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("32.0.0.0")]
-[assembly: AssemblyFileVersion("32.0.0.0")]
+[assembly: AssemblyVersion("33.0.0.0")]
+[assembly: AssemblyFileVersion("33.0.0.0")]
 
 namespace Technoscope
 {
@@ -2036,6 +2036,11 @@ namespace Technoscope
         }
         public static void Cikar(Cikan c) { if (c.Tur != "klasor" || Directory.Exists(c.Id)) CikanYaz(c.Tur, c.Id, c.Ad); if (c.Tur == "klasor") KlasorCikar(c.Id); }
         public static void GeriGetir(Cikan c) { if (Ayni(c, "kategori", "hazir")) { HazirAcik = true; return; } if (c.Tur == "klasor") KlasorEkle(c.Id); CikanYaz(c.Tur, c.Id, null); }
+        // v33.0: programla gelen ikonların hepsini geri yükler; eklenenlere ve hazır logolara dokunmaz
+        public static void VarsayilanYukle()
+        {
+            foreach (var c in Cikanlar().Where(x => x.Tur == "gomulu" || x.Tur == "kategori" && x.Id.StartsWith("gomulu>", StringComparison.Ordinal) || x.Tur == "ikon" && x.Id.StartsWith("@kp-", StringComparison.Ordinal))) CikanYaz(c.Tur, c.Id, null);
+        }
         // Klasördeki resim sayısını döndürür; resim yoksa eklemez
         public static int KlasorEkle(string klasor)
         {
@@ -2369,7 +2374,8 @@ namespace Technoscope
 
             var kendi = new Button { Text = Dil.T("Kendi resmim…", "My own picture…", "Eigenes Bild…"), Location = new Point(12, 603), Size = new Size(136, 30), FlatStyle = FlatStyle.System };
             var paket = new Button { Text = Dil.T("İkon ekle…", "Add icons…", "Symbole…"), Location = new Point(156, 603), Size = new Size(146, 30), FlatStyle = FlatStyle.System };
-            kaldir = new Button { Text = Dil.T("Logoyu kaldır", "Remove logo", "Logo entfernen"), Location = new Point(310, 603), Size = new Size(124, 30), FlatStyle = FlatStyle.System, Enabled = TusLogo.Al(simdiki) != null };
+            var varsayilan = new Button { Text = Dil.T("Varsayılan ikonlar", "Default icons", "Standardsymbole"), Location = new Point(310, 603), Size = new Size(146, 30), FlatStyle = FlatStyle.System };
+            kaldir = new Button { Text = Dil.T("Logoyu kaldır", "Remove logo", "Logo entfernen"), Location = new Point(464, 603), Size = new Size(124, 30), FlatStyle = FlatStyle.System, Enabled = TusLogo.Al(simdiki) != null };
             var vazgec = new Button { Text = Dil.T("Vazgeç", "Cancel", "Abbrechen"), Location = new Point(648, 603), Size = new Size(100, 30), FlatStyle = FlatStyle.System, DialogResult = DialogResult.Cancel };
             kaldir.Click += (o, e) => bitir("");
             kendi.Click += (o, e) =>
@@ -2410,7 +2416,8 @@ namespace Technoscope
                 foreach (var k in LogoKitap.Ekliler()) { var kk = k; m.Items.Add((Dil.T("Listeden çıkar: ", "Remove from list: ", "Aus Liste entfernen: ") + k.Ad).Replace("&", "&&"), null, (x, y) => dene(() => { LogoKitap.Cikar(kk); yukle(); goster(); })); }
                 m.Show(paket, new Point(0, paket.Height));
             };
-            Controls.AddRange(new Control[] { ara, lblRenk, cmbRenk, raf, kaydirma, ad, kendi, paket, kaldir, vazgec }); CancelButton = vazgec; ActiveControl = ara;
+            varsayilan.Click += (o, e) => dene(() => { LogoKitap.VarsayilanYukle(); yukle(); raf.KlasorSecildi(0); goster(); });
+            Controls.AddRange(new Control[] { ara, lblRenk, cmbRenk, raf, kaydirma, ad, kendi, paket, varsayilan, kaldir, vazgec }); CancelButton = vazgec; ActiveControl = ara;
             yukle(); int acilan = klasorler.FindIndex(x => x.Value.Any(y => y.Id == simdiki)); raf.Klasor = acilan >= 0 ? acilan : Math.Max(kendiNo + 1, vmix ? klasorler.FindIndex(x => x.Key == "Yayın ve Canlı") : 0); goster();
             Load += (o, e) => { Tema.Uygula(this); Tema.KoyuKaydirma(kaydirma); };
         }
@@ -9765,6 +9772,8 @@ namespace Technoscope
                         LogoKitap.KategoriSil("DaVinci"); LogoKitap.IkonSil(ilkIkon); bool silindi = LogoKitap.Kaynaklar().Count == kat1 - 1 && !LogoKitap.Kaynaklar().SelectMany(x => x.Ogeler).Any(x => x.Id == ilkIkon.Id) && LogoKitap.GeriGelecekler().Count == 3 && !LogoKitap.HazirAcik;
                         File.WriteAllBytes(Path.Combine(dvYeni, LogoKitap.GomuluKaynaklar().First(x => x.Ad == "DaVinci").Ogeler[0].Id.Substring(4) + ".png"), png); LogoKitap.KlasorEkle(Path.Combine(gec, "yeni")); bool yenisi = LogoKitap.Kaynaklar().Single(x => x.Ad == "DaVinci").Ogeler.Count == 1; LogoKitap.KlasorCikar(Path.Combine(gec, "yeni"));
                         foreach (var c in LogoKitap.GeriGelecekler().SelectMany(x => x.Value).ToList()) LogoKitap.GeriGetir(c); bool acildi = LogoKitap.HazirAcik; LogoKitap.HazirAcik = false; kontrol(silindi && yenisi && acildi && LogoKitap.Kaynaklar().Count == kat1 && !LogoKitap.Cikanlar().Any(x => x.Tur != "acik"), "Kategori ve ikon silinir, yenisi eklenir, geri gelir");
+                        LogoKitap.KategoriSil("DaVinci"); LogoKitap.IkonSil(ilkIkon); LogoKitap.Cikar(LogoKitap.Ekliler().First(x => x.Tur == "gomulu")); bool bos1 = !LogoKitap.Kaynaklar().SelectMany(x => x.Ogeler).Any(x => x.Id.StartsWith("@kp-")); LogoKitap.VarsayilanYukle();
+                        kontrol(bos1 && LogoKitap.Kaynaklar().Count == kat1 && LogoKitap.Kaynaklar().SelectMany(x => x.Ogeler).Any(x => x.Id == ilkIkon.Id) && !LogoKitap.HazirAcik && LogoKitap.Paketler().Count == 1, "Varsayılan ikonlar geri yüklenir");
                         string r1 = Path.Combine(gec, "r1.png"), r2 = Path.Combine(gec, "r2.png"); using (var b = new Bitmap(20, 20)) b.Save(r1); using (var b = new Bitmap(30, 30)) b.Save(r2);
                         var kenL = TusLogo.Kopyala(r1); LogoKitap.Adlandir(kenL, "Benim"); bool ilk20 = TusLogo.Al(kenL).Width == 20; LogoKitap.Degistir(kenL, r2); bool yeni30 = TusLogo.Al(kenL).Width == 30 && LogoKitap.Ad(kenL) == "Benim"; LogoKitap.Sil(kenL);
                         kontrol(ilk20 && yeni30 && TusLogo.Al(kenL) == null && LogoKitap.Kendiler().Count == 0, "Kendi logosunun resmi değişir, silinir");
