@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("23.0.0.0")]
-[assembly: AssemblyFileVersion("23.0.0.0")]
+[assembly: AssemblyVersion("24.0.0.0")]
+[assembly: AssemblyFileVersion("24.0.0.0")]
 
 namespace Technoscope
 {
@@ -148,7 +148,7 @@ namespace Technoscope
             if (Koyu) TutamactaCalistir(c, k => SetWindowTheme(k.Handle, "DarkMode_Explorer", null));
         }
 
-        static void Boya(Control c)
+        internal static void Boya(Control c)
         {
             if ("baslik".Equals(c.Tag) || "sabit".Equals(c.Tag)) return;
             if (c is Button)
@@ -725,7 +725,7 @@ namespace Technoscope
         }
 
         // v1.2: sayfanın adı ve bağlı olduğu program (sayfayla birlikte taşınır / silinir)
-        public class SayfaBilgi { public string Ad = "", Program = "", Renk = ""; public int AdDil = -1; }   // AdDil: adın yazıldığı dil; -1 bilinmiyor. Renk: "" = sıraya göre
+        public class SayfaBilgi { public string Ad = "", Program = "", Renk = "", Kisayol = ""; public int AdDil = -1; }   // AdDil: adın yazıldığı dil; -1 bilinmiyor. Renk: "" = sıraya göre
         readonly Dictionary<Dictionary<string, VmixTus>, SayfaBilgi> bilgiler = new Dictionary<Dictionary<string, VmixTus>, SayfaBilgi>();
         public SayfaBilgi Bilgi(int i) { SayfaBilgi x; if (!bilgiler.TryGetValue(Sayfalar[i], out x)) bilgiler[Sayfalar[i]] = x = new SayfaBilgi(); return x; }
         public SayfaBilgi AcikBilgi { get { return Bilgi(Math.Max(0, Math.Min(Sayfalar.Count - 1, Sayfa))); } }
@@ -847,6 +847,7 @@ namespace Technoscope
                 if (b.Ad != "") l.Add(on + "sayfaAd|" + tek(b.Ad));
                 if (b.Ad != "" && b.AdDil >= 0) l.Add(on + "sayfaAdDil|" + b.AdDil);
                 if (b.Program != "") l.Add(on + "sayfaProgram|" + tek(b.Program));
+                if (b.Kisayol != "") l.Add(on + "sayfaKisa|" + b.Kisayol);
                 if (b.Renk != "") l.Add(on + "sayfaRenk|" + b.Renk);
                 l.Add(on + "ses|" + string.Join(",", Kanallar.Where(k => x.Ses.Contains(k))));
                 for (int i = 0; i < x.Girisler.Count; i++) l.Add(on + "giris" + i + "|" + tek(x.Girisler[i].Key) + "|" + tek(x.Girisler[i].Ad));
@@ -899,11 +900,12 @@ namespace Technoscope
                 int hedef = sm.Groups[1].Success ? int.Parse(sm.Groups[1].Value) : 0; if (hedef >= EnCokSayfa) return;
                 SayfaSayisi(hedef + 1); int eski = Sayfa; Sayfa = hedef; TusOku(sm.Groups[2].Value, deger); Sayfa = eski; return;
             }
-            var bm = Regex.Match(ad, @"^(?:s(\d{1,3})\.)?(sayfaAd|sayfaAdDil|sayfaProgram|sayfaRenk)$");
+            var bm = Regex.Match(ad, @"^(?:s(\d{1,3})\.)?(sayfaAd|sayfaAdDil|sayfaProgram|sayfaRenk|sayfaKisa)$");
             if (bm.Success)
             {
                 int hedef = bm.Groups[1].Success ? int.Parse(bm.Groups[1].Value) : 0; if (hedef >= EnCokSayfa) return;
                 SayfaSayisi(hedef + 1); if (bm.Groups[2].Value == "sayfaAd") Bilgi(hedef).Ad = deger; else if (bm.Groups[2].Value == "sayfaAdDil") Bilgi(hedef).AdDil = sayi && n >= 0 && n < Dil.Kodlar.Length ? n : -1; else if (bm.Groups[2].Value == "sayfaRenk") { if (Regex.IsMatch(deger, "^#[0-9A-Fa-f]{6}$")) Bilgi(hedef).Renk = deger; }
+                else if (bm.Groups[2].Value == "sayfaKisa") Bilgi(hedef).Kisayol = deger;
                 else Bilgi(hedef).Program = deger;
                 return;
             }
@@ -6031,29 +6033,40 @@ namespace Technoscope
     }
 
     // Tuş penceresinin görünüşü ve davranışı; değişiklik hemen uygulanır
-    class TusPencereAyar : Form
+    // Tuş penceresinin görünüşü, seçenekleri ve kısayolları; ana penceredeki sekme. Değişiklik hemen uygulanır
+    class TusPencereAyar : Panel
     {
-        public Action BoyutYaz, UstteYaz;
+        public Action BoyutYaz, UstteYaz, Yerlesti;   // Yerlesti: pencereye eklendikten sonra kaydırma çubuğu hesaplanır
         public TusPencereAyar(TusAyar a, Action degisti, Func<string> kisayolHata)
         {
-            Text = Dil.T("Tuş penceresi ayarları", "Button window settings", "Tastenfenster-Einstellungen"); Font = new Font("Segoe UI", 9.5f);
-            AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new SizeF(96f, 96f);
-            FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(474, 560);
-            int y = 12;
-            Action<string> baslik = t => { Controls.Add(new Label { Text = t, Location = new Point(16, y + 2), AutoSize = true, Font = new Font("Segoe UI Semibold", 10f) }); y += 30; };
-            Action<string> etiket = t => Controls.Add(new Label { Text = t, Location = new Point(16, y + 3), AutoSize = true });
+            Size = new Size(956, 432);
+            // Üç sütun: Görünüm, Seçenekler, Kısayollar
+            Func<int, int, string, Panel> sutun = (x, en, t) =>
+            {
+                var k = new Panel { Location = new Point(x, 0), Size = new Size(en, 432) };
+                k.Paint += (o, e) => { using (var kalem = new Pen(Tema.Kenar)) e.Graphics.DrawRectangle(kalem, 0, 0, k.Width - 1, k.Height - 1); };
+                k.Controls.Add(new Label { Text = t, Location = new Point(12, 8), AutoSize = true, Font = new Font("Segoe UI Semibold", 10f) });
+                Controls.Add(k); return k;
+            };
+            var kutuG = sutun(0, 316, Dil.T("Görünüm", "Appearance", "Aussehen"));
+            var kutuS = sutun(324, 316, Dil.T("Seçenekler", "Options", "Optionen"));
+            var kutuK = sutun(648, 308, Dil.T("Kısayollar", "Hotkeys", "Tastenkürzel"));
+            var kaydirma = new Panel { Location = new Point(1, 34), Size = new Size(306, 396) };
+            kutuK.Controls.Add(kaydirma);
+            int y = 40;
+            Action<string> etiket = t => kutuG.Controls.Add(new Label { Text = t, Location = new Point(12, y + 3), AutoSize = true });
             Func<int, int, int, int, Action<int>, NumericUpDown> sayi = (x, min, max, v, f) =>
             {
                 var n = new NumericUpDown { Location = new Point(x, y), Size = new Size(64, 26), Minimum = min, Maximum = max, Value = v };
-                n.ValueChanged += (o, e) => { f((int)n.Value); degisti(); }; Controls.Add(n); return n;
+                n.ValueChanged += (o, e) => { f((int)n.Value); degisti(); }; kutuG.Controls.Add(n); return n;
             };
             Label lbl = null;   // kısayol uyarısı
             // kısayol kutusu: tıklayıp tuşlara basılır, ✕ siler
-            Action<int, int, int> kisaKutu = (i, x, yy) =>
+            Action<Func<string>, Action<string>, int, int> kisaKutu = (al, yaz, x, yy) =>
             {
-                var t = new TextBox { Location = new Point(x, yy), Size = new Size(110, 26), ReadOnly = true, Text = a.Kisa[i] };
-                var s = new Button { Text = "✕", Location = new Point(x + 114, yy), Size = new Size(26, 26), FlatStyle = FlatStyle.System };
-                Action<string> ata = v => { a.Kisa[i] = v; t.Text = v; degisti(); if (lbl != null) lbl.Text = kisayolHata(); };
+                var t = new TextBox { Location = new Point(x, yy), Size = new Size(90, 26), ReadOnly = true, Text = al() };
+                var s = new Button { Text = "✕", Location = new Point(x + 92, yy), Size = new Size(26, 26), FlatStyle = FlatStyle.System };
+                Action<string> ata = v => { yaz(v); t.Text = v; degisti(); if (lbl != null) lbl.Text = kisayolHata(); };
                 t.KeyDown += (o, e) =>
                 {
                     e.SuppressKeyPress = true;
@@ -6062,103 +6075,107 @@ namespace Technoscope
                     ata((e.Control ? "Ctrl+" : "") + (e.Alt ? "Alt+" : "") + (e.Shift ? "Shift+" : "") + e.KeyCode);
                 };
                 s.Click += (o, e) => ata("");
-                Controls.Add(t); Controls.Add(s);
+                kaydirma.Controls.Add(t); kaydirma.Controls.Add(s);
             };
-            // "Pencere" ve "Simge" sütunları: tikli satırlar o sağ tık menüsünde görünür
-            Action<string, int> sutunAdi = (t, x) => Controls.Add(new Label { Text = t, Location = new Point(x, y), AutoSize = true, ForeColor = Tema.Ikincil, Font = new Font("Segoe UI", 8f) });
-            Action menudeBaslik = () => { sutunAdi(Dil.T("Pencere", "Window", "Fenster"), 8); sutunAdi(Dil.T("Simge", "Icon", "Symbol"), 56); y += 18; };
-            var isaretler = new List<Action>();   // kısayolla değişen işaretler pencerede de güncellenir
-            var hizalar = new List<Action>();   // yazısız menü tikleri daha kısa: satırın tik kutusuyla aynı üst ve yüksekliğe getirilir
-            Action<string, Func<bool>, Action<bool>, int> kutu = (t, v, f, i) =>
-            {
-                Func<int, bool, CheckBox> menuTiki = (x, simge) =>
-                {
-                    var mn = new CheckBox { Location = new Point(x, y), AutoSize = true, Checked = !(simge ? a.SimgeGizli : a.MenuGizli).Contains(i) };
-                    mn.CheckedChanged += (o, e) => { var gizli = simge ? a.SimgeGizli : a.MenuGizli; if (mn.Checked) gizli.Remove(i); else gizli.Add(i); degisti(); }; Controls.Add(mn);
-                    return mn;
-                };
-                var tikler = new[] { menuTiki(20, false), menuTiki(64, true) };
-                var c = new CheckBox { Text = t, Location = new Point(94, y), AutoSize = true, Checked = v() }; c.CheckedChanged += (o, e) => { f(c.Checked); degisti(); }; Controls.Add(c);
-                isaretler.Add(() => c.Checked = v());
-                hizalar.Add(() => { foreach (var mn in tikler) { int en = mn.Width; mn.AutoSize = false; mn.SetBounds(mn.Left, c.Top, en, c.Height); } });
-                kisaKutu(i, 326, y - 2); y += 28;
-            };
-            UstteYaz = () => { foreach (var x in isaretler) x(); };
             var sifirlar = new List<Action>();
             Action<string, string, string, Action<string>> renk = (t, v, vars, f) =>
             {
                 etiket(t);
                 // v6.5: renk kodu görünür ve yapıştırılabilir bir kutu; yanındaki renkli düğme Windows renk penceresini açar
-                var kod = new TextBox { Location = new Point(190, y), Size = new Size(76, 26), MaxLength = 9, CharacterCasing = CharacterCasing.Upper };
-                var b = new Button { Location = new Point(272, y - 1), Size = new Size(28, 26), Tag = "sabit", FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand };
+                var kod = new TextBox { Location = new Point(150, y), Size = new Size(76, 26), MaxLength = 9, CharacterCasing = CharacterCasing.Upper };
+                var b = new Button { Location = new Point(232, y - 1), Size = new Size(28, 26), Tag = "sabit", FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand };
                 string simdiki = Cikti.Hex(v, vars);
                 Action<string> yaz = h => { simdiki = h; b.BackColor = ColorTranslator.FromHtml(h); if (Cikti.Hex(kod.Text, "") != h) kod.Text = h; };
                 yaz(simdiki);
                 Action<string> sec = h => { if (h == simdiki) return; yaz(h); f(h); degisti(); };
                 kod.TextChanged += (o, e) => { if (kod.Text.Trim().TrimStart('#').Length == 6) { var h = Cikti.Hex(kod.Text, ""); if (h != "") sec(h); } };   // 6 hane yazılınca / yapıştırılınca uygulanır
                 kod.Leave += (o, e) => { var h = Cikti.Hex(kod.Text, ""); if (h != "") sec(h); kod.Text = simdiki; };
-                b.Click += (o, e) => { using (var d = new ColorDialog { FullOpen = true, Color = b.BackColor }) if (d.ShowDialog(this) == DialogResult.OK) sec("#" + d.Color.R.ToString("X2") + d.Color.G.ToString("X2") + d.Color.B.ToString("X2")); };
-                var sifir = new Button { Text = "↺", Location = new Point(306, y), Size = new Size(30, 26), FlatStyle = FlatStyle.System }; Action don = () => { sec(Cikti.Hex(vars, vars)); kod.Text = simdiki; }; sifirlar.Add(don); sifir.Click += (o, e) => don();
-                Controls.Add(kod);
-                Controls.Add(b); Controls.Add(sifir); y += 32;
+                b.Click += (o, e) => { using (var d = new ColorDialog { FullOpen = true, Color = b.BackColor }) if (d.ShowDialog(FindForm()) == DialogResult.OK) sec("#" + d.Color.R.ToString("X2") + d.Color.G.ToString("X2") + d.Color.B.ToString("X2")); };
+                var sifir = new Button { Text = "↺", Location = new Point(266, y), Size = new Size(30, 26), FlatStyle = FlatStyle.System }; Action don = () => { sec(Cikti.Hex(vars, vars)); kod.Text = simdiki; }; sifirlar.Add(don); sifir.Click += (o, e) => don();
+                kutuG.Controls.Add(kod);
+                kutuG.Controls.Add(b); kutuG.Controls.Add(sifir); y += 34;
             };
-            baslik(Dil.T("Genel", "General", "Allgemein"));
-            etiket(Dil.T("Sütun × satır", "Columns × rows", "Spalten × Zeilen")); sayi(190, 1, TusAyar.EnCokSutun, a.Sutun, a.SutunDegistir); sayi(262, 1, TusAyar.EnCokSatir, a.Satir, a.SatirDegistir); y += 32;
-            etiket(Dil.T("Tuş boyutu (px)", "Key size (px)", "Tastengröße (px)")); var nBoy = sayi(190, 40, 200, a.TusBoy, v => a.TusBoy = v); nBoy.Increment = 1; y += 40;
+            etiket(Dil.T("Sütun × satır", "Columns × rows", "Spalten × Zeilen")); sayi(150, 1, TusAyar.EnCokSutun, a.Sutun, a.SutunDegistir); sayi(222, 1, TusAyar.EnCokSatir, a.Satir, a.SatirDegistir); y += 34;
+            etiket(Dil.T("Tuş boyutu (px)", "Key size (px)", "Tastengröße (px)")); var nBoy = sayi(150, 40, 200, a.TusBoy, v => a.TusBoy = v); nBoy.Increment = 1; y += 34;
             BoyutYaz = () => { if (nBoy.Value != a.TusBoy) nBoy.Value = a.TusBoy; };
-            baslik(Dil.T("Çerçeve", "Frame", "Rahmen"));
-            menudeBaslik();
+            etiket(Dil.T("Arka plan opaklığı", "Background opacity", "Hintergrund-Deckkraft"));
+            var surgu = new TrackBar { Location = new Point(144, y), AutoSize = false, Size = new Size(122, 28), Minimum = 2, Maximum = 20, SmallChange = 1, LargeChange = 1, TickStyle = TickStyle.None, Value = Math.Max(2, Math.Min(20, (int)Math.Round(a.ArkaOpaklik / 5.0))) };
+            var yuzde = new Label { Location = new Point(268, y + 3), AutoSize = true, Text = a.ArkaOpaklik + "%" };
+            surgu.ValueChanged += (o, e) => { a.ArkaOpaklik = surgu.Value * 5; yuzde.Text = a.ArkaOpaklik + "%"; degisti(); };
+            kutuG.Controls.Add(surgu); kutuG.Controls.Add(yuzde); y += 34;
+            renk(Dil.T("Renk", "Color", "Farbe"), a.PencereZemini, TusAyar.PencereVarsayilan, v => a.CerceveRenk = v == TusAyar.PencereVarsayilan ? "" : v);
+            renk(Dil.T("Kenar rengi", "Border color", "Randfarbe"), a.KenarRenk, "#BFBFBF", v => a.KenarRenk = v);
+            etiket(Dil.T("Kenar kalınlığı (px)", "Border thickness (px)", "Randstärke (px)")); var nKalin = sayi(150, 0, 10, a.KenarKalin, v => a.KenarKalin = v); y += 34;
+            var btnVars = new Button { Text = Dil.T("Varsayılan renklere dön", "Restore default colors", "Standardfarben"), Location = new Point(150, y), Size = new Size(154, 28), FlatStyle = FlatStyle.System };
+            btnVars.Click += (o, e) => { foreach (var don in sifirlar) don(); nKalin.Value = 1; };
+            kutuG.Controls.Add(btnVars); y += 34;
+            etiket(Dil.T("Pencere opaklığı", "Window opacity", "Fenster-Deckkraft"));
+            var surgu2 = new TrackBar { Location = new Point(144, y), AutoSize = false, Size = new Size(122, 28), Minimum = 4, Maximum = 20, SmallChange = 1, LargeChange = 1, TickStyle = TickStyle.None, Value = Math.Max(4, Math.Min(20, (int)Math.Round(a.Opaklik / 5.0))) };
+            var yuzde2 = new Label { Location = new Point(268, y + 3), AutoSize = true, Text = a.Opaklik + "%" };
+            surgu2.ValueChanged += (o, e) => { a.Opaklik = surgu2.Value * 5; yuzde2.Text = a.Opaklik + "%"; degisti(); };
+            kutuG.Controls.Add(surgu2); kutuG.Controls.Add(yuzde2); y += 34;
+            etiket(Dil.T("Kapalıyken yeri", "Position when off", "Position, wenn aus"));
+            var yerSec = new ComboBox { Location = new Point(150, y), Width = 154, DropDownStyle = ComboBoxStyle.DropDownList };
+            yerSec.Items.AddRange(new object[] { Dil.T("Olduğu yerde", "Stay in place", "Unverändert"), Dil.T("Sağ üst", "Top right", "Oben rechts"), Dil.T("Sol üst", "Top left", "Oben links"), Dil.T("Sağ alt", "Bottom right", "Unten rechts"), Dil.T("Sol alt", "Bottom left", "Unten links") });
+            yerSec.SelectedIndex = a.KapaliYer; yerSec.SelectedIndexChanged += (o, e) => { a.KapaliYer = yerSec.SelectedIndex; degisti(); }; kutuG.Controls.Add(yerSec);
+
+            // "Pencere" ve "Simge" sütunları: tikli satırlar o sağ tık menüsünde görünür
+            Action<string, int> sutunAdi = (t, x) => kutuS.Controls.Add(new Label { Text = t, Location = new Point(x, 34), AutoSize = true, ForeColor = Tema.Ikincil, Font = new Font("Segoe UI", 8f) });
+            sutunAdi(Dil.T("Pencere", "Window", "Fenster"), 6); sutunAdi(Dil.T("Simge", "Icon", "Symbol"), 52);
+            var isaretler = new List<Action>();   // kısayolla değişen işaretler pencerede de güncellenir
+            var hizalar = new List<Action>();   // yazısız menü tikleri daha kısa: satırın tik kutusuyla aynı üst ve yüksekliğe getirilir
+            int yS = 54;
+            Action<string, Func<bool>, Action<bool>, int> kutu = (t, v, f, i) =>
+            {
+                Func<int, bool, CheckBox> menuTiki = (x, simge) =>
+                {
+                    var mn = new CheckBox { Location = new Point(x, yS), AutoSize = true, Checked = !(simge ? a.SimgeGizli : a.MenuGizli).Contains(i) };
+                    mn.CheckedChanged += (o, e) => { var gizli = simge ? a.SimgeGizli : a.MenuGizli; if (mn.Checked) gizli.Remove(i); else gizli.Add(i); degisti(); }; kutuS.Controls.Add(mn);
+                    return mn;
+                };
+                var tikler = new[] { menuTiki(18, false), menuTiki(58, true) };
+                var c = new CheckBox { Text = t, Location = new Point(90, yS), AutoSize = true, Checked = v() }; c.CheckedChanged += (o, e) => { f(c.Checked); degisti(); }; kutuS.Controls.Add(c);
+                isaretler.Add(() => c.Checked = v());
+                hizalar.Add(() => { foreach (var mn in tikler) { int en = mn.Width; mn.AutoSize = false; mn.SetBounds(mn.Left, c.Top, en, c.Height); } });
+                yS += 30;
+            };
+            UstteYaz = () => { foreach (var x in isaretler) x(); };
             kutu(Dil.T("Çerçeve", "Frame", "Rahmen"), () => a.Cerceve, v => a.Cerceve = v, 0);
             kutu(Dil.T("Pencere düğmeleri", "Window buttons", "Fensterknöpfe"), () => a.Dugmeler, v => a.Dugmeler = v, 1);
             kutu(Dil.T("Arka plan", "Background", "Hintergrund"), () => a.ArkaPlan, v => a.ArkaPlan = v, 2);
-            etiket(Dil.T("Arka plan opaklığı", "Background opacity", "Hintergrund-Deckkraft"));
-            var surgu = new TrackBar { Location = new Point(182, y), AutoSize = false, Size = new Size(166, 28), Minimum = 2, Maximum = 20, SmallChange = 1, LargeChange = 1, TickStyle = TickStyle.None, Value = Math.Max(2, Math.Min(20, (int)Math.Round(a.ArkaOpaklik / 5.0))) };
-            var yuzde = new Label { Location = new Point(350, y + 3), AutoSize = true, Text = a.ArkaOpaklik + "%" };
-            surgu.ValueChanged += (o, e) => { a.ArkaOpaklik = surgu.Value * 5; yuzde.Text = a.ArkaOpaklik + "%"; degisti(); };
-            Controls.Add(surgu); Controls.Add(yuzde); y += 32;
-            renk(Dil.T("Renk", "Color", "Farbe"), a.PencereZemini, TusAyar.PencereVarsayilan, v => a.CerceveRenk = v == TusAyar.PencereVarsayilan ? "" : v);
-            renk(Dil.T("Kenar rengi", "Border color", "Randfarbe"), a.KenarRenk, "#BFBFBF", v => a.KenarRenk = v);
-            etiket(Dil.T("Kenar kalınlığı (px)", "Border thickness (px)", "Randstärke (px)")); var nKalin = sayi(190, 0, 10, a.KenarKalin, v => a.KenarKalin = v); y += 32;
-            var btnVars = new Button { Text = Dil.T("Varsayılan renklere dön", "Restore default colors", "Standardfarben"), Location = new Point(190, y), Size = new Size(190, 28), FlatStyle = FlatStyle.System };
-            btnVars.Click += (o, e) => { foreach (var don in sifirlar) don(); nKalin.Value = 1; };
-            Controls.Add(btnVars); y += 34;
-            etiket(Dil.T("Pencere opaklığı", "Window opacity", "Fenster-Deckkraft"));
-            var surgu2 = new TrackBar { Location = new Point(182, y), AutoSize = false, Size = new Size(166, 28), Minimum = 4, Maximum = 20, SmallChange = 1, LargeChange = 1, TickStyle = TickStyle.None, Value = Math.Max(4, Math.Min(20, (int)Math.Round(a.Opaklik / 5.0))) };
-            var yuzde2 = new Label { Location = new Point(350, y + 3), AutoSize = true, Text = a.Opaklik + "%" };
-            surgu2.ValueChanged += (o, e) => { a.Opaklik = surgu2.Value * 5; yuzde2.Text = a.Opaklik + "%"; degisti(); };
-            Controls.Add(surgu2); Controls.Add(yuzde2); y += 40;
-            baslik(Dil.T("Davranış", "Behavior", "Verhalten"));
-            etiket(Dil.T("Kısayol (aç / gizle)", "Hotkey (show / hide)", "Tastenkürzel (ein / aus)"));
-            var txt = new TextBox { Location = new Point(190, y), Size = new Size(110, 26), ReadOnly = true, Text = a.Kisayol };
-            var sil = new Button { Text = "✕", Location = new Point(306, y), Size = new Size(30, 26), FlatStyle = FlatStyle.System }; y += 30;
-            lbl = new Label { Location = new Point(16, y), Size = new Size(370, 20), Tag = "sabit", ForeColor = Tema.Kirmizi }; y += 22;
-            Action<string> kis = v => { a.Kisayol = v; txt.Text = v; degisti(); lbl.Text = kisayolHata(); };
-            txt.KeyDown += (o, e) =>
-            {
-                e.SuppressKeyPress = true;
-                if (e.KeyCode == Keys.ControlKey || e.KeyCode == Keys.ShiftKey || e.KeyCode == Keys.Menu || e.KeyCode == Keys.LWin || e.KeyCode == Keys.RWin) return;
-                bool islevTusu = e.KeyCode >= Keys.F1 && e.KeyCode <= Keys.F24;
-                if (!e.Control && !e.Alt && !islevTusu) { lbl.Text = Dil.T("Ctrl ya da Alt ile birlikte basın", "Press together with Ctrl or Alt", "Zusammen mit Strg oder Alt drücken"); return; }
-                kis((e.Control ? "Ctrl+" : "") + (e.Alt ? "Alt+" : "") + (e.Shift ? "Shift+" : "") + e.KeyCode);
-            };
-            sil.Click += (o, e) => kis("");
-            Controls.AddRange(new Control[] { txt, sil, lbl });
-            menudeBaslik();
             kutu(Dil.T("Sayfa adlarını kapat", "Turn off page names", "Seitennamen abschalten"), () => a.AdlarGizli, v => a.AdlarGizli = v, 3);
-            {
-                Controls.Add(new Label { Text = Dil.T("Kapalıyken yeri", "Position when off", "Position, wenn aus"), Location = new Point(94, y + 3), AutoSize = true });
-                var yerSec = new ComboBox { Location = new Point(326, y - 1), Width = 140, DropDownStyle = ComboBoxStyle.DropDownList };
-                yerSec.Items.AddRange(new object[] { Dil.T("Olduğu yerde", "Stay in place", "Unverändert"), Dil.T("Sağ üst", "Top right", "Oben rechts"), Dil.T("Sol üst", "Top left", "Oben links"), Dil.T("Sağ alt", "Bottom right", "Unten rechts"), Dil.T("Sol alt", "Bottom left", "Unten links") });
-                yerSec.SelectedIndex = a.KapaliYer; yerSec.SelectedIndexChanged += (o, e) => { a.KapaliYer = yerSec.SelectedIndex; degisti(); }; Controls.Add(yerSec); y += 30;
-            }
-            etiket(Dil.T("Pencere ayarları kısayolu", "Hotkey: window settings", "Kürzel: Einstellungen")); kisaKutu(5, 326, y); y += 30;
             kutu(Dil.T("Hep üstte", "Always on top", "Immer oben"), () => a.Ustte, v => a.Ustte = v, 4);
-            kutu(Dil.T("Kısayolla farenin yanında aç", "Show at cursor (hotkey)", "Mit Kürzel am Mauszeiger öffnen"), () => a.Imlecte, v => a.Imlecte = v, 7);
+            kutu(Dil.T("Kısayolla farenin yanında aç", "Show at cursor (hotkey)", "Mit Kürzel am Mauszeiger"), () => a.Imlecte, v => a.Imlecte = v, 7);
             kutu(Dil.T("Boş tuşları gizle", "Hide unused keys", "Leere Tasten ausblenden"), () => a.BosGizle, v => a.BosGizle = v, 8);
             kutu(Dil.T("Fare çıkınca gizle", "Hide on leave", "Beim Verlassen ausblenden"), () => a.AyrilincaGizle, v => a.AyrilincaGizle = v, 9);
             kutu(Dil.T("Tuşa basınca gizle", "Hide on use", "Nach Tastendruck ausblenden"), () => a.KullanincaGizle, v => a.KullanincaGizle = v, 10);
-            ClientSize = new Size(474, y + 10);
-            Load += (o, e) => { Tema.Uygula(this); foreach (var h in hizalar) h(); lbl.Text = kisayolHata(); };
+            lbl = new Label { Location = new Point(12, 366), Size = new Size(292, 58), Tag = "sabit", ForeColor = Tema.Kirmizi }; kutuS.Controls.Add(lbl);
+
+            // Kısayollar: önce pencereninkiler, altında sayfalar
+            int yK = 0;
+            Action<string, Func<string>, Action<string>> satir = (t, al, yaz) =>
+            {
+                kaydirma.Controls.Add(new Label { Text = t, Location = new Point(8, yK + 3), Size = new Size(160, 20), AutoEllipsis = true, UseMnemonic = false });
+                kisaKutu(al, yaz, 170, yK); yK += 30;
+            };
+            Action<string, int> genel = (t, i) => satir(t, () => a.Kisa[i], v => a.Kisa[i] = v);
+            genel(Dil.T("Tuş penceresi aç / gizle", "Show / hide buttons", "Tasten ein / aus"), 6);
+            genel(Dil.T("Pencere ayarları", "Window settings", "Einstellungen"), 5);
+            genel(Dil.T("Çerçeve", "Frame", "Rahmen"), 0);
+            genel(Dil.T("Pencere düğmeleri", "Window buttons", "Fensterknöpfe"), 1);
+            genel(Dil.T("Arka plan", "Background", "Hintergrund"), 2);
+            genel(Dil.T("Sayfa adlarını kapat", "Turn off page names", "Seitennamen aus"), 3);
+            genel(Dil.T("Hep üstte", "Always on top", "Immer oben"), 4);
+            genel(Dil.T("Farenin yanında aç", "Show at cursor", "Am Mauszeiger"), 7);
+            genel(Dil.T("Boş tuşları gizle", "Hide unused keys", "Leere Tasten aus"), 8);
+            genel(Dil.T("Fare çıkınca gizle", "Hide on leave", "Beim Verlassen aus"), 9);
+            genel(Dil.T("Tuşa basınca gizle", "Hide on use", "Nach Druck aus"), 10);
+            kaydirma.Controls.Add(new Label { Text = Dil.T("Sayfalar", "Pages", "Seiten"), Location = new Point(8, yK + 8), AutoSize = true, Font = new Font("Segoe UI Semibold", 10f) }); yK += 36;
+            var adlar = a.SayfaAdlari();
+            for (int i = 0; i < adlar.Length; i++) { var bilgi = a.Bilgi(i); satir(adlar[i], () => bilgi.Kisayol, v => bilgi.Kisayol = v); }
+            kaydirma.AutoScroll = true;
+            Yerlesti = () => kaydirma.PerformLayout();
+            HandleCreated += (o, e) => { Tema.KoyuKaydirma(kaydirma); kaydirma.PerformLayout(); foreach (var h in hizalar) h(); lbl.Text = kisayolHata(); };
         }
 
         // "Ctrl+Shift+Q" → RegisterHotKey değerleri; geçersizse false
@@ -7193,7 +7210,7 @@ namespace Technoscope
             Font = new Font("Segoe UI", 9.5f);
             AutoScaleMode = AutoScaleMode.Dpi;
             AutoScaleDimensions = new SizeF(96f, 96f);
-            ClientSize = new Size(980, 668);
+            ClientSize = new Size(980, 698);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             var header = new Panel { Location = new Point(0, 0), Size = new Size(980, 118), BackColor = Koyu, Tag = "baslik" };
@@ -7285,6 +7302,17 @@ namespace Technoscope
                 };
                 altDuzen();
             };
+            // Sekmeler: başlığın altındaki her şey aşağı kayar
+            foreach (Control c in Controls) if (c.Top >= 120) c.Top += 30;
+            Func<string, int, int, string, Button> sekmeDugmesi = (yazi, x, en, adi) => { var b = new Button { Name = adi, Text = yazi, Location = new Point(x, 124), Size = new Size(en, 28), Tag = "sabit", FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand }; b.FlatAppearance.BorderColor = Tema.Kenar; Controls.Add(b); return b; };
+            tusPanel = p;
+            sekmeTus = sekmeDugmesi(Dil.T("Tuşlar", "Buttons", "Tasten"), 12, 150, "tusSekmesi");
+            sekmeAyar = sekmeDugmesi(Dil.T("Tuş penceresi ayarları", "Button window settings", "Tastenfenster-Einstellungen"), 166, 230, "ayarSekmesi");
+            sekmeTus.Click += (o, e) => { if (ayarPanel == null) return; SekmeSec(false); TuslarYenilendi(); };
+            sekmeAyar.Click += (o, e) => SekmeSec(true);
+            SekmeSec(false);
+            var olcekEski = olceklendi; olceklendi = () => { if (olcekEski != null) olcekEski(); if (ayarPanel != null) SekmeSec(true); };
+            ayarKutulariniYaz += () => { if (ayarPanel != null) SekmeSec(true); };
             vmixAdres = new Control[] { lblAdres, txtAdres }; lblAdres.Visible = txtAdres.Visible = A.Tus.Sayfa == 0;
             Shown += (o, e) => { if (Program.Dongu > 0) DonguTesti(); };
 
@@ -8165,7 +8193,7 @@ namespace Technoscope
         }
         DateTime sonHata;
 
-        void TusDegisti() { VmixMotor.Surum++; Kaydet(); GuncelleBoya(); }
+        void TusDegisti() { VmixMotor.Surum++; Kaydet(); GuncelleBoya(); if (KisayolImzasi() != kisayolImza) { kisayolImza = KisayolImzasi(); KisayolKur(); } }
 
         // Tuşların tamamı değişti (hazır ayar yüklendi ya da yedekten alındı): sekmeyi ve pencereyi yeniden yaz
         void TuslarYenilendi()
@@ -8441,9 +8469,9 @@ namespace Technoscope
                     var klasor = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Technoscope", "paket", Path.GetFileNameWithoutExtension(d.FileName));
                     var yeni = TusPaket.Oku(d.FileName, klasor);
                     yeni.Konum = A.Tus.Konum;   // pencerenin yeri bu bilgisayardaki gibi kalır
-                    if (tusAyarPencere != null) tusAyarPencere.Close();
                     yeni.VmixSabitle(); A.Tus = yeni;
                     TuslarYenilendi(); TusDegisti();
+                    if (ayarPanel != null) SekmeSec(true);
                     lblAltDurum.Text = Dil.T("Yedek yüklendi: ", "Restored: ", "Geladen: ") + Path.GetFileName(d.FileName);
                 }
                 catch (Exception ex) { MessageBox.Show(this, Dil.T("Yedek yüklenemedi: ", "Restore failed: ", "Laden fehlgeschlagen: ") + ex.Message, Baslik, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
@@ -8586,60 +8614,74 @@ namespace Technoscope
                 tusPencere.ProgramAc = SayfaProgramiAc;
                 tusPencere.KameraBuyut = KameraBuyut;
                 tusPencere.Birakildi = TusBirak;
-                tusPencere.BoyutDegisti = () => { if (tusAyarPencere != null) tusAyarPencere.BoyutYaz(); };
-                tusPencere.UstteDegisti = () => { if (tusAyarPencere != null) tusAyarPencere.UstteYaz(); };
+                tusPencere.BoyutDegisti = () => { if (ayarPanel != null) ayarPanel.BoyutYaz(); };
+                tusPencere.UstteDegisti = () => { if (ayarPanel != null) ayarPanel.UstteYaz(); };
                 tusPencere.FormClosed += (o, e) => tusPencere = null;
             }
             tusPencere.Ac(imlecte);
             TepsiSimgesi();
         }
 
-        TusPencereAyar tusAyarPencere;
+        // Ana penceredeki iki sekme: tuşlar ve tuş penceresi ayarları
+        TusPencereAyar ayarPanel; Panel tusPanel; Button sekmeTus, sekmeAyar;
         void TusAyarAc()
         {
-            if (tusAyarPencere != null) { tusAyarPencere.Close(); return; }   // aynı düğme kapatır
-            Func<string> uc = () => string.Join("|", A.Tus.Kisa);
-            string kis = uc();
-            tusAyarPencere = new TusPencereAyar(A.Tus, () => { if (uc() != kis) { kis = uc(); KisayolKur(); } TusDegisti(); if (tusPencere != null) tusPencere.Yenile(); }, () => kisayolHata);
-            tusAyarPencere.FormClosed += (o, e) => tusAyarPencere = null;
-            tusAyarPencere.TopMost = true;   // hep üstteki tuş penceresinin altında kalmasın
-            tusAyarPencere.StartPosition = FormStartPosition.Manual;
-            TusAyarYerlestir();
-            tusAyarPencere.Show(this);
-            TusAyarYerlestir();   // ekran ölçeğine göre boyu gösterilince değişebilir
+            if (!Visible || WindowState == FormWindowState.Minimized) AnaGoster();
+            Activate(); SekmeSec(true);
         }
-
-        // v6.10: ayar penceresi tuş penceresinin hemen yanında açılır (sağda yer yoksa solda); pencere kapalıysa panelin ortasında
-        void TusAyarYerlestir()
+        void SekmeSec(bool ayar)
         {
-            var f = tusAyarPencere;
-            bool yaninda = tusPencere != null && tusPencere.Visible && tusPencere.WindowState == FormWindowState.Normal;
-            var capa = yaninda ? tusPencere.Bounds : Bounds;
-            var ekran = Screen.FromRectangle(capa).WorkingArea;
-            int x, y;
-            if (!yaninda) { x = capa.X + (capa.Width - f.Width) / 2; y = capa.Y + (capa.Height - f.Height) / 2; }
-            else
+            if (ayarPanel != null) { Controls.Remove(ayarPanel); ayarPanel.Dispose(); ayarPanel = null; }
+            sekmeTus.BackColor = ayar ? Tema.Dugme : Tema.Mavi; sekmeTus.ForeColor = ayar ? Tema.Metin : Color.White;
+            sekmeAyar.BackColor = ayar ? Tema.Mavi : Tema.Dugme; sekmeAyar.ForeColor = ayar ? Color.White : Tema.Metin;
+            if (ayar)
             {
-                x = capa.Right + 8; y = capa.Y;
-                if (x + f.Width > ekran.Right) x = capa.Left - 8 - f.Width;
-                if (x < ekran.Left) x = capa.Right - f.Width - 24;   // iki yanda da yer yok (büyük ya da tam ekran): içinde, sağda
+                var f = new TusPencereAyar(A.Tus, () => { TusDegisti(); if (tusPencere != null) tusPencere.Yenile(); }, () => kisayolHata);
+                // Ana pencere büyütülmüş / Windows ölçeği açıksa sekme de aynı oranda
+                float o = bazIstemci.Width > 0 ? bazIstemci.Width / 980f * olcek : 1f;
+                if (bazIstemci.Width > 0) { f.Font = new Font(bazFont.FontFamily, bazFont.Size * olcek, bazFont.Style); YaziOlcekle(f, olcek); }
+                if (Math.Abs(o - 1f) > 0.005f) f.Scale(new SizeF(o, o));
+                Tema.Boya(f); f.BackColor = tusPanel.BackColor;
+                f.Location = tusPanel.Location;
+                ayarPanel = f; Controls.Add(f); f.Yerlesti();
             }
-            f.Location = new Point(Math.Max(ekran.Left, Math.Min(ekran.Right - f.Width, x)), Math.Max(ekran.Top, Math.Min(ekran.Bottom - f.Height, y)));
+            tusPanel.Visible = !ayar;
+        }
+        static void YaziOlcekle(Control c, float o)
+        {
+            foreach (Control x in c.Controls)
+            {
+                if (!x.Font.Equals(c.Font)) x.Font = new Font(x.Font.FontFamily, x.Font.Size * o, x.Font.Style);
+                YaziOlcekle(x, o);
+            }
         }
 
         // ---- Kısayol: her programdayken tuş penceresini açar / gizler ----
         [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, int mod, int tus);
         [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h, int id);
         const int KisayolNo = 0x7601; string kisayolHata = "";
-        void KisayolBirak() { try { if (IsHandleCreated) for (int i = 0; i < A.Tus.Kisa.Length; i++) UnregisterHotKey(Handle, KisayolNo + i); } catch { } }
+        const int SayfaKisayolNo = KisayolNo + 100;   // sayfa kısayolları: 100 + sayfa sırası
+        void KisayolBirak() { try { if (IsHandleCreated) { for (int i = 0; i < A.Tus.Kisa.Length; i++) UnregisterHotKey(Handle, KisayolNo + i); for (int i = 0; i < TusAyar.EnCokSayfa; i++) UnregisterHotKey(Handle, SayfaKisayolNo + i); } } catch { } }
         void KisayolKur()
         {
             int mod, tus; kisayolHata = ""; if (Demo) return;
             KisayolBirak();
-            var hepsi = A.Tus.Kisa;
-            for (int i = 0; i < hepsi.Length; i++)
-                if (TusPencereAyar.KisayolCoz(hepsi[i], out mod, out tus))
-                    try { if (!RegisterHotKey(Handle, KisayolNo + i, mod | 0x4000, tus)) kisayolHata = hepsi[i] + ": " + Dil.T("Bu kısayolu başka bir program kullanıyor", "Another program uses this hotkey", "Ein anderes Programm nutzt dieses Kürzel"); } catch { }
+            Action<string, int> kur = (k, no) =>
+            {
+                if (TusPencereAyar.KisayolCoz(k, out mod, out tus))
+                    try { if (!RegisterHotKey(Handle, no, mod | 0x4000, tus)) kisayolHata = k + ": " + Dil.T("Bu kısayolu başka bir program kullanıyor", "Another program uses this hotkey", "Ein anderes Programm nutzt dieses Kürzel"); } catch { }
+            };
+            for (int i = 0; i < A.Tus.Kisa.Length; i++) kur(A.Tus.Kisa[i], KisayolNo + i);
+            for (int i = 0; i < A.Tus.Sayfalar.Count; i++) kur(A.Tus.Bilgi(i).Kisayol, SayfaKisayolNo + i);
+        }
+        string kisayolImza;
+        string KisayolImzasi() { return string.Join("|", A.Tus.Kisa) + "#" + string.Join("|", Enumerable.Range(0, A.Tus.Sayfalar.Count).Select(i => A.Tus.Bilgi(i).Kisayol)); }
+        // Sayfa kısayolu: tuş penceresi o sayfada açılır; açıksa o sayfaya geçer
+        void SayfaKisayoluBasildi(int no)
+        {
+            if (no >= A.Tus.Sayfalar.Count) return;
+            A.Tus.Sayfa = no; TuslarYenilendi(); TusDegisti();
+            if (tusPencere == null || !tusPencere.Visible || tusPencere.WindowState == FormWindowState.Minimized) TusPencereAc(A.Tus.Imlecte); else tusPencere.Yenile();
         }
         // v14.0: sağ tık menülerinde (tuş penceresi ve saatin yanındaki simge) tikli ayar satırları, yanında kısayolu
         void AyarSatirlari(ContextMenuStrip menu, bool ustteEkle)
@@ -8682,11 +8724,12 @@ namespace Technoscope
             else if (i == 8) a.BosGizle = !a.BosGizle;
             else if (i == 9) a.AyrilincaGizle = !a.AyrilincaGizle;
             else if (i == 10) a.KullanincaGizle = !a.KullanincaGizle;
-            TusDegisti(); if (tusPencere != null) tusPencere.Yenile(); if (tusAyarPencere != null) tusAyarPencere.UstteYaz();
+            TusDegisti(); if (tusPencere != null) tusPencere.Yenile(); if (ayarPanel != null) ayarPanel.UstteYaz();
         }
         protected override void WndProc(ref Message m)
         {
             if (m.Msg == 0x0312 && m.WParam.ToInt32() >= KisayolNo && m.WParam.ToInt32() < KisayolNo + A.Tus.Kisa.Length) { KisayolBasildi(m.WParam.ToInt32() - KisayolNo); return; }
+            if (m.Msg == 0x0312 && m.WParam.ToInt32() >= SayfaKisayolNo && m.WParam.ToInt32() < SayfaKisayolNo + TusAyar.EnCokSayfa) { SayfaKisayoluBasildi(m.WParam.ToInt32() - SayfaKisayolNo); return; }
             base.WndProc(ref m);
         }
 
@@ -8813,7 +8856,7 @@ namespace Technoscope
                 adim++;
                 if (adim == 1) TusPencereAc();
                 else if (adim == 2) TusAyarAc();
-                else if (adim == 4) { if (Program.Dongu % 2 == 0 && tusAyarPencere != null) tusAyarPencere.Close(); }
+                else if (adim == 4) { if (Program.Dongu % 2 == 0) SekmeSec(false); }
                 else if (adim == 5) { z.Dispose(); Program.Dongu--; Program.Donen++; if (Program.Dongu == 0) { Close(); return; } Tema.Koyu = !Tema.Koyu; YenidenAc(); }
             };
             z.Start();
@@ -9373,6 +9416,8 @@ namespace Technoscope
                 kontrol(ikB.Al("0,0").Ikinci.No == 2, "İkinci görevdeki sayfa numarası sayfa taşınınca güncellenir");
                 kontrol(VmixMotor.Ikincisi(ikB.Al("0,1")) != null && !VmixMotor.IkinciOlur(new VmixTus { Tur = "komut", Gecis = "kayit" }) && !VmixMotor.IkinciOlur(new VmixTus())
                     && !TusAyar.Sigar(new VmixTus { Tur = "sayfa", Ikinci = new VmixTus { Tur = "ha" } }, false) && TusAyar.Sigar(new VmixTus { Tur = "ha", Ikinci = new VmixTus { Tur = "sayfa" } }, true), "İkinci görevin verilemeyeceği tuşlar");
+                var skA = new Ayar(); skA.Tus.SayfaSayisi(3); skA.Tus.Bilgi(2).Kisayol = "Ctrl+D3"; var skB = Ayar.Coz(skA.Satirlar()).Tus; skB.SayfaTasi(2, 1);
+                kontrol(skB.Bilgi(1).Kisayol == "Ctrl+D3" && skB.Bilgi(2).Kisayol == "", "Sayfa kısayolu kaydedilir, sayfayla birlikte taşınır");
                 var koA = new Ayar(); koA.Tus.KapaliYer = 4; kontrol(Ayar.Coz(koA.Satirlar()).Tus.KapaliYer == 4, "Kapalıyken alt köşe kaydedilir");
                 var siA = new Ayar(); siA.Tus.T["0,0"] = new VmixTus { Tur = "sistem", Gecis = "smetin", Giris = "a|b\r\nİyi %20" }; siA.Tus.T["0,1"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "Ctrl+Shift+S" };
                 var siB = Ayar.Coz(siA.Satirlar()).Tus;
