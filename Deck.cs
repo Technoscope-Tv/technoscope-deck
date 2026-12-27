@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("24.0.0.0")]
-[assembly: AssemblyFileVersion("24.0.0.0")]
+[assembly: AssemblyVersion("25.0.0.0")]
+[assembly: AssemblyFileVersion("25.0.0.0")]
 
 namespace Technoscope
 {
@@ -8726,8 +8726,21 @@ namespace Technoscope
             else if (i == 10) a.KullanincaGizle = !a.KullanincaGizle;
             TusDegisti(); if (tusPencere != null) tusPencere.Yenile(); if (ayarPanel != null) ayarPanel.UstteYaz();
         }
+        // v25.0: tuş boyutunu dışarıdan değiştirme (Stream Deck eklentisi). Yalnız aynı bilgisayardaki programlar pencere mesajı yollayabilir;
+        // wParam piksel farkıdır (+ büyütür, − küçültür).
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int RegisterWindowMessage(string ad);
+        static readonly int TusBoyMesaji = RegisterWindowMessage("TechnoscopeDeck.TusBoy");
+        void TusBoyDegistir(long fark)
+        {
+            int boy = (int)Math.Max(40, Math.Min(200, A.Tus.TusBoy + Math.Max(-160, Math.Min(160, fark))));
+            if (boy == A.Tus.TusBoy) return;
+            A.Tus.TusBoy = boy; TusDegisti();
+            if (tusPencere != null) tusPencere.Yenile();
+            if (ayarPanel != null) ayarPanel.BoyutYaz();
+        }
         protected override void WndProc(ref Message m)
         {
+            if (TusBoyMesaji != 0 && m.Msg == TusBoyMesaji) { TusBoyDegistir(m.WParam.ToInt64()); return; }
             if (m.Msg == 0x0312 && m.WParam.ToInt32() >= KisayolNo && m.WParam.ToInt32() < KisayolNo + A.Tus.Kisa.Length) { KisayolBasildi(m.WParam.ToInt32() - KisayolNo); return; }
             if (m.Msg == 0x0312 && m.WParam.ToInt32() >= SayfaKisayolNo && m.WParam.ToInt32() < SayfaKisayolNo + TusAyar.EnCokSayfa) { SayfaKisayoluBasildi(m.WParam.ToInt32() - SayfaKisayolNo); return; }
             base.WndProc(ref m);
