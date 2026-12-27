@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("21.0.0.0")]
-[assembly: AssemblyFileVersion("21.0.0.0")]
+[assembly: AssemblyVersion("22.0.0.0")]
+[assembly: AssemblyFileVersion("22.0.0.0")]
 
 namespace Technoscope
 {
@@ -1298,7 +1298,7 @@ namespace Technoscope
             if (t.Tur == "sistem") { if (!Sistem.Calistir(t, () => HataVer(yer))) HataVer(yer); Surum++; return; }
             if (t.Tur == "sayfa") { if (AnaForm.Etkin == null || !AnaForm.Etkin.SayfaGit(t)) HataVer(yer); Surum++; return; }
             if (t.Tur == "altyazi") { if (!CanliAltyazi.Bas(t.Gecis.Substring(3), t.Gecis == "ca_kayit" ? t.Ad : t.Giris)) HataVer(yer); Surum++; return; }
-            if (t.Tur == "cihaz") { if (!SesCihazi.Sec(t.Gecis == "cgiris", SesCihazi.Kimlik(t.Gecis == "cgiris", t.Giris, t.Ad), t.Sure)) HataVer(yer); Surum++; return; }
+            if (t.Tur == "cihaz") { if (!SesCihazi.Bas(t.Gecis == "cgiris", SesCihazi.Kimlik(t.Gecis == "cgiris", t.Giris, t.Ad), t.Sure)) HataVer(yer); Surum++; return; }
             if (t.Tur == "ses")
             {
                 var sorgular = MikSorgulari(t, Son);
@@ -1333,8 +1333,8 @@ namespace Technoscope
 
         // Kayıt / stream yalnız basılı tutunca başlar ve durur (yanlışlıkla basılmasın)
         public static bool BasiliIster(VmixTus t) { return t.Tur == "komut" && (t.Gecis == "kayit" || t.Gecis == "stream") || PanelTus.Tutulur(t) || t.Tur == "ha" && HomeAssistant.Tutulur(t.Giris); }
-        // İkinci görev: ilk görevi zaten basılı tutmayla çalışan tuşlarda (kayıt, stream, hazır ayar, kilit, garaj, ses cihazı) yoktur
-        public static bool IkinciOlur(VmixTus t) { return t != null && t.Tur != "" && t.Tur != "cihaz" && !BasiliIster(t); }
+        // İkinci görev: ilk görevi zaten basılı tutmayla çalışan tuşlarda (kayıt, stream, hazır ayar, kilit, garaj) yoktur
+        public static bool IkinciOlur(VmixTus t) { return t != null && t.Tur != "" && !BasiliIster(t); }
         public static VmixTus Ikincisi(VmixTus t) { return IkinciOlur(t) && t.Ikinci != null && t.Ikinci.Tur != "" ? t.Ikinci : null; }
         public static bool Durdurulur(VmixTus t, Durum s) { return t.Tur == "komut" && (t.Gecis == "kayit" && s.Kayit || t.Gecis == "stream" && StreamAcik(t, s)); }
         public static string DurdurSorgusu(VmixTus t) { return t.Gecis == "kayit" ? "?Function=StopRecording" : "?Function=StopStreaming" + StreamEki(t); }
@@ -2601,6 +2601,17 @@ namespace Technoscope
             var k = (IKural)new KuralSinifi(); bool ok = true;
             foreach (int r in rol == 1 ? new[] { 0, 1 } : rol == 2 ? new[] { 2 } : new[] { 0, 1, 2 }) ok &= k.VarsayilanYap(id, r) == 0;
             return ok;
+        }
+
+        // v22.0: tuşa basınca cihaz seçilir (susturulmuşsa açılır); zaten seçiliyse susturulur / açılır
+        public static bool Bas(bool giris, string id, int rol)
+        {
+            if (!Windows || id == "") return false;
+            Hazirla(); Yenile();
+            if (Durum(giris, id, rol) == 1) { bool oldu = SessizIslem(id, true) >= 0; Yenile(); return oldu; }
+            if (!Sec(giris, id, rol)) return false;
+            if (SessizOku(id) == 1) { SessizIslem(id, true); Yenile(); }
+            return true;
         }
 
         public static bool Sec(bool giris, string id, int rol)
@@ -4773,7 +4784,7 @@ namespace Technoscope
                 if ((DateTime.UtcNow - tutBas).TotalMilliseconds >= TutmaMs)
                 {
                     TutmaBitir(); basili = ""; bekleyen = null;
-                    if (!AnaForm.Demo) { if (t.Tur == "cihaz") SesCihazi.SessizDegistir(SesCihazi.Kimlik(t.Gecis == "cgiris", t.Giris, t.Ad)); else if (durdur) VmixMotor.Durdur(y, gorev); else VmixMotor.Bas(y, gorev); }
+                    if (!AnaForm.Demo) { if (t.Tur == "cihaz" && gorev == t) SesCihazi.SessizDegistir(SesCihazi.Kimlik(t.Gecis == "cgiris", t.Giris, t.Ad)); else if (durdur) VmixMotor.Durdur(y, gorev); else VmixMotor.Bas(y, gorev); }
                     if (Kullanildi != null && gorev.Tur != "sayfa" && !(gorev.Tur == "ha" && HomeAssistant.Kamera(gorev.Giris))) Kullanildi();
                 }
                 Tazele();
@@ -9337,7 +9348,7 @@ namespace Technoscope
                 kontrol(ikiTus.Giris == "a" && ikiTus.Ikinci != null && ikiTus.Ikinci.Tur == "sayfa" && ikiTus.Ikinci.No == 3 && ikiTus.Ikinci.Ikinci == null && VmixMotor.Ikincisi(ikiTus) == ikiTus.Ikinci, "İkinci görev kaydedilir ve kopyalanır");
                 ikB.SayfaTasi(2, 1); ikB.Sayfa = 2;
                 kontrol(ikB.Al("0,0").Ikinci.No == 2, "İkinci görevdeki sayfa numarası sayfa taşınınca güncellenir");
-                kontrol(VmixMotor.Ikincisi(ikB.Al("0,1")) == null && !VmixMotor.IkinciOlur(new VmixTus { Tur = "komut", Gecis = "kayit" }) && !VmixMotor.IkinciOlur(new VmixTus())
+                kontrol(VmixMotor.Ikincisi(ikB.Al("0,1")) != null && !VmixMotor.IkinciOlur(new VmixTus { Tur = "komut", Gecis = "kayit" }) && !VmixMotor.IkinciOlur(new VmixTus())
                     && !TusAyar.Sigar(new VmixTus { Tur = "sayfa", Ikinci = new VmixTus { Tur = "ha" } }, false) && TusAyar.Sigar(new VmixTus { Tur = "ha", Ikinci = new VmixTus { Tur = "sayfa" } }, true), "İkinci görevin verilemeyeceği tuşlar");
                 var koA = new Ayar(); koA.Tus.KapaliYer = 4; kontrol(Ayar.Coz(koA.Satirlar()).Tus.KapaliYer == 4, "Kapalıyken alt köşe kaydedilir");
                 var siA = new Ayar(); siA.Tus.T["0,0"] = new VmixTus { Tur = "sistem", Gecis = "smetin", Giris = "a|b\r\nİyi %20" }; siA.Tus.T["0,1"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "Ctrl+Shift+S" };
