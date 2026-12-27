@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("26.0.0.0")]
-[assembly: AssemblyFileVersion("26.0.0.0")]
+[assembly: AssemblyVersion("27.0.0.0")]
+[assembly: AssemblyFileVersion("27.0.0.0")]
 
 namespace Technoscope
 {
@@ -8910,7 +8910,7 @@ namespace Technoscope
             menu.Items.Add(Dil.T("Tuş penceresi aç / kapat", "Button window on / off", "Tastenfenster ein / aus"), null, (o, e) => TusPencereAcKapat(false));
             menu.Items.Add(Dil.T("Çıkış", "Exit", "Beenden"), null, (o, e) => { cikiliyor = true; Close(); });
             AyarSatirlari(menu, true);
-            tepsi = new NotifyIcon { Icon = Icon ?? SystemIcons.Application, Text = Baslik.Length < 64 ? Baslik : "Technoscope Deck", ContextMenuStrip = menu, Visible = true };
+            tepsi = new NotifyIcon { Icon = Icon ?? SystemIcons.Application, Text = "Deck", ContextMenuStrip = menu, Visible = true };
             tepsi.MouseClick += (o, e) =>
             {
                 if (e.Button != MouseButtons.Left) return;
