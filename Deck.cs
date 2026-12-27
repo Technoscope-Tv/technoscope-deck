@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("28.0.0.0")]
-[assembly: AssemblyFileVersion("28.0.0.0")]
+[assembly: AssemblyVersion("29.0.0.0")]
+[assembly: AssemblyFileVersion("29.0.0.0")]
 
 namespace Technoscope
 {
@@ -5530,6 +5530,23 @@ namespace Technoscope
 
         void KonumYaz() { if (yapisik != 0) return; string k = Left + "," + (Top - kayma); if (al().Konum != k) { al().Konum = k; kaydet(); } }
 
+        // v29.0: adlar kapalıyken başka monitöre taşındı: kayıtlı yer (adlar açıkkenki) o monitörde aynı yere alınır
+        Size acikBoyut;
+        void MonitorYaz()
+        {
+            var p = al().Konum.Split(','); int x, y;
+            var yeni = Screen.FromControl(this);
+            if (p.Length < 2 || !int.TryParse(p[0], out x) || !int.TryParse(p[1], out y)) { var a = yeni.WorkingArea; x = a.X + (a.Width - acikBoyut.Width) / 2; y = a.Y + (a.Height - acikBoyut.Height) / 2; }
+            var eski = Screen.FromRectangle(new Rectangle(new Point(x, y), acikBoyut));
+            if (p.Length >= 2 && eski.DeviceName == yeni.DeviceName) return;
+            var k = MonitoreTasi(new Point(x, y), eski.WorkingArea, yeni.WorkingArea, acikBoyut);
+            al().Konum = k.X + "," + k.Y; kaydet();
+        }
+        internal static Point MonitoreTasi(Point k, Rectangle eski, Rectangle yeni, Size boyut)
+        {
+            return new Point(Math.Max(yeni.X, Math.Min(yeni.Right - boyut.Width, yeni.X + k.X - eski.X)), Math.Max(yeni.Y, Math.Min(yeni.Bottom - boyut.Height, yeni.Y + k.Y - eski.Y)));
+        }
+
         public void Ac(bool imlecte)
         {
             icerdeydi = false; Kucultuldu = false; if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Yenile();
@@ -5593,7 +5610,7 @@ namespace Technoscope
             if (s) { izgara.FareCik(); ses.FareOynat(Kaydir(e, ses)); } else izgara.FareOynat(Kaydir(e, izgara));
             Cursor = s ? ses.Cursor : izgara.Cursor;
         }
-        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); if (e.Button == MouseButtons.Left) { bas = null; izgara.Tikla(); } izgara.FareBirak(); ses.FareBirak(); if (tut.HasValue) { tut = null; KonumYaz(); } if (tutKenar != 0) { tutKenar = 0; icerdeydi = false; if (yapisik == 0) al().Konum = Left + "," + (Top - kayma); kaydet(); Yansit(); } }
+        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); if (e.Button == MouseButtons.Left) { bas = null; izgara.Tikla(); } izgara.FareBirak(); ses.FareBirak(); if (tut.HasValue) { tut = null; if (yapisik != 0) MonitorYaz(); else KonumYaz(); } if (tutKenar != 0) { tutKenar = 0; icerdeydi = false; if (yapisik == 0) al().Konum = Left + "," + (Top - kayma); kaydet(); Yansit(); } }
         protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); izgara.FareCik(); if (uzerinde != 0) { uzerinde = 0; Yansit(); } }
         protected override void OnMouseWheel(MouseEventArgs e)
         {
@@ -5697,6 +5714,7 @@ namespace Technoscope
             int ust, ib; UstBant(boy, gen, out ust, out ib);
             int kameraGen = kameraId != "" && !buyuk ? (int)Math.Round(boy * KameraEni) : 0;
             int ek = SekmeDiz(a, gen + kameraGen, boy, ust, ib);
+            acikBoyut = new Size(gen, ek + (n == 0 ? h : h + sh + kn * 2 / 3));
             bool gizli = a.AdlarGizli;
             int yer = !buyuk && gizli ? a.KapaliYer : 0;
             if (yer != 0) gen = a.Cerceve ? Math.Max(w, (int)(330 * olcek)) : w;   // köşedeyken sayfa adları için yer ayrılmaz: tuşlar kenara dayanır
@@ -9467,6 +9485,8 @@ namespace Technoscope
                 kontrol(skB.Bilgi(1).Kisayol == "Ctrl+D3" && skB.Bilgi(2).Kisayol == "", "Sayfa kısayolu kaydedilir, sayfayla birlikte taşınır");
                 var koA = new Ayar(); koA.Tus.KapaliYer = 4; kontrol(Ayar.Coz(koA.Satirlar()).Tus.KapaliYer == 4, "Kapalıyken alt köşe kaydedilir");
                 var tekAd = "TechnoscopeDeck.Sinama." + Guid.NewGuid().ToString("N"); kontrol(AnaForm.TekKopyaAl(tekAd) && !AnaForm.TekKopyaAl(tekAd), "İkinci kopya anlaşılır");
+                kontrol(TusPencere.MonitoreTasi(new Point(100, 50), new Rectangle(0, 0, 1920, 1040), new Rectangle(1920, 0, 1280, 984), new Size(400, 300)) == new Point(2020, 50)
+                    && TusPencere.MonitoreTasi(new Point(1500, 700), new Rectangle(0, 0, 1920, 1040), new Rectangle(-1280, 0, 1280, 984), new Size(400, 300)) == new Point(-400, 684), "Tuş penceresi taşındığı monitörde kalır");
                 var siA = new Ayar(); siA.Tus.T["0,0"] = new VmixTus { Tur = "sistem", Gecis = "smetin", Giris = "a|b\r\nİyi %20" }; siA.Tus.T["0,1"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "Ctrl+Shift+S" };
                 var siB = Ayar.Coz(siA.Satirlar()).Tus;
                 kontrol(siB.Al("0,0").Giris == "a|b\r\nİyi %20" && Sistem.Kodlar(siB.Al("0,1").Giris).SequenceEqual(new[] { 0x11, 0x10, (int)Keys.S }) && Sistem.Kodlar("Ctrl").Count == 0 && Sistem.Adres("technoscope.tv") == "https://technoscope.tv"
