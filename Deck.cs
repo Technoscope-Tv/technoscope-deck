@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("18.0.0.0")]
-[assembly: AssemblyFileVersion("18.0.0.0")]
+[assembly: AssemblyVersion("19.0.0.0")]
+[assembly: AssemblyFileVersion("19.0.0.0")]
 
 namespace Technoscope
 {
@@ -5668,6 +5668,8 @@ namespace Technoscope
             int kameraGen = kameraId != "" && !buyuk ? (int)Math.Round(boy * KameraEni) : 0;
             int ek = SekmeDiz(a, gen + kameraGen, boy, ust, ib);
             bool gizli = a.AdlarGizli;
+            int yer = !buyuk && gizli ? a.KapaliYer : 0;
+            if (yer != 0) gen = a.Cerceve ? Math.Max(w, (int)(330 * olcek)) : w;   // köşedeyken sayfa adları için yer ayrılmaz: tuşlar kenara dayanır
             int fark = 0;
             if (gizli) { fark = ek - Tepe(); ek = Tepe(); seritBoy = 0; sayfaAlanlari.Clear(); }
             izgara.Bounds = new Rectangle(0, ek, w, h); ses.Bounds = new Rectangle(kn, ek + h - kn / 3, w - 2 * kn, sh);
@@ -5683,7 +5685,6 @@ namespace Technoscope
             }
             // Ekranın sağından taşacaksa pencere sola kayar; yeniden daralınca yerine döner.
             // Yalnız genişlik değişince: her yenilemede oynatılırsa pencere zıplar, kenara sürüklenemez
-            int yer = !buyuk && gizli ? a.KapaliYer : 0;
             if (!buyuk && yer == 0 && yapisik == 0 && Visible && boyut.Width != Width)
             {
                 var alan = Screen.FromControl(this).WorkingArea;
