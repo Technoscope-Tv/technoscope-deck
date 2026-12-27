@@ -91,6 +91,23 @@ jobs:
           if ($p.HasExited) { throw "Program kendiliğinden kapandı: $($p.ExitCode)" }
           "Açık, hata yok"
           Stop-Process -Id $p.Id -Force
+      - name: Tus boyu mesaji denemesi (gecici)
+        shell: pwsh
+        run: |
+          Add-Type -Name W -Namespace U -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern uint RegisterWindowMessage(string s); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);'
+          $d = Join-Path $env:APPDATA "Technoscope\Deck.txt"
+          function Boy { $s = Select-String -Path $d -Pattern '^T\|tusBoy\|(\d+)' | Select-Object -First 1; if ($s) { [int]$s.Matches[0].Groups[1].Value } else { 104 } }
+          $once = Boy
+          $p = Start-Process -FilePath ".\$env:EXE" -PassThru
+          Start-Sleep 8
+          $m = [U.W]::RegisterWindowMessage("TechnoscopeDeck.TusBoy")
+          [U.W]::PostMessage([IntPtr]0xffff, $m, [IntPtr]10, [IntPtr]::Zero) | Out-Null
+          Start-Sleep 3; $arti = Boy
+          [U.W]::PostMessage([IntPtr]0xffff, $m, [IntPtr](-5), [IntPtr]::Zero) | Out-Null
+          Start-Sleep 3; $eksi = Boy
+          Stop-Process -Id $p.Id -Force
+          "once=$once arti=$arti eksi=$eksi"
+          if ($arti -ne $once + 10 -or $eksi -ne $once + 5) { throw "Tus boyu degismedi" }
       - name: Tema değiştirme döngüsü
         shell: pwsh
         run: |
