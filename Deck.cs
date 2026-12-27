@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("27.0.0.0")]
-[assembly: AssemblyFileVersion("27.0.0.0")]
+[assembly: AssemblyVersion("28.0.0.0")]
+[assembly: AssemblyFileVersion("28.0.0.0")]
 
 namespace Technoscope
 {
@@ -7213,6 +7213,7 @@ namespace Technoscope
         {
             Etkin = this;
             Text = "Deck";
+            TekKopyaBekle();
             FormBorderStyle = FormBorderStyle.Sizable;
             MaximizeBox = true;
             if (Program.SonKonum.HasValue) { StartPosition = FormStartPosition.Manual; Location = Program.SonKonum.Value; }
@@ -8887,7 +8888,7 @@ namespace Technoscope
         }
 
         // v1.15: saatin yanındaki simge. Ana pencere gizliyken ya da tuş penceresi varken (v3.9) durur.
-        NotifyIcon tepsi; EventWaitHandle goster; System.Windows.Forms.Timer gosterSaat; bool cikiliyor;
+        NotifyIcon tepsi; bool cikiliyor;
         const string GosterAdi = "TechnoscopeDeck.Goster";
         // Yalnız kullanıcının çarpısı küçültür: güncelleme, Windows'un kapanması ve dil / tema yenilemesi kapatır
         internal static bool TepsiyeGider(CloseReason neden, bool secili, bool yeniliyor, bool cikis) { return secili && neden == CloseReason.UserClosing && !yeniliyor && !cikis; }
@@ -8895,12 +8896,6 @@ namespace Technoscope
         {
             Hide();
             TepsiSimgesi();
-            if (goster != null) return;
-            // Kısayol yeniden tıklanırsa ikinci bir program açılmaz, bu pencere gelir
-            goster = new EventWaitHandle(false, EventResetMode.AutoReset, GosterAdi);
-            gosterSaat = new System.Windows.Forms.Timer { Interval = 300 };
-            gosterSaat.Tick += (o, e) => { if (goster != null && goster.WaitOne(0)) AnaGoster(); };
-            gosterSaat.Start();
         }
         void TepsiSimgesi()
         {
@@ -8919,8 +8914,6 @@ namespace Technoscope
         }
         void TepsiKaldir()
         {
-            if (gosterSaat != null) { gosterSaat.Dispose(); gosterSaat = null; }
-            if (goster != null) { goster.Close(); goster = null; }
             if (tepsi != null && (tusPencere == null || cikiliyor)) { var menu = tepsi.ContextMenuStrip; tepsi.Visible = false; tepsi.Dispose(); tepsi = null; if (menu != null) BeginInvokeGuvenli(menu.Dispose); }
         }
         void BeginInvokeGuvenli(Action a) { if (IsHandleCreated && !IsDisposed) BeginInvoke(a); }   // menü kendi tıklaması bitmeden atılmasın
@@ -8929,11 +8922,41 @@ namespace Technoscope
             Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             Activate(); TepsiKaldir();
         }
-        // Saatin yanında duran program varsa onu öne getirir
-        internal static bool TepsidekiniGoster()
+        // v28.0: tek kopya. İlk açılan program işareti tutar; sonradan açılan, onu öne çağırıp kapanır
+        static EventWaitHandle tekKopya;
+        [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int islem);
+        internal static bool TekKopyaAl(string ad)
         {
-            try { using (var h = EventWaitHandle.OpenExisting(GosterAdi)) h.Set(); return true; }
-            catch { return false; }
+            bool ilk;
+            var h = new EventWaitHandle(false, EventResetMode.AutoReset, ad, out ilk);
+            if (ilk) tekKopya = h; else h.Close();
+            return ilk;
+        }
+        // Program açılırken: false dönerse ikinci kopyadır, kapanmalıdır. Güncellemenin açtığı yeni sürüm her zaman devam eder.
+        internal static bool IlkKopya(string[] args)
+        {
+            try
+            {
+                bool guncelleme = args.Contains("--eskisini-sil");
+                if (!guncelleme && args.Length > 0 && !args.Contains(WindowsBaslat.Arg)) return true;   // deneme kipleri
+                if (TekKopyaAl(GosterAdi)) return true;
+                if (guncelleme) { tekKopya = EventWaitHandle.OpenExisting(GosterAdi); return true; }
+                if (args.Length == 0)
+                {
+                    try { AllowSetForegroundWindow(-1); } catch { }
+                    using (var h = EventWaitHandle.OpenExisting(GosterAdi)) h.Set();
+                }
+                return false;
+            }
+            catch { return true; }
+        }
+        void TekKopyaBekle()
+        {
+            if (tekKopya == null) return;
+            var saat = new System.Windows.Forms.Timer { Interval = 300 };
+            saat.Tick += (o, e) => { if (tekKopya.WaitOne(0)) AnaGoster(); };
+            FormClosed += (o, e) => saat.Dispose();
+            saat.Start();
         }
 
         void YenidenAc()
@@ -9083,7 +9106,7 @@ namespace Technoscope
             }
             if (args.Length > 0 && args[0] == "--ekran") return EkranGoruntusu(args);
             if (args.Length > 1 && args[0] == "--dongu") Dongu = int.Parse(args[1]);
-            if (args.Length == 0 && AnaForm.TepsidekiniGoster()) return 0;
+            if (!AnaForm.IlkKopya(args)) return 0;
             int istenen = Dongu;
             Dil.Yukle(AnaForm.AyarDosyasi);
             try { if (Environment.OSVersion.Version.Major >= 6) SetProcessDPIAware(); } catch { }
@@ -9443,6 +9466,7 @@ namespace Technoscope
                 var skA = new Ayar(); skA.Tus.SayfaSayisi(3); skA.Tus.Bilgi(2).Kisayol = "Ctrl+D3"; var skB = Ayar.Coz(skA.Satirlar()).Tus; skB.SayfaTasi(2, 1);
                 kontrol(skB.Bilgi(1).Kisayol == "Ctrl+D3" && skB.Bilgi(2).Kisayol == "", "Sayfa kısayolu kaydedilir, sayfayla birlikte taşınır");
                 var koA = new Ayar(); koA.Tus.KapaliYer = 4; kontrol(Ayar.Coz(koA.Satirlar()).Tus.KapaliYer == 4, "Kapalıyken alt köşe kaydedilir");
+                var tekAd = "TechnoscopeDeck.Sinama." + Guid.NewGuid().ToString("N"); kontrol(AnaForm.TekKopyaAl(tekAd) && !AnaForm.TekKopyaAl(tekAd), "İkinci kopya anlaşılır");
                 var siA = new Ayar(); siA.Tus.T["0,0"] = new VmixTus { Tur = "sistem", Gecis = "smetin", Giris = "a|b\r\nİyi %20" }; siA.Tus.T["0,1"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "Ctrl+Shift+S" };
                 var siB = Ayar.Coz(siA.Satirlar()).Tus;
                 kontrol(siB.Al("0,0").Giris == "a|b\r\nİyi %20" && Sistem.Kodlar(siB.Al("0,1").Giris).SequenceEqual(new[] { 0x11, 0x10, (int)Keys.S }) && Sistem.Kodlar("Ctrl").Count == 0 && Sistem.Adres("technoscope.tv") == "https://technoscope.tv"
