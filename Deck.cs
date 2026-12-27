@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("31.0.0.0")]
-[assembly: AssemblyFileVersion("31.0.0.0")]
+[assembly: AssemblyVersion("32.0.0.0")]
+[assembly: AssemblyFileVersion("32.0.0.0")]
 
 namespace Technoscope
 {
@@ -2406,9 +2406,8 @@ namespace Technoscope
             paket.Click += (o, e) =>
             {
                 var m = new ContextMenuStrip(); m.Items.Add(Dil.T("Klasör…", "Folder…", "Ordner…"), null, (x, y) => dene(klasorSec)); m.Items.Add(Dil.T("Stream Deck ikon paketi…", "Stream Deck icon pack…", "Stream-Deck-Symbolpaket…"), null, (x, y) => dene(paketSec));
-                m.Items.Add(new ToolStripSeparator());
+                if (LogoKitap.Ekliler().Count > 0) m.Items.Add(new ToolStripSeparator());
                 foreach (var k in LogoKitap.Ekliler()) { var kk = k; m.Items.Add((Dil.T("Listeden çıkar: ", "Remove from list: ", "Aus Liste entfernen: ") + k.Ad).Replace("&", "&&"), null, (x, y) => dene(() => { LogoKitap.Cikar(kk); yukle(); goster(); })); }
-                foreach (var k in LogoKitap.GeriGelecekler()) { var kk = k; m.Items.Add((Dil.T("Geri getir: ", "Bring back: ", "Zurückholen: ") + k.Key).Replace("&", "&&"), null, (x, y) => dene(() => { foreach (var c in kk.Value) LogoKitap.GeriGetir(c); yukle(); goster(); })); }
                 m.Show(paket, new Point(0, paket.Height));
             };
             Controls.AddRange(new Control[] { ara, lblRenk, cmbRenk, raf, kaydirma, ad, kendi, paket, kaldir, vazgec }); CancelButton = vazgec; ActiveControl = ara;
