@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -22,8 +23,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("36.0.0.0")]
-[assembly: AssemblyFileVersion("36.0.0.0")]
+[assembly: AssemblyVersion("37.0.0.0")]
+[assembly: AssemblyFileVersion("37.0.0.0")]
 
 namespace Technoscope
 {
@@ -1002,7 +1003,7 @@ namespace Technoscope
             new[] { "altyazi", "ca_buyut", "" }, new[] { "altyazi", "ca_kucult", "" }, new[] { "altyazi", "ca_alt", "" }, new[] { "altyazi", "ca_ust", "" }, new[] { "altyazi", "ca_ara", "" },
             new[] { "altyazi", "ca_orijinal", "" }, new[] { "altyazi", "ca_kaynak", "" }, new[] { "altyazi", "ca_takip", "" }, new[] { "altyazi", "ca_kilit", "" }, new[] { "altyazi", "ca_temizle", "" },
             new[] { "cihaz", "cgiris", "" }, new[] { "cihaz", "ccikis", "" },
-            new[] { "ha", "varlik", "" },
+            new[] { "ha", "varlik", "" }, new[] { "ha", "betik", "" }, new[] { "ha", "gosterge", "" }, new[] { "ha", "arti", "" }, new[] { "ha", "eksi", "" }, new[] { "ha", "lamba", "" },
             new[] { "sensor", "tek", "" }, new[] { "sensor", "buyuk", "" }, new[] { "sensor", "liste", "" },
             // Stream Deck'in kendi eylemleri (vMix gerekmez)
             new[] { "sistem", "sprogram", "" }, new[] { "sistem", "sdosya", "" }, new[] { "sistem", "sweb", "" }, new[] { "sistem", "skisayol", "" }, new[] { "sistem", "smetin", "" }, new[] { "sistem", "slogo", "" },
@@ -1019,7 +1020,12 @@ namespace Technoscope
         {
             if (PanelTus.Ad(id) != null) return "Panel: " + PanelTus.UzunAd(id);
             if (id.StartsWith("ca_")) return CanliAltyazi.UzunAd(id.Substring(3));
-            if (id == "varlik") return "Home Assistant";
+            if (id == "varlik") return Dil.T("Aç / kapat", "On / off", "Ein / aus");
+            if (id == "betik") return Dil.T("Aç / kapat, iki betikle", "On / off with two scripts", "Ein / aus mit zwei Skripten");
+            if (id == "gosterge") return Dil.T("Gösterge", "Display", "Anzeige");
+            if (id == "arti") return Dil.T("Değer artır (+)", "Increase value (+)", "Wert erhöhen (+)");
+            if (id == "eksi") return Dil.T("Değer azalt (−)", "Decrease value (−)", "Wert verringern (−)");
+            if (id == "lamba") return Dil.T("DMX Lamba seçimi (1, 2, ikisi)", "DMX lamp select (1, 2, both)", "DMX-Lampe wählen (1, 2, beide)");
             if (id == "tek") return Dil.T("Tek değer", "Single value", "Ein Wert");
             if (id == "buyuk") return Dil.T("Tek değer, adsız (büyük)", "Single value, no name (large)", "Ein Wert ohne Namen (groß)");
             if (id == "liste") return Dil.T("Liste", "List", "Liste");
@@ -1293,12 +1299,19 @@ namespace Technoscope
         {
             if (t.Tur == "sensor") return;
             if (t.Tur == "panel") { if (!PanelTus.Bas(t)) HataVer(yer); Surum++; return; }
-            if (t.Tur == "ha" && HomeAssistant.Kamera(t.Giris))
+            if (t.Tur == "ha" && t.Gecis == "varlik" && HomeAssistant.Kamera(t.Giris))
             {
                 if (!HomeAssistant.Ayarli || AnaForm.Etkin == null) HataVer(yer); else AnaForm.Etkin.KameraGoster(t.Giris, t.Yazi);
                 Surum++; return;
             }
-            if (t.Tur == "ha") { HomeAssistant.Bas(t.Giris, () => HataVer(yer)); Surum++; return; }
+            if (t.Tur == "ha")
+            {
+                if (t.Gecis == "lamba") HomeAssistant.LambaSec();
+                else if (t.Gecis == "betik") HomeAssistant.BetikBas(t.Giris, () => HataVer(yer));
+                else if (t.Gecis == "arti" || t.Gecis == "eksi") HomeAssistant.Degistir(t.Giris, t.Gecis == "arti" ? 1 : -1, t.Sure, () => HataVer(yer));
+                else if (t.Gecis != "gosterge") HomeAssistant.Bas(t.Giris, () => HataVer(yer));
+                Surum++; return;
+            }
             if (t.Tur == "sistem") { if (!Sistem.Calistir(t, () => HataVer(yer))) HataVer(yer); Surum++; return; }
             if (t.Tur == "sayfa") { if (AnaForm.Etkin == null || !AnaForm.Etkin.SayfaGit(t)) HataVer(yer); Surum++; return; }
             if (t.Tur == "altyazi") { if (!CanliAltyazi.Bas(t.Gecis.Substring(3), t.Gecis == "ca_kayit" ? t.Ad : t.Giris)) HataVer(yer); Surum++; return; }
@@ -1336,7 +1349,7 @@ namespace Technoscope
         }
 
         // Kayıt / stream yalnız basılı tutunca başlar ve durur (yanlışlıkla basılmasın)
-        public static bool BasiliIster(VmixTus t) { return t.Tur == "komut" && (t.Gecis == "kayit" || t.Gecis == "stream") || PanelTus.Tutulur(t) || t.Tur == "ha" && HomeAssistant.Tutulur(t.Giris); }
+        public static bool BasiliIster(VmixTus t) { return t.Tur == "komut" && (t.Gecis == "kayit" || t.Gecis == "stream") || PanelTus.Tutulur(t) || t.Tur == "ha" && t.Gecis == "varlik" && HomeAssistant.Tutulur(t.Giris); }
         // İkinci görev: ilk görevi zaten basılı tutmayla çalışan tuşlarda (kayıt, stream, hazır ayar, kilit, garaj) yoktur
         public static bool IkinciOlur(VmixTus t) { return t != null && t.Tur != "" && !BasiliIster(t); }
         public static VmixTus Ikincisi(VmixTus t) { return IkinciOlur(t) && t.Ikinci != null && t.Ikinci.Tur != "" ? t.Ikinci : null; }
@@ -4860,7 +4873,7 @@ namespace Technoscope
             bekleyen = null; if (tutYer == "" && basili == "") return;
             TutmaBitir(); basili = ""; Tazele();
         }
-        static bool Basilmaz(VmixTus t) { return Sistem.YalnizLogo(t) || t != null && t.Tur == "sensor"; }   // yalnız gösterir
+        static bool Basilmaz(VmixTus t) { return Sistem.YalnizLogo(t) || t != null && (t.Tur == "sensor" || t.Tur == "ha" && t.Gecis == "gosterge"); }   // yalnız gösterir
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
@@ -5092,7 +5105,7 @@ namespace Technoscope
             if (!bos && t.Tur == "sensor") { int sen = 1, sboy = 1; if (TusAyar.ListeMi(t)) { var p = yer.Split(','); a.Alan(int.Parse(p[0]), int.Parse(p[1]), out sen, out sboy); } SensorCiz(g, t, r, r.Width / (sen + Ara * (sen - 1)), secili); return; }
             var dis = r; float h = Math.Max(1f, r.Width * Halka); r.Inflate(-h, -h);   // halka tuşun içinde
             float k = r.Width / 144f; Color serit = Color.FromArgb(90, 90, 96), kirmizi = Color.FromArgb(214, 32, 24);
-            string ust = "", isim = "", simge = "", buyukYazi = ""; bool cizgili = false; Color isimRenk = Color.White; Image resim = null; bool ikon = false, buyuk = false, logoResim = false, programSimge = false; Image kapak = null;
+            string ust = "", isim = "", simge = "", buyukYazi = ""; int isaret = 0; bool cizgili = false; Color isimRenk = Color.White; Image resim = null; bool ikon = false, buyuk = false, logoResim = false, programSimge = false; Image kapak = null;
             Color zemin = bos && a.ArkaPlan && ColorTranslator.FromHtml(a.Zemin).GetBrightness() > 0.5f ? Color.FromArgb(205, 211, 219) : Color.Black;   // açık pencerede boş tuş da açık
             if (!bos && t.GirisIster)
             {
@@ -5222,21 +5235,40 @@ namespace Technoscope
                 if (d >= 0) zemin = d == 1 ? Color.FromArgb(200, 36, 30) : Color.FromArgb(27, 128, 56);
                 else { ust = "Voicemeeter?"; isimRenk = Color.FromArgb(255, 170, 70); }
             }
-            else if (!bos && t.Tur == "ha")
+            else if (!bos && t.Tur == "ha" && (t.Gecis == "varlik" || t.Gecis == "betik"))
             {
-                var v = HomeAssistant.Bak(t.Giris);
+                var id = HomeAssistant.Ilk(t.Giris); var v = HomeAssistant.Bak(id);
                 // Kamera tuşu öbür tuşlar gibi durur: mavi zemin, üstte "KAMERA"
-                if (HomeAssistant.Kamera(t.Giris)) { zemin = Color.FromArgb(46, 110, 220); ust = Dil.T("KAMERA", "CAMERA", "KAMERA"); }
+                if (HomeAssistant.Kamera(id)) { zemin = Color.FromArgb(46, 110, 220); ust = Dil.T("KAMERA", "CAMERA", "KAMERA"); }
                 // Ad kutusu boşsa tuşta yazı olmaz
                 isim = t.Giris == "" ? Dil.T("Cihaz seç", "Choose device", "Gerät wählen") : t.Yazi.Trim();
                 if (t.Giris == "" || !HomeAssistant.Ayarli) isimRenk = Color.FromArgb(255, 170, 70);
-                if (v != null && !HomeAssistant.Durumsuz(t.Giris))
+                if (v != null && !HomeAssistant.Durumsuz(id))
                 {
-                    bool kilit = HomeAssistant.Alan(t.Giris) == "lock", perde = HomeAssistant.Alan(t.Giris) == "cover", on = HomeAssistant.Acik(v.Durum);
+                    bool kilit = HomeAssistant.Alan(id) == "lock", perde = HomeAssistant.Alan(id) == "cover", on = HomeAssistant.Acik(v.Durum);
                     ust = v.Durum == "unavailable" || v.Durum == "unknown" ? Dil.T("YOK", "UNAVAILABLE", "FEHLT") : kilit ? (v.Durum == "locked" ? Dil.T("KİLİTLİ", "LOCKED", "VERRIEGELT") : Dil.T("KİLİT AÇIK", "UNLOCKED", "OFFEN"))
-                        : perde || HomeAssistant.Alan(t.Giris) == "automation" ? (on ? Dil.T("AÇIK", perde ? "OPEN" : "ON", perde ? "OFFEN" : "AN") : Dil.T("KAPALI", perde ? "CLOSED" : "OFF", perde ? "ZU" : "AUS")) : on ? Dil.T("AÇIK", "ON", "AN") : Dil.T("KAPALI", "OFF", "AUS");
+                        : perde || HomeAssistant.Alan(id) == "automation" ? (on ? Dil.T("AÇIK", perde ? "OPEN" : "ON", perde ? "OFFEN" : "AN") : Dil.T("KAPALI", perde ? "CLOSED" : "OFF", perde ? "ZU" : "AUS")) : on ? Dil.T("AÇIK", "ON", "AN") : Dil.T("KAPALI", "OFF", "AUS");
                     // Açık yeşil, kapalı kırmızı; ulaşılamayan cihaz siyah kalır
                     if (v.Durum != "unavailable" && v.Durum != "unknown") zemin = on ? Color.FromArgb(27, 128, 56) : Color.FromArgb(200, 36, 30);
+                }
+            }
+            else if (!bos && t.Tur == "ha" && t.Gecis == "lamba")
+            {
+                zemin = Color.FromArgb(46, 110, 220); ust = t.Yazi.Trim() != "" ? t.Yazi.Trim() : "DMX LAMBA"; buyukYazi = HomeAssistant.LambaAdi;
+            }
+            else if (!bos && t.Tur == "ha")
+            {
+                // Gösterge ve +/−: üstte ad, ortada değer; bilinmiyorsa gri
+                bool ayarTusu = t.Gecis != "gosterge";
+                var id = ayarTusu ? HomeAssistant.Hedefler(t.Giris)[0] : HomeAssistant.Ilk(t.Giris);
+                if (id == "") { isim = Dil.T("Cihaz seç", "Choose device", "Gerät wählen"); isimRenk = Color.FromArgb(255, 170, 70); }
+                else
+                {
+                    buyukYazi = HomeAssistant.Deger(id);
+                    zemin = buyukYazi == "--" ? Color.FromArgb(60, 60, 66) : Color.FromArgb(46, 110, 220);
+                    ust = t.Yazi.Trim();
+                    if (ayarTusu && HomeAssistant.Parcalar(t.Giris).Length > 1) ust = (ust + " " + HomeAssistant.LambaAdi).Trim();
+                    if (ayarTusu) isaret = t.Gecis == "arti" ? 1 : -1;
                 }
             }
             else if (!bos && t.Tur == "panel")
@@ -5270,7 +5302,7 @@ namespace Technoscope
             }
             // v1.7: kendi resmi hangi tür tuşta olursa olsun tamamını kaplar; yazılan ad altta, tuşun durumu renkli çerçevede kalır
             // Home Assistant tuşunda saydam simge büyütülmez: ev işareti gibi ortada durur, açık / kapalı rengi tüm tuşta görünür
-            bool haSimge = !bos && t.Tur == "ha" && TusLogo.Saydam(t.Ad);
+            bool haSimge = !bos && t.Tur == "ha" && (t.Gecis == "varlik" || t.Gecis == "betik") && TusLogo.Saydam(t.Ad);
             bool kendiResim = !bos && !haSimge && !t.GirisIster && (t.Tur != "islev" || logoResim) && TusLogo.Kaplar(t.Ad);
             if (kendiResim) { kapak = TusLogo.Al(t.Ad); ust = ""; isimRenk = Color.White; isim = t.Tur == "islev" ? (t.Sure > 0 ? t.Sure + " ms" : "") : t.Yazi.Trim(); }
             if (isim == Sistem.AdYok) isim = "";
@@ -5311,8 +5343,17 @@ namespace Technoscope
                         else g.DrawImage(logo, yer2);
                     }
                     else if (buyukYazi != "")
-                        using (var f = new Font("Arial", 68 * k, FontStyle.Bold, GraphicsUnit.Pixel)) using (var of3 = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                            g.DrawString(buyukYazi, f, Brushes.White, new RectangleF(r.X, r.Y + 28 * k, r.Width, 82 * k), of3);
+                        using (var of3 = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                        {
+                            float py = 68; var f = new Font("Arial", py * k, FontStyle.Bold, GraphicsUnit.Pixel);
+                            while (py > 24 && g.MeasureString(buyukYazi, f, 10000, of3).Width > r.Width - 6 * k) { f.Dispose(); py -= 2; f = new Font("Arial", py * k, FontStyle.Bold, GraphicsUnit.Pixel); }
+                            using (f) g.DrawString(buyukYazi, f, Brushes.White, new RectangleF(r.X, r.Y + 28 * k, r.Width, 82 * k), of3);
+                            if (isaret != 0) using (var p = new Pen(Color.White, 8 * k) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
+                            {
+                                g.DrawLine(p, r.X + 56 * k, r.Y + 124 * k, r.X + 88 * k, r.Y + 124 * k);
+                                if (isaret > 0) g.DrawLine(p, r.X + 72 * k, r.Y + 108 * k, r.X + 72 * k, r.Y + 140 * k);
+                            }
+                        }
                     else if (simge != "")
                     {
                         CanliAltyazi.Ikon(g, simge, r, k);
@@ -6427,8 +6468,8 @@ namespace Technoscope
     static class HomeAssistant
     {
         public static string Adres = "", Anahtar = "";   // anahtar yalnız bu Windows kullanıcısının açabileceği biçimde saklanır
-        public class Varlik { public string Id = "", Ad = "", Durum = ""; public override string ToString() { return (Ad == "" ? Id : Ad) + "  ·  " + Alan(Id); } }
-        public static readonly string[] Alanlar = { "light", "switch", "input_boolean", "fan", "scene", "script", "automation", "button", "input_button", "cover", "lock", "media_player", "vacuum", "climate", "humidifier", "siren", "camera" };
+        public class Varlik { public string Id = "", Ad = "", Durum = "", Birim = "", Adim = "", EnAz = "", EnCok = ""; public override string ToString() { return (Ad == "" ? Id : Ad) + "  ·  " + Alan(Id); } }
+        public static readonly string[] Alanlar = { "light", "switch", "input_boolean", "fan", "scene", "script", "automation", "button", "input_button", "cover", "lock", "media_player", "vacuum", "climate", "humidifier", "siren", "camera", "sensor", "number", "input_number", "input_datetime" };
         public static string Alan(string id) { int i = (id ?? "").IndexOf('.'); return i < 0 ? "" : id.Substring(0, i); }
         public static bool Ayarli { get { return Adres != "" && Anahtar != ""; } }
         // Kilit ve perde / garaj kapısı yanlışlıkla açılmasın: basılı tutulur
@@ -6543,7 +6584,8 @@ namespace Technoscope
         static Varlik Oku(object o)
         {
             var oz = Json.Al(o, "attributes") as Dictionary<string, object>; object ad = null; if (oz != null) oz.TryGetValue("friendly_name", out ad);
-            return new Varlik { Id = Json.Yazi(o, "entity_id") ?? "", Ad = Convert.ToString(ad) ?? "", Durum = Json.Yazi(o, "state") ?? "" };
+            Func<string, string> al = k => { object v = null; if (oz != null) oz.TryGetValue(k, out v); return Convert.ToString(v, CultureInfo.InvariantCulture) ?? ""; };
+            return new Varlik { Id = Json.Yazi(o, "entity_id") ?? "", Ad = Convert.ToString(ad) ?? "", Durum = Json.Yazi(o, "state") ?? "", Birim = al("unit_of_measurement"), Adim = al("step"), EnAz = al("min"), EnCok = al("max") };
         }
         // Cihazların kendi ayar / bilgi anahtarları (otomatik güncelleme, otomatik kapanma…) ve gizlenenler listede çıkmaz.
         // Bu bilgi yalnız websocket'teki varlık kaydında var; alınamazsa liste süzülmeden gösterilir.
@@ -6637,6 +6679,128 @@ namespace Technoscope
             {
                 try { bool degisti = false; foreach (var id in idler) degisti |= Sor(a, k, id); if (degisti) VmixMotor.Surum++; }
                 finally { Interlocked.Exchange(ref soruyor, 0); }
+            });
+        }
+        // ---- İki betikli aç/kapat, gösterge, +/− ve DMX Lamba tuşları. Tuşun Giris'i: kimlikler ";" ile
+        public static string[] Parcalar(string giris) { return (giris ?? "").Split(';'); }
+        public static string Ilk(string giris) { return Parcalar(giris)[0]; }
+        public static string ParcaYaz(string giris, int no, string deger)
+        {
+            var l = Parcalar(giris).ToList(); while (l.Count <= no) l.Add("");
+            l[no] = deger; while (l.Count > 1 && l[l.Count - 1] == "") l.RemoveAt(l.Count - 1);
+            return string.Join(";", l);
+        }
+        // Bir işlevin cihaz listesinde hangi tür cihazlar çıkar
+        public static bool Uyar(string gecis, string id)
+        {
+            var a = Alan(id);
+            if (gecis == "gosterge") return a == "sensor" || a == "number" || a == "input_number";
+            if (gecis == "arti" || gecis == "eksi") return a == "number" || a == "input_number" || a == "input_datetime";
+            return a != "sensor" && a != "number" && a != "input_number" && a != "input_datetime";
+        }
+        // DMX: +/− tuşlarının hangi lambayı değiştireceği (1, 2, 3 = ikisi)
+        public static int Lamba = 1;
+        public static void LambaSec() { Lamba = Lamba % 3 + 1; }
+        public static string LambaAdi { get { return Lamba == 3 ? "1+2" : Lamba.ToString(); } }
+        public static string[] Hedefler(string giris)
+        {
+            var p = Parcalar(giris); if (p.Length < 2 || p[1] == "") return new[] { p[0] };
+            return Lamba == 3 ? new[] { p[0], p[1] } : new[] { p[Lamba - 1] };
+        }
+        static double Sayi(string s, double yoksa) { double d; return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : yoksa; }
+        // Sayı ya da saat ("07:30:00", gece yarısından dakika olarak)
+        public static bool DegerOku(string id, string durum, out double v)
+        {
+            v = 0;
+            if (Alan(id) == "input_datetime")
+            {
+                var m = Regex.Match(durum ?? "", @"(\d{1,2}):(\d{2})(:\d{2})?$");
+                if (!m.Success) return false;
+                v = int.Parse(m.Groups[1].Value) * 60 + int.Parse(m.Groups[2].Value); return true;
+            }
+            return double.TryParse(durum, NumberStyles.Float, CultureInfo.InvariantCulture, out v);
+        }
+        public static string DegerYazi(string id, double v, string birim)
+        {
+            if (Alan(id) == "input_datetime") return ((int)v / 60).ToString("00") + ":" + ((int)v % 60).ToString("00");
+            var s = Math.Round(v, 1).ToString("0.#", CultureInfo.CurrentCulture);
+            return birim == "°C" || birim == "°F" ? s + "°" : s + birim;
+        }
+        // Bir basışta yeni değer: saat 5 dakika, input_number kendi adımı, DMX 5; tuşta adım yazılıysa o
+        public static double Yeni(Varlik v, double simdi, int yon, int adim)
+        {
+            bool saat = Alan(v.Id) == "input_datetime";
+            double a = adim > 0 ? adim : saat ? 5 : Alan(v.Id) == "input_number" ? Sayi(v.Adim, 1) : 5;
+            double y = simdi + yon * a;
+            if (saat) return (y % 1440 + 1440) % 1440;
+            return Math.Round(Math.Min(Sayi(v.EnCok, 255), Math.Max(Sayi(v.EnAz, 0), y)), 2);
+        }
+        public static KeyValuePair<string, string> DegerIstegi(string id, double v)
+        {
+            var e = "{\"entity_id\":\"" + id.Replace("\\", "").Replace("\"", "") + "\",";
+            if (Alan(id) == "input_datetime") return new KeyValuePair<string, string>("input_datetime/set_datetime", e + "\"time\":\"" + DegerYazi(id, v, "") + ":00\"}");
+            return new KeyValuePair<string, string>(Alan(id) + "/set_value", e + "\"value\":" + v.ToString(CultureInfo.InvariantCulture) + "}");
+        }
+        // Art arda basışta Home Assistant'ın eski değeri döndürmesi basışı yutmasın: son gönderilen 3 saniye esas alınır
+        static readonly Dictionary<string, KeyValuePair<double, DateTime>> gonderilen = new Dictionary<string, KeyValuePair<double, DateTime>>();
+        static readonly object gonderKilidi = new object();
+        static bool Bekleyen(string id, out double v)
+        {
+            lock (gonderilen)
+            {
+                KeyValuePair<double, DateTime> x; v = 0;
+                if (!gonderilen.TryGetValue(id, out x) || (DateTime.UtcNow - x.Value).TotalSeconds > 3) return false;
+                v = x.Key; return true;
+            }
+        }
+        // Tuşta yazan değer; bilinmiyorsa "--"
+        public static string Deger(string id)
+        {
+            var x = Bak(id); double v;
+            if (x == null || x.Durum == "unavailable" || x.Durum == "unknown") return "--";
+            if (Bekleyen(id, out v)) return DegerYazi(id, v, x.Birim);
+            return DegerOku(id, x.Durum, out v) ? DegerYazi(id, v, x.Birim) : x.Durum;
+        }
+        public static void Degistir(string giris, int yon, int adim, Action hata)
+        {
+            var idler = Hedefler(giris);
+            if (!Ayarli || idler[0] == "") { hata(); return; }
+            string a = Adres, k = Anahtar;
+            ThreadPool.QueueUserWorkItem(o =>
+            {
+                try
+                {
+                    lock (gonderKilidi)
+                        foreach (var id in idler)
+                        {
+                            var x = Oku(Json.Coz(Istek(a, k, "/api/states/" + Uri.EscapeDataString(id), null)));
+                            lock (durumlar) durumlar[id] = x;
+                            double v; if (!Bekleyen(id, out v) && !DegerOku(id, x.Durum, out v)) { hata(); continue; }
+                            v = Yeni(x, v, yon, adim);
+                            var i = DegerIstegi(id, v);
+                            Istek(a, k, "/api/services/" + i.Key, i.Value);
+                            lock (gonderilen) gonderilen[id] = new KeyValuePair<double, DateTime>(v, DateTime.UtcNow);
+                            VmixMotor.Surum++;
+                        }
+                }
+                catch { hata(); }
+            });
+        }
+        // Giris: "durum cihazı;açma betiği;kapatma betiği"
+        public static void BetikBas(string giris, Action hata)
+        {
+            var p = Parcalar(giris);
+            if (!Ayarli || p.Length < 3 || p[0] == "" || p[1] == "" || p[2] == "") { hata(); return; }
+            string a = Adres, k = Anahtar;
+            ThreadPool.QueueUserWorkItem(o =>
+            {
+                try
+                {
+                    var durum = Oku(Json.Coz(Istek(a, k, "/api/states/" + Uri.EscapeDataString(p[0]), null))).Durum;
+                    if (durum == "unavailable" || durum == "unknown" || !Calistir(a, k, durum == "off" ? p[1] : p[2])) { hata(); return; }
+                    Thread.Sleep(300); if (Sor(a, k, p[0])) VmixMotor.Surum++;
+                }
+                catch { hata(); }
             });
         }
         public static bool Calistir(string adres, string anahtar, string id)
@@ -7603,18 +7767,18 @@ namespace Technoscope
                 secenekTuru = kategori; secenekler.Clear(); cmbGecis.Items.Clear();
                 Action<string, string, string> ekle = (tur, id, ad) => { secenekler.Add(new[] { tur, id }); cmbGecis.Items.Add(ad); };
                 if (kategori == "panel") foreach (var g in VmixMotor.Ekler.Where(x => x[0] == "panel")) ekle(g[0], g[1], PanelTus.UzunAd(g[1]));
-                else if (kategori == "altyazi" || kategori == "cihaz" || kategori == "sayfa" || kategori == "sensor") foreach (var g in VmixMotor.Ekler.Where(x => x[0] == kategori)) ekle(g[0], g[1], VmixMotor.EkAdi(g[1]));
+                else if (kategori == "ha" || kategori == "altyazi" || kategori == "cihaz" || kategori == "sayfa" || kategori == "sensor") foreach (var g in VmixMotor.Ekler.Where(x => x[0] == kategori)) ekle(g[0], g[1], VmixMotor.EkAdi(g[1]));
                 else if (kategori == "sistem" || kategori == "pencere") foreach (var g in VmixMotor.Ekler.Where(x => x[0] == "sistem" && x[1] != "slogo" && Sistem.PencereMi(x[1]) == (kategori == "pencere"))) ekle(g[0], g[1], VmixMotor.EkAdi(g[1]).Replace(Dil.T("Pencere: ", "Window: ", "Fenster: "), ""));
                 else
                 {
                     ekle("key", "", "Key");
                     foreach (var g in VmixMotor.Gecisler) ekle("islev", g[0], VmixMotor.GecisAdi(g[0]));
-                    foreach (var g in VmixMotor.Ekler.Where(x => x[0] != "panel" && x[0] != "vm" && x[0] != "altyazi" && x[0] != "cihaz" && x[0] != "sayfa" && x[0] != "sistem")) ekle(g[0], g[1], VmixMotor.EkAdi(g[1]));
+                    foreach (var g in VmixMotor.Ekler.Where(x => x[0] != "panel" && x[0] != "vm" && x[0] != "altyazi" && x[0] != "cihaz" && x[0] != "sayfa" && x[0] != "sistem" && x[0] != "ha")) ekle(g[0], g[1], VmixMotor.EkAdi(g[1]));
                 }
             };
             cmbGecis.DropDownWidth = 260; cmbGecis.MaxDropDownItems = 16;
             Func<string, bool> fonk = tur => tur == "key" || tur == "islev" || tur == "komut" || tur == "video" || tur == "ptz" || tur == "keyon" || tur == "efekt" || tur == "ses";   // "Fonksiyon" altında toplananlar
-            Func<string, bool> islevli = tur => fonk(tur) || tur == "panel" || tur == "altyazi" || tur == "cihaz" || tur == "sayfa" || tur == "sistem" || tur == "sensor";
+            Func<string, bool> islevli = tur => fonk(tur) || tur == "panel" || tur == "altyazi" || tur == "cihaz" || tur == "sayfa" || tur == "sistem" || tur == "sensor" || tur == "ha";
             etiket(2, Dil.T("Giriş", "Input", "Eingang")); var cmbGiris = kutu(2);
             etiket(3, Dil.T("Key / Stinger no", "Key / Stinger no.", "Key-/Stinger-Nr.")); var cmbNo = kutu(3);
             string adIsim = Dil.T("Tuşta yazan isim", "Name on button", "Name auf der Taste"); etiket(4, adIsim);
@@ -7652,6 +7816,11 @@ namespace Technoscope
             var cmbHa = new ComboBox { Location = new Point(x2, 41 + 2 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, DropDownWidth = 340, MaxDropDownItems = 20 };
             var btnHa = new Button { Location = new Point(x2, 40 + 3 * 28), Size = new Size(w2, 27), FlatStyle = FlatStyle.System, Visible = false, Text = Dil.T("Bağlantı…", "Connection…", "Verbindung…") };
             var haVarliklar = new List<HomeAssistant.Varlik>(); Action haListeGeldi = null;
+            // İki betikli tuşta açma / kapatma betiği (rows 3 ve 6); +/− tuşunda ikinci lambanın kanalı ve adım
+            var cmbHaAc = new ComboBox { Location = new Point(x2, 41 + 3 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, DropDownWidth = 340, MaxDropDownItems = 20 };
+            var cmbHaKapat = new ComboBox { Location = new Point(x2, 41 + 6 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, DropDownWidth = 340, MaxDropDownItems = 20 };
+            var nudHaAdim = new NumericUpDown { Location = new Point(x2, 41 + 6 * 28), Size = new Size(80, 26), Minimum = 0, Maximum = 1000, Visible = false };
+            var acIdler = new List<string>(); var kapatIdler = new List<string>();
             var cmbSensor = new ComboBox { Location = new Point(x2, 41 + 2 * 28), Size = new Size(w2, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, DropDownWidth = 460, MaxDropDownItems = 20 };
             var btnSensor = new Button { Location = new Point(x2, 40 + 2 * 28), Size = new Size(w2, 27), FlatStyle = FlatStyle.System, Visible = false };
             var cmbYuk = new ComboBox { Location = new Point(x2, 41 + 5 * 28), Size = new Size(80, 26), DropDownStyle = ComboBoxStyle.DropDownList, Visible = false, MaxDropDownItems = 16 };
@@ -7660,7 +7829,7 @@ namespace Technoscope
             var btnSensorRenk = new Button { Location = new Point(x2, 40 + 3 * 28), Size = new Size(80, 26), Tag = "sabit", FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, Visible = false };
             var btnSurucu = new Button { Location = new Point(x2, 40 + 6 * 28), Size = new Size(w2, 27), FlatStyle = FlatStyle.System, Visible = false };
             p.Controls.AddRange(new Control[] { cmbSensor, btnSensor, cmbYuk, btnSensorRenk, btnSurucu, lblSensor });
-            p.Controls.AddRange(new Control[] { cmbHa, btnHa });
+            p.Controls.AddRange(new Control[] { cmbHa, btnHa, cmbHaAc, cmbHaKapat, nudHaAdim });
             var txtDeger = new TextBox { Location = new Point(x2, 41 + 2 * 28), Size = new Size(w2, 26), Visible = false, MaxLength = 500 };
             var txtKisayol = new KisayolKutusu { Location = new Point(x2, 41 + 2 * 28), Size = new Size(w2, 26), Visible = false };
             var chkWin = new CheckBox { Location = new Point(x2, 43 + 3 * 28), AutoSize = true, Visible = false, Text = Dil.T("Windows tuşu da", "With the Windows key", "Mit Windows-Taste") };
@@ -7782,14 +7951,14 @@ namespace Technoscope
                 for (int i = 1; i <= (stream ? VmixMotor.EnCokStream : stinger ? 4 : 8); i++) cmbNo.Items.Add(stream ? "Stream " + i : i.ToString());
                 cmbNo.SelectedIndex = stream ? VmixMotor.StreamNo(t) : Math.Min(cmbNo.Items.Count, t.No) - 1;
                 bool yalnizLogo = tur_ == "logo";
-                gecisDoldur(yalnizLogo ? "sistem" : t.Tur == "panel" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem" || t.Tur == "sensor" ? tur_ : "islev");
+                gecisDoldur(yalnizLogo ? "sistem" : t.Tur == "panel" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem" || t.Tur == "sensor" || t.Tur == "ha" ? tur_ : "islev");
                 cmbGecis.SelectedIndex = !islevli(t.Tur) ? -1 : secenekler.FindIndex(x => x[0] == t.Tur && (t.Tur == "key" || x[1] == t.Gecis));
                 var kutuAdi = Sistem.KutuAdi(t); if (txtYazi.Text != kutuAdi) txtYazi.Text = kutuAdi; txtYazi.Enabled = t.Tur == "sensor" || t.Tur == "key" || t.Tur == "keyon" || t.Tur == "komut" || t.Tur == "panel" || t.Tur == "efekt" || t.Tur == "vm" || t.Tur == "ses" || t.Tur == "altyazi" || t.Tur == "cihaz" || t.Tur == "sayfa" || t.Tur == "sistem" || t.Tur == "ha";
                 nudSure2.Value = t.Tur == "cihaz" ? 0 : t.Sure;
                 int r = Array.IndexOf(sureler, t.Resim); cmbResim.SelectedIndex = r < 0 ? 2 : r;
                 cmbGiris.Enabled = t.GirisIster; cmbNo.Enabled = t.Tur == "key" || t.Tur == "keyon" || stinger || stream; cmbGecis.Enabled = islevli(t.Tur);
                 bool yalnizEfekt = tur_ == "efekt";   // vMix dışındaki sayfada fonksiyon listesi gerekmez
-                cmbGecis.Visible = t.Tur != "vm" && t.Tur != "ha" && !yalnizLogo && !yalnizEfekt; etiketler[1].Visible = t.Tur != "vm" && t.Tur != "ha" && !yalnizEfekt; etiketler[1].Text = yalnizLogo ? "Logo" : Dil.T("Fonksiyon", "Function", "Funktion");
+                cmbGecis.Visible = t.Tur != "vm" && !yalnizLogo && !yalnizEfekt; etiketler[1].Visible = t.Tur != "vm" && !yalnizEfekt; etiketler[1].Text = yalnizLogo ? "Logo" : Dil.T("Fonksiyon", "Function", "Funktion");
                 nudSure2.Enabled = t.Tur == "islev" && !stinger && t.Gecis != "cut"; cmbResim.Enabled = t.Tur != "";
                 if (t.Tur == "islev") { cmbGiris.Items.Clear(); cmbGiris.Items.Add("Preview"); cmbGiris.SelectedIndex = 0; }   // geçişler her zaman Preview'deki girişi yayına alır
                 else if (t.Tur != "ptz") girisYaz(cmbGiris, t.Giris, t.Ad, false);
@@ -7885,19 +8054,41 @@ namespace Technoscope
                     cmbCihaz.SelectedIndex = cihazlar.FindIndex(x => x.Id == t.Giris); cmbRol.SelectedIndex = Math.Max(0, Math.Min(2, t.Sure));
                 }
                 // Home Assistant tuşu: cihaz ve bağlantı
-                bool ev = t.Tur == "ha";
-                cmbHa.Visible = btnHa.Visible = ev;
+                bool ev = t.Tur == "ha", betik = ev && t.Gecis == "betik", arti = ev && (t.Gecis == "arti" || t.Gecis == "eksi"), lamba = ev && t.Gecis == "lamba";
+                cmbHa.Visible = ev && !lamba; btnHa.Visible = ev; cmbHaAc.Visible = betik || arti; cmbHaKapat.Visible = betik; nudHaAdim.Visible = arti;
+                btnHa.Top = betik || arti ? cmbHaKapat.Bottom + 4 : cmbHaAc.Top - 1;
                 if (ev)
                 {
                     cmbGiris.Visible = cmbNo.Visible = cmbResim.Visible = false;
-                    etiketler[2].Text = Dil.T("Cihaz", "Device", "Gerät"); etiketler[3].Text = etiketler[6].Text = "";
+                    etiketler[2].Text = lamba ? "" : Dil.T("Cihaz", "Device", "Gerät");
+                    etiketler[3].Text = betik ? Dil.T("Açma betiği", "On script", "Ein-Skript") : arti ? Dil.T("2. lamba (DMX)", "Lamp 2 (DMX)", "Lampe 2 (DMX)") : "";
+                    etiketler[6].Text = betik ? Dil.T("Kapatma betiği", "Off script", "Aus-Skript") : arti ? Dil.T("Adım (0 = kendisi)", "Step (0 = automatic)", "Schritt (0 = automatisch)") : "";
+                    // Betik, gösterge, +/− ve lamba tuşunda logo: yalnız aç / kapat tuşlarında
+                    if (!(betik || t.Gecis == "varlik")) { btnLogo.Visible = btnKucult.Visible = btnBuyut.Visible = false; if (!lamba) etiketler[5].Text = ""; }
                     HomeAssistant.ListeIste(haListeGeldi, false);
-                    haVarliklar.Clear(); if (HomeAssistant.Liste != null) haVarliklar.AddRange(HomeAssistant.Liste);
-                    if (t.Giris != "" && !haVarliklar.Any(x => x.Id == t.Giris)) haVarliklar.Insert(0, new HomeAssistant.Varlik { Id = t.Giris });
+                    var parca = HomeAssistant.Parcalar(t.Giris);
+                    Func<int, string> al = n => n < parca.Length ? parca[n] : "";
+                    haVarliklar.Clear(); if (HomeAssistant.Liste != null) haVarliklar.AddRange(HomeAssistant.Liste.Where(x => HomeAssistant.Uyar(t.Gecis, x.Id)));
+                    if (al(0) != "" && !haVarliklar.Any(x => x.Id == al(0))) haVarliklar.Insert(0, new HomeAssistant.Varlik { Id = al(0) });
                     cmbHa.BeginUpdate(); cmbHa.Items.Clear(); foreach (var x in haVarliklar) cmbHa.Items.Add(x.ToString());
                     if (haVarliklar.Count == 0) cmbHa.Items.Add(!HomeAssistant.Ayarli ? Dil.T("(önce Bağlantı…)", "(set up Connection… first)", "(zuerst Verbindung…)")
                         : HomeAssistant.ListeHatasi != "" ? Dil.T("(bağlanılamadı)", "(could not connect)", "(keine Verbindung)") : Dil.T("(liste alınıyor…)", "(loading…)", "(wird geladen…)"));
-                    cmbHa.SelectedIndex = haVarliklar.FindIndex(x => x.Id == t.Giris); cmbHa.EndUpdate();
+                    cmbHa.SelectedIndex = haVarliklar.FindIndex(x => x.Id == al(0)); cmbHa.EndUpdate();
+                    Action<ComboBox, List<string>, string, Func<string, bool>, bool> doldur = (kutusu, idler, secili_, uyar, yokOlur) =>
+                    {
+                        idler.Clear(); kutusu.BeginUpdate(); kutusu.Items.Clear();
+                        if (yokOlur) { idler.Add(""); kutusu.Items.Add(Dil.T("(yok)", "(none)", "(keine)")); }
+                        var l = HomeAssistant.Liste == null ? new List<HomeAssistant.Varlik>() : HomeAssistant.Liste.Where(x => uyar(x.Id)).ToList();
+                        if (secili_ != "" && !l.Any(x => x.Id == secili_)) l.Insert(0, new HomeAssistant.Varlik { Id = secili_ });
+                        foreach (var x in l) { idler.Add(x.Id); kutusu.Items.Add(x.ToString()); }
+                        kutusu.SelectedIndex = secili_ == "" && !yokOlur ? -1 : idler.IndexOf(secili_); kutusu.EndUpdate();
+                    };
+                    if (betik)
+                    {
+                        doldur(cmbHaAc, acIdler, al(1), id => HomeAssistant.Alan(id) == "script", false);
+                        doldur(cmbHaKapat, kapatIdler, al(2), id => HomeAssistant.Alan(id) == "script", false);
+                    }
+                    if (arti) { doldur(cmbHaAc, acIdler, al(1), id => HomeAssistant.Uyar("arti", id), true); nudHaAdim.Value = Math.Min(1000, t.Sure); }
                 }
                 // Sensör tuşu: hangi değer(ler); liste ise kaç tuş genişliğinde ve yüksekliğinde
                 bool sensor = t.Tur == "sensor", sListe = sensor && t.Gecis == "liste";
@@ -8185,11 +8376,14 @@ namespace Technoscope
                 degistir(t =>
                 {
                     // Tuştaki ad, elle yazılmadıysa cihazın adı olur
-                    var eski = haVarliklar.FirstOrDefault(x => x.Id == t.Giris);
+                    var eski = haVarliklar.FirstOrDefault(x => x.Id == HomeAssistant.Ilk(t.Giris));
                     if (t.Yazi == "" || eski != null && t.Yazi == Kisalt(eski.Ad)) t.Yazi = Kisalt(v.Ad);
-                    t.Giris = v.Id;
+                    t.Giris = HomeAssistant.ParcaYaz(t.Giris, 0, v.Id);
                 });
             };
+            cmbHaAc.SelectedIndexChanged += (o, e) => { int i = cmbHaAc.SelectedIndex; if (i >= 0 && i < acIdler.Count) degistir(t => { if (t.Tur == "ha") t.Giris = HomeAssistant.ParcaYaz(t.Giris, 1, acIdler[i]); }); };
+            cmbHaKapat.SelectedIndexChanged += (o, e) => { int i = cmbHaKapat.SelectedIndex; if (i >= 0 && i < kapatIdler.Count) degistir(t => { if (t.Tur == "ha") t.Giris = HomeAssistant.ParcaYaz(t.Giris, 2, kapatIdler[i]); }); };
+            nudHaAdim.ValueChanged += (o, e) => degistir(t => { if (t.Tur == "ha") t.Sure = (int)nudHaAdim.Value; });
             // Sıcaklıklar: sürücü ve okuyucu bir kez kurulur (Windows izin sorar)
             Action sensorTazele = () => { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)(() => { VmixMotor.Surum++; var t = secili(); if (t != null && t.Tur == "sensor" && !cmbSensor.DroppedDown) secimYaz(); })); };
             if (!Demo) SensorServis.Geldi = sensorTazele;
@@ -8243,6 +8437,7 @@ namespace Technoscope
                 string yeni = secenekler[i][0], islev = secenekler[i][1];
                 if (t.Tur != yeni) turYaz(t, yeni);
                 if (yeni == "key") return;
+                if (yeni == "ha" && t.Gecis != islev) { t.Giris = ""; t.Ad = ""; t.Yazi = ""; t.Sure = 0; }
                 t.Gecis = islev;
                 if (yeni == "sensor" && islev == "liste" && t.Sure == 0) { t.No = 3; t.Sure = 4; }
                 if (yeni == "komut" || yeni == "panel" || yeni == "altyazi" || yeni == "cihaz" || yeni == "sayfa" || yeni == "sistem" || yeni == "efekt" && t.Giris != "" && !File.Exists(t.Giris)) { t.Giris = ""; t.Ad = ""; }
@@ -8327,7 +8522,7 @@ namespace Technoscope
                 VmixMotor.Calistir(sayfa || pencere);
                 // Sensör tuşu olan sayfa saniyede bir yeniden çizilir
                 if ((sayfa || pencere) && DateTime.UtcNow.Second != sensorSn && A.Tus.T.Values.Any(x => x.Tur == "sensor")) { sensorSn = DateTime.UtcNow.Second; VmixMotor.Surum++; }
-                HomeAssistant.Izle((sayfa || pencere) ? TusAyar.Gorevler(A.Tus.T.Values).Where(x => x.Tur == "ha" && x.Giris != "").Select(x => x.Giris).Distinct().ToArray() : new string[0]);
+                HomeAssistant.Izle((sayfa || pencere) ? TusAyar.Gorevler(A.Tus.T.Values).Where(x => x.Tur == "ha" && x.Giris != "" && x.Gecis != "lamba").SelectMany(x => x.Gecis == "betik" ? new[] { HomeAssistant.Ilk(x.Giris) } : HomeAssistant.Parcalar(x.Giris)).Where(x => x != "").Distinct().ToArray() : new string[0]);
                 SayfaProgram.Izle(pencere && A.Tus.Sayfa > 0 ? A.Tus.AcikBilgi.Program : "");
                 if (!sayfa && !pencere) return;
                 int yeni = VmixMotor.Surum;
@@ -9389,6 +9584,21 @@ namespace Technoscope
                 var haA = new Ayar(); haA.Tus.SayfaSayisi(2); haA.Tus.Sayfa = 1; haA.Tus.T["0,0"] = new VmixTus { Tur = "ha", Gecis = "varlik", Giris = "lock.kapi", Yazi = "Kapı" };
                 var haB = Ayar.Coz(haA.Satirlar()).Tus.Sayfalar[1]["0,0"];
                 kontrol(haB.Tur == "ha" && haB.Gecis == "varlik" && haB.Giris == "lock.kapi" && haB.Yazi == "Kapı" && VmixMotor.BasiliIster(haB), "Home Assistant tuşu kaydedilir; kilit basılı tutulur");
+                var haC = new Ayar(); haC.Tus.SayfaSayisi(2); haC.Tus.Sayfa = 1;
+                haC.Tus.T["0,0"] = new VmixTus { Tur = "ha", Gecis = "betik", Giris = "input_boolean.a;script.ac;script.kapat" };
+                haC.Tus.T["0,1"] = new VmixTus { Tur = "ha", Gecis = "arti", Giris = "number.a;number.b", Sure = 10 };
+                var haD = Ayar.Coz(haC.Satirlar()).Tus.Sayfalar[1];
+                kontrol(haD["0,0"].Gecis == "betik" && haD["0,0"].Giris == "input_boolean.a;script.ac;script.kapat" && haD["0,1"].Gecis == "arti" && haD["0,1"].Sure == 10 && HomeAssistant.ParcaYaz("a.b", 2, "script.x") == "a.b;;script.x" && HomeAssistant.ParcaYaz("a.b;c.d", 1, "") == "a.b", "Betikli ve +/− tuşu kaydedilir");
+                HomeAssistant.Lamba = 1; bool bir = HomeAssistant.Hedefler("number.a;number.b").SequenceEqual(new[] { "number.a" }); HomeAssistant.LambaSec(); bool iki = HomeAssistant.Hedefler("number.a;number.b").SequenceEqual(new[] { "number.b" });
+                HomeAssistant.LambaSec(); bool ikisi = HomeAssistant.Hedefler("number.a;number.b").Length == 2 && HomeAssistant.Hedefler("number.a").Length == 1; HomeAssistant.LambaSec();
+                kontrol(bir && iki && ikisi && HomeAssistant.Lamba == 1, "DMX Lamba tuşu 1, 2, ikisi arasında döner");
+                double dk; var saatV = new HomeAssistant.Varlik { Id = "input_datetime.a" }; var sayiV = new HomeAssistant.Varlik { Id = "input_number.a", Adim = "0.5", EnAz = "10", EnCok = "30" };
+                var dmxV = new HomeAssistant.Varlik { Id = "number.a", EnAz = "0", EnCok = "255" };
+                kontrol(HomeAssistant.DegerOku("input_datetime.a", "23:58:00", out dk) && dk == 1438 && HomeAssistant.Yeni(saatV, dk, 1, 0) == 3 && HomeAssistant.DegerYazi("input_datetime.a", 3, "") == "00:03"
+                    && HomeAssistant.Yeni(sayiV, 22, -1, 0) == 21.5 && HomeAssistant.Yeni(sayiV, 30, 1, 0) == 30 && HomeAssistant.Yeni(dmxV, 250, 1, 10) == 255, "+/− değerleri: saat, sayı, sınırlar");
+                var saatI = HomeAssistant.DegerIstegi("input_datetime.a", 450); var dmxI = HomeAssistant.DegerIstegi("number.a", 20);
+                kontrol(saatI.Key == "input_datetime/set_datetime" && saatI.Value == "{\"entity_id\":\"input_datetime.a\",\"time\":\"07:30:00\"}" && dmxI.Key == "number/set_value" && dmxI.Value == "{\"entity_id\":\"number.a\",\"value\":20}", "+/− değeri Home Assistant'a doğru gönderilir");
+                kontrol(HomeAssistant.Uyar("gosterge", "sensor.a") && !HomeAssistant.Uyar("varlik", "sensor.a") && HomeAssistant.Uyar("arti", "input_datetime.a") && !HomeAssistant.Uyar("arti", "light.a") && HomeAssistant.Uyar("betik", "input_boolean.a"), "Her işlevde kendi cihazları listelenir");
                 string gizli = HomeAssistant.Sifrele("abc.def");
                 kontrol(gizli != "" && !gizli.Contains("abc") && HomeAssistant.Coz(gizli) == "abc.def", "Erişim anahtarı şifreli saklanır");
                 var evA = new Ayar(); evA.Tus.SayfaSayisi(3); evA.Tus.Sayfa = 1; evA.Tus.T["0,0"] = new VmixTus { Tur = "ha", Gecis = "varlik", Giris = "light.a" }; evA.Tus.T["0,1"] = new VmixTus { Tur = "sistem", Gecis = "skisayol", Giris = "I" };
