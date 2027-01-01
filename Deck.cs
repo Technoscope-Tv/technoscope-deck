@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("35.0.0.0")]
-[assembly: AssemblyFileVersion("35.0.0.0")]
+[assembly: AssemblyVersion("36.0.0.0")]
+[assembly: AssemblyFileVersion("36.0.0.0")]
 
 namespace Technoscope
 {
@@ -2414,8 +2414,6 @@ namespace Technoscope
             paket.Click += (o, e) =>
             {
                 var m = new ContextMenuStrip(); m.Items.Add(Dil.T("Klasör…", "Folder…", "Ordner…"), null, (x, y) => dene(klasorSec)); m.Items.Add(Dil.T("Stream Deck ikon paketi…", "Stream Deck icon pack…", "Stream-Deck-Symbolpaket…"), null, (x, y) => dene(paketSec));
-                if (LogoKitap.Ekliler().Count > 0) m.Items.Add(new ToolStripSeparator());
-                foreach (var k in LogoKitap.Ekliler()) { var kk = k; m.Items.Add((Dil.T("Listeden çıkar: ", "Remove from list: ", "Aus Liste entfernen: ") + k.Ad).Replace("&", "&&"), null, (x, y) => dene(() => { LogoKitap.Cikar(kk); yukle(); goster(); })); }
                 m.Show(paket, new Point(0, paket.Height));
             };
             varsayilan.Click += (o, e) => dene(() => { LogoKitap.VarsayilanYukle(); yukle(); raf.KlasorSecildi(0); goster(); });
@@ -5843,8 +5841,8 @@ namespace Technoscope
             int ek = SekmeDiz(a, gen + kameraGen, boy, ust, ib);
             acikBoyut = new Size(gen, ek + (n == 0 ? h : h + sh + kn * 2 / 3));
             bool gizli = a.AdlarGizli;
-            int yer = !buyuk && gizli ? a.KapaliYer : 0;
-            if (yer != 0) gen = a.Cerceve ? Math.Max(w, (int)(330 * olcek)) : w;   // köşedeyken sayfa adları için yer ayrılmaz: tuşlar kenara dayanır
+            int yer = !buyuk ? a.KapaliYer : 0;   // v36.0: seçilen köşe sayfa adları açıkken de geçerli
+            if (yer != 0 && gizli) gen = a.Cerceve ? Math.Max(w, (int)(330 * olcek)) : w;   // köşedeyken sayfa adları için yer ayrılmaz: tuşlar kenara dayanır
             int fark = 0;
             if (gizli) { fark = ek - Tepe(); ek = Tepe(); seritBoy = 0; sayfaAlanlari.Clear(); }
             izgara.Bounds = new Rectangle(0, ek, w, h); ses.Bounds = new Rectangle(kn, ek + h - kn / 3, w - 2 * kn, sh);
@@ -5886,7 +5884,7 @@ namespace Technoscope
             }
             if (!buyuk)
             {
-                if (yapisik != 0 && yer == 0) { yapisik = 0; KonumaGit(); kayma = 0; }   // adlar açıldı: pencere eski yerine
+                if (yapisik != 0 && yer == 0) { yapisik = 0; KonumaGit(); kayma = 0; }   // "Olduğu yerde" seçildi: pencere eski yerine
                 if (yer != 0)
                 {
                     var alan = Screen.FromControl(this).WorkingArea;
@@ -6259,7 +6257,7 @@ namespace Technoscope
             var yuzde2 = new Label { Location = new Point(268, y + 3), AutoSize = true, Text = a.Opaklik + "%" };
             surgu2.ValueChanged += (o, e) => { a.Opaklik = surgu2.Value * 5; yuzde2.Text = a.Opaklik + "%"; degisti(); };
             kutuG.Controls.Add(surgu2); kutuG.Controls.Add(yuzde2); y += 34;
-            etiket(Dil.T("Kapalıyken yeri", "Position when off", "Position, wenn aus"));
+            etiket(Dil.T("Pencerenin yeri", "Window position", "Fensterposition"));
             var yerSec = new ComboBox { Location = new Point(150, y), Width = 154, DropDownStyle = ComboBoxStyle.DropDownList };
             yerSec.Items.AddRange(new object[] { Dil.T("Olduğu yerde", "Stay in place", "Unverändert"), Dil.T("Sağ üst", "Top right", "Oben rechts"), Dil.T("Sol üst", "Top left", "Oben links"), Dil.T("Sağ alt", "Bottom right", "Unten rechts"), Dil.T("Sol alt", "Bottom left", "Unten links") });
             yerSec.SelectedIndex = a.KapaliYer; yerSec.SelectedIndexChanged += (o, e) => { a.KapaliYer = yerSec.SelectedIndex; degisti(); }; kutuG.Controls.Add(yerSec);
@@ -7577,7 +7575,7 @@ namespace Technoscope
             var lblSecili = new Label { Text = "", Location = new Point(x1, 8), Size = new Size(384, 22), Font = new Font("Segoe UI Semibold", 10f) };
             p.Controls.Add(lblSecili);
             // Bir tuşa iki görev: kısa basınca ve 1 saniye basılı tutunca
-            bool ikinciSekme = false; string sekmeYeri = "";
+            bool ikinciSekme = false, uzunSecili = false; string sekmeYeri = "";   // uzunSecili: kullanıcının seçtiği sekme, başka tuşa geçince de kalır
             Func<string, int, string, Button> sekme = (yazi, x, adi) => { var b = new Button { Name = adi, Text = yazi, Location = new Point(x, 34), Size = new Size(190, 26), Tag = "sabit", FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand }; b.FlatAppearance.BorderColor = Tema.Kenar; p.Controls.Add(b); return b; };
             var btnKisa = sekme(Dil.T("Kısa basınca", "Short press", "Kurz drücken"), x1, "birinciSekme");
             var btnUzun = sekme(Dil.T("Basılı tutunca", "Press and hold", "Gedrückt halten"), x1 + 194, "ikinciSekme");
@@ -7768,7 +7766,7 @@ namespace Technoscope
             Action secimYaz = () =>
             {
                 yaziyor = true;
-                string simdiki = A.Tus.Sayfa + ":" + izgara.Secili; if (simdiki != sekmeYeri) { sekmeYeri = simdiki; ikinciSekme = false; }   // başka tuşa geçince ilk sekme
+                string simdiki = A.Tus.Sayfa + ":" + izgara.Secili; if (simdiki != sekmeYeri) { sekmeYeri = simdiki; ikinciSekme = uzunSecili; }   // v36.0: seçilen sekme kalır
                 bool ikiOlur = VmixMotor.IkinciOlur(anaTus()); if (!ikiOlur) ikinciSekme = false;
                 btnUzun.Enabled = ikiOlur;
                 btnKisa.BackColor = ikinciSekme ? Tema.Dugme : Tema.Mavi; btnKisa.ForeColor = ikinciSekme ? Tema.Metin : Color.White;
@@ -8003,8 +8001,8 @@ namespace Technoscope
                 var ana = anaTus(); if (ana != null && ana.Ikinci != null && (ana.Tur == "" || ana.Ikinci.Tur == "")) ana.Ikinci = null;
                 secimYaz(); TusDegisti();
             };
-            btnKisa.Click += (o, e) => { ikinciSekme = false; secimYaz(); };
-            btnUzun.Click += (o, e) => { ikinciSekme = true; secimYaz(); };
+            btnKisa.Click += (o, e) => { ikinciSekme = uzunSecili = false; secimYaz(); };
+            btnUzun.Click += (o, e) => { ikinciSekme = uzunSecili = true; secimYaz(); };
             izgara.SecimDegisti = secimYaz; olceklendi = secimYaz;
             izgara.Tasindi = TusDegisti;
             izgara.Bildir = yazi => MessageBox.Show(this, yazi, Baslik);
@@ -9422,6 +9420,8 @@ namespace Technoscope
                     kontrol(sr("49", "°C") == Color.White && sr("50", "°C").G == 220 && sr("60", "°C").G == 140 && sr("75", "°C").G == 140 && sr("76", "°C").G == 70 && sr("90", "%") == Color.White && sr("—", "°C") == Color.White, "Sıcaklık yükselince renk değişir");
                     using (var tp = new TusPencere(() => new TusAyar(), () => { }, () => { }, () => { }))
                         kontrol(!tp.ShowInTaskbar && (tp.PencereBicimi & 0x40000) == 0 && (tp.PencereBicimi & 0x80) != 0, "Tuş penceresi görev çubuğunda görünmez");
+                    using (var tp = new TusPencere(() => new TusAyar { KapaliYer = 3 }, () => { }, () => { }, () => { }))
+                    { var wa = Screen.FromControl(tp).WorkingArea; kontrol(tp.Right == wa.Right && tp.Bottom == wa.Bottom, "Sayfa adları açıkken de seçilen köşede durur"); }
                 }
                 {
                     var gecici = Path.Combine(Path.GetTempPath(), "deck-birak-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(gecici);
