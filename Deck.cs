@@ -23,8 +23,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("40.0.0.0")]
-[assembly: AssemblyFileVersion("40.0.0.0")]
+[assembly: AssemblyVersion("41.0.0.0")]
+[assembly: AssemblyFileVersion("41.0.0.0")]
 
 namespace Technoscope
 {
@@ -5105,7 +5105,7 @@ namespace Technoscope
             if (!bos && t.Tur == "sensor") { int sen = 1, sboy = 1; if (TusAyar.ListeMi(t)) { var p = yer.Split(','); a.Alan(int.Parse(p[0]), int.Parse(p[1]), out sen, out sboy); } SensorCiz(g, t, r, r.Width / (sen + Ara * (sen - 1)), secili); return; }
             var dis = r; float h = Math.Max(1f, r.Width * Halka); r.Inflate(-h, -h);   // halka tuşun içinde
             float k = r.Width / 144f; Color serit = Color.FromArgb(90, 90, 96), kirmizi = Color.FromArgb(214, 32, 24);
-            string ust = "", isim = "", simge = "", buyukYazi = ""; int isaret = 0; bool cizgili = false; Color isimRenk = Color.White; Image resim = null; bool ikon = false, buyuk = false, logoResim = false, programSimge = false; Image kapak = null;
+            string ust = "", isim = "", simge = "", buyukYazi = "", birim = ""; int isaret = 0; bool degerTusu = false; bool cizgili = false; Color isimRenk = Color.White; Image resim = null; bool ikon = false, buyuk = false, logoResim = false, programSimge = false; Image kapak = null;
             Color zemin = bos && a.ArkaPlan && ColorTranslator.FromHtml(a.Zemin).GetBrightness() > 0.5f ? Color.FromArgb(205, 211, 219) : Color.Black;   // açık pencerede boş tuş da açık
             if (!bos && t.GirisIster)
             {
@@ -5247,14 +5247,14 @@ namespace Technoscope
                 {
                     bool kilit = HomeAssistant.Alan(id) == "lock", perde = HomeAssistant.Alan(id) == "cover", on = HomeAssistant.Acik(v.Durum);
                     ust = v.Durum == "unavailable" || v.Durum == "unknown" ? Dil.T("YOK", "UNAVAILABLE", "FEHLT") : kilit ? (v.Durum == "locked" ? Dil.T("KİLİTLİ", "LOCKED", "VERRIEGELT") : Dil.T("KİLİT AÇIK", "UNLOCKED", "OFFEN"))
-                        : perde || HomeAssistant.Alan(id) == "automation" ? (on ? Dil.T("AÇIK", perde ? "OPEN" : "ON", perde ? "OFFEN" : "AN") : Dil.T("KAPALI", perde ? "CLOSED" : "OFF", perde ? "ZU" : "AUS")) : on ? Dil.T("AÇIK", "ON", "AN") : Dil.T("KAPALI", "OFF", "AUS");
+                        : "";   // açık / kapalı yazılmaz: yeşil açık, kırmızı kapalı demektir
                     // Açık yeşil, kapalı kırmızı; ulaşılamayan cihaz siyah kalır
                     if (v.Durum != "unavailable" && v.Durum != "unknown") zemin = on ? Color.FromArgb(27, 128, 56) : Color.FromArgb(200, 36, 30);
                 }
             }
             else if (!bos && t.Tur == "ha" && t.Gecis == "lamba")
             {
-                zemin = Color.FromArgb(46, 110, 220); ust = t.Yazi.Trim() != "" ? t.Yazi.Trim() : "DMX LAMBA"; buyukYazi = HomeAssistant.LambaAdi;
+                zemin = Color.FromArgb(46, 110, 220); ust = t.Yazi.Trim() != "" ? t.Yazi.Trim() : "DMX LAMBA"; buyukYazi = HomeAssistant.LambaAdi; degerTusu = true;
             }
             else if (!bos && t.Tur == "ha")
             {
@@ -5264,12 +5264,12 @@ namespace Technoscope
                 if (id == "") { isim = Dil.T("Cihaz seç", "Choose device", "Gerät wählen"); isimRenk = Color.FromArgb(255, 170, 70); }
                 else
                 {
-                    buyukYazi = HomeAssistant.Deger(id);
+                    buyukYazi = HomeAssistant.Deger(id); degerTusu = true;
                     zemin = buyukYazi == "--" ? Color.FromArgb(60, 60, 66) : Color.FromArgb(46, 110, 220);
                     ust = t.Yazi.Trim();
                     // Göstergede ortada yalnız rakam, birimi (°C, %) altta
                     var deger = HomeAssistant.Bak(id); double sayi;
-                    if (!ayarTusu && deger != null && deger.Birim != "" && buyukYazi != "--" && HomeAssistant.DegerOku(id, deger.Durum, out sayi)) { buyukYazi = HomeAssistant.DegerYazi(id, sayi, ""); isim = deger.Birim; }
+                    if (!ayarTusu && deger != null && deger.Birim != "" && buyukYazi != "--" && HomeAssistant.DegerOku(id, deger.Durum, out sayi)) { buyukYazi = HomeAssistant.DegerYazi(id, sayi, ""); birim = deger.Birim; }
                     // +/− tuşunda ad "Üst / Alt" yazılırsa alttaki ad + / − ile yazılır; tek adsa başlığa + / − eklenir, altta büyük işaret durur
                     if (ayarTusu)
                     {
@@ -5343,7 +5343,7 @@ namespace Technoscope
                             g.DrawString(t.No.ToString(), f, Brushes.White, new RectangleF(r.X, r.Y + 28 * k, r.Width, 82 * k), of2);
                     else if (logoDali)
                     {
-                        var logo = haSimge ? TusLogo.Kirpik(t.Ad) : TusLogo.Al(t.Ad); var alan = new RectangleF(r.X + 14 * k, r.Y + 34 * k, r.Width - 28 * k, 74 * k);
+                        var logo = haSimge ? TusLogo.Kirpik(t.Ad) : TusLogo.Al(t.Ad); var alan = new RectangleF(r.X + 14 * k, r.Y + (t.Tur == "ha" ? 22 : 34) * k, r.Width - 28 * k, 74 * k);
                         float o2 = Math.Min(alan.Width / logo.Width, alan.Height / logo.Height);
                         var yer2 = new RectangleF(alan.X + (alan.Width - logo.Width * o2) / 2, alan.Y + (alan.Height - logo.Height * o2) / 2, logo.Width * o2, logo.Height * o2);
                         yer2 = TusLogo.Boyla(yer2, t.Boy);
@@ -5355,11 +5355,12 @@ namespace Technoscope
                         {
                             float py = 68; var f = new Font("Arial", py * k, FontStyle.Bold, GraphicsUnit.Pixel);
                             while (py > 24 && g.MeasureString(buyukYazi, f, 10000, of3).Width > r.Width - 6 * k) { f.Dispose(); py -= 2; f = new Font("Arial", py * k, FontStyle.Bold, GraphicsUnit.Pixel); }
-                            using (f) g.DrawString(buyukYazi, f, Brushes.White, new RectangleF(r.X, r.Y + 28 * k, r.Width, 82 * k), of3);
+                            using (f) g.DrawString(buyukYazi, f, Brushes.White, new RectangleF(r.X, r.Y + (degerTusu ? (birim != "" || isaret != 0 ? 30 : 32) : 28) * k, r.Width, 82 * k), of3);
+                            if (birim != "") using (var bf = new Font("Arial", 34 * k, FontStyle.Bold, GraphicsUnit.Pixel)) g.DrawString(birim, bf, Brushes.White, new RectangleF(r.X, r.Y + 99 * k, r.Width, 36 * k), of3);
                             if (isaret != 0) using (var p = new Pen(Color.White, 8 * k) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
                             {
-                                g.DrawLine(p, r.X + 56 * k, r.Y + 124 * k, r.X + 88 * k, r.Y + 124 * k);
-                                if (isaret > 0) g.DrawLine(p, r.X + 72 * k, r.Y + 108 * k, r.X + 72 * k, r.Y + 140 * k);
+                                g.DrawLine(p, r.X + 58 * k, r.Y + 119 * k, r.X + 86 * k, r.Y + 119 * k);
+                                if (isaret > 0) g.DrawLine(p, r.X + 72 * k, r.Y + 106 * k, r.X + 72 * k, r.Y + 132 * k);
                             }
                         }
                     else if (simge != "")
@@ -5397,7 +5398,7 @@ namespace Technoscope
                             using (f1) g.DrawString(ust, f1, Brushes.White, new RectangleF(r.X + 4 * k, r.Y + k, r.Width - 8 * k, 26 * k), of);
                         }
                         if (isim != "") using (var f = new Font("Arial", 22 * k, FontStyle.Bold, GraphicsUnit.Pixel)) using (var z = new SolidBrush(isimRenk))
-                            AralikliYaz(g, isim, f, z, new RectangleF(r.X + 4 * k, r.Y + 112 * k, r.Width - 8 * k, 35 * k), 1.6f * k, of);
+                            AralikliYaz(g, isim, f, z, new RectangleF(r.X + 4 * k, r.Y + (t != null && t.Tur == "ha" ? 106 : 112) * k, r.Width - 8 * k, 35 * k), 1.6f * k, of);
                     }
                     if ((s.D == null && t.Tur != "ptz" && t.Tur != "panel" && t.Tur != "efekt" && t.Tur != "vm" && t.Tur != "altyazi" && t.Tur != "cihaz" && t.Tur != "sayfa" && t.Tur != "sistem" && t.Tur != "ha" && t.Tur != "sensor") || (t.Tur == "altyazi" && CanliAltyazi.Bak() == null)) using (var f = new SolidBrush(Color.FromArgb(130, 0, 0, 0))) g.FillRectangle(f, r);
                     // basılı tutarken alttan dolan şerit; erken bırakınca uyarı
