@@ -9420,8 +9420,9 @@ namespace Technoscope
                     kontrol(sr("49", "°C") == Color.White && sr("50", "°C").G == 220 && sr("60", "°C").G == 140 && sr("75", "°C").G == 140 && sr("76", "°C").G == 70 && sr("90", "%") == Color.White && sr("—", "°C") == Color.White, "Sıcaklık yükselince renk değişir");
                     using (var tp = new TusPencere(() => new TusAyar(), () => { }, () => { }, () => { }))
                         kontrol(!tp.ShowInTaskbar && (tp.PencereBicimi & 0x40000) == 0 && (tp.PencereBicimi & 0x80) != 0, "Tuş penceresi görev çubuğunda görünmez");
-                    using (var tp = new TusPencere(() => new TusAyar { KapaliYer = 3 }, () => { }, () => { }, () => { }))
-                    { var wa = Screen.FromControl(tp).WorkingArea; kontrol(tp.Right == wa.Right && tp.Bottom == wa.Bottom, "Sayfa adları açıkken de seçilen köşede durur"); }
+                    var ky = new TusAyar { KapaliYer = 3, Sutun = 3, Satir = 2, TusBoy = 60 };   // küçük ızgara: her ekrana sığar
+                    using (var tp = new TusPencere(() => ky, () => { }, () => { }, () => { }))
+                    { var wa = Screen.FromControl(tp).WorkingArea; kontrol(tp.Right == wa.Right && tp.Bottom == wa.Bottom, "Sayfa adları açıkken de seçilen köşede durur (" + tp.Bounds + " / " + wa + ")"); }
                 }
                 {
                     var gecici = Path.Combine(Path.GetTempPath(), "deck-birak-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(gecici);
