@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("34.0.0.0")]
-[assembly: AssemblyFileVersion("34.0.0.0")]
+[assembly: AssemblyVersion("35.0.0.0")]
+[assembly: AssemblyFileVersion("35.0.0.0")]
 
 namespace Technoscope
 {
@@ -1227,7 +1227,7 @@ namespace Technoscope
         public static string UyariMetni(string u)
         {
             return u == "web" ? Dil.T("vMix açık ama Web Controller kapalı: vMix'te Settings → Web Controller'ı açın", "vMix is running but Web Controller is off: turn on Settings → Web Controller in vMix", "vMix läuft, aber der Web Controller ist aus: in vMix Settings → Web Controller einschalten")
-                : u == "kapali" ? Dil.T("vMix açık değil", "vMix is not running", "vMix läuft nicht")
+                : u == "kapali" ? ""   // v35.0: vMix kapalıyken uyarı gösterilmez
                 : u == "yanit" ? Dil.T("vMix cevap vermiyor", "vMix does not respond", "vMix antwortet nicht")
                 : u == "ag" ? Dil.T("vMix'e ulaşılamıyor: adresi vMix sekmesinden kontrol edin", "vMix cannot be reached: check the address on the vMix tab", "vMix nicht erreichbar: Adresse im Reiter vMix prüfen")
                 : u == "bekle" ? Dil.T("vMix'e bağlanılıyor…", "Connecting to vMix…", "Verbindung zu vMix…") : "";
@@ -5819,8 +5819,9 @@ namespace Technoscope
             var p = a.AcikBilgi.Program; bool vmix = a.Sayfa == 0;
             bool kapali = vmix ? VmixMotor.Son.Uyari == "kapali" : SayfaProgram.Kapali(p);
             uyariTik = false;
+            if (vmix && kapali) { uyari = ""; return; }
             if (!kapali) { uyari = vmix ? VmixMotor.UyariMetni(VmixMotor.Son.Uyari) : ""; return; }
-            string ad = vmix ? "vMix" : SayfaProgram.Ad(p);
+            string ad = SayfaProgram.Ad(p);
             if (SayfaProgram.Aciliyor(p)) { uyari = ad + Dil.T(" açılıyor…", " is starting…", " wird gestartet…"); return; }
             uyariTik = true;
             uyari = ad + Dil.T(" açık değil, açmak için tıklayın", " is not running, click to open it", " läuft nicht, zum Öffnen klicken");
