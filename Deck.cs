@@ -23,8 +23,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("37.0.0.0")]
-[assembly: AssemblyFileVersion("37.0.0.0")]
+[assembly: AssemblyVersion("38.0.0.0")]
+[assembly: AssemblyFileVersion("38.0.0.0")]
 
 namespace Technoscope
 {
@@ -6481,7 +6481,7 @@ namespace Technoscope
         public static string Servis(string id, string durum)
         {
             var a = Alan(id);
-            return a + "/" + (a == "scene" || a == "script" ? "turn_on" : a == "button" || a == "input_button" ? "press" : a == "automation" ? "trigger"
+            return a + "/" + (a == "scene" || a == "script" ? "turn_on" : a == "button" || a == "input_button" ? "press" : a == "automation" ? "toggle"
                 : a == "lock" ? (durum == "locked" ? "unlock" : "lock") : a == "vacuum" ? (durum == "cleaning" ? "return_to_base" : "start") : "toggle");
         }
         // "homeassistant.local:8123/lovelace/0" → "http://homeassistant.local:8123"
@@ -7670,7 +7670,7 @@ namespace Technoscope
 
         protected override void OnLoad(EventArgs e) { Tema.Uygula(this); base.OnLoad(e); }
 
-        void Kaydet() { if (Demo) return; try { Depo.Kaydet(AyarDosyasi, A); } catch { } }
+        void Kaydet() { if (menuGizle != null) menuGizle(); if (Demo) return; try { Depo.Kaydet(AyarDosyasi, A); } catch { } }
         void GuncelleBoya() { }
         // ---- vMix tuşları (v6.3): tuşlar bu sekmede ayarlanır, ayrı pencerede çalışır ----
         TusPencere tusPencere;
@@ -9061,9 +9061,13 @@ namespace Technoscope
                     m = new ToolStripMenuItem(x.Item2); menu.Items.Insert(yer++, m);
                     m.Click += (o, e) => KisayolBasildi(no);
                 }
-                menu.Opening += (o, e) => { m.Visible = !(ustteEkle ? A.Tus.SimgeGizli : A.Tus.MenuGizli).Contains(no); m.Checked = durum(); m.ShortcutKeyDisplayString = kisayol(no); };
+                // Gizlenen satır menü açılmadan gizli olmalı: açılırken gizlenirse Windows yeri uzun menüye göre hesaplar, menü uzakta kalır
+                Action gizle = () => m.Available = !(ustteEkle ? A.Tus.SimgeGizli : A.Tus.MenuGizli).Contains(no);
+                gizle(); menuGizle += gizle; menu.Disposed += (o, e) => menuGizle -= gizle;
+                menu.Opening += (o, e) => { gizle(); m.Checked = durum(); m.ShortcutKeyDisplayString = kisayol(no); };
             }
         }
+        Action menuGizle;
         void KisayolBasildi(int i)
         {
             var a = A.Tus;
@@ -9580,7 +9584,7 @@ namespace Technoscope
                     && !AnaForm.TepsiyeGider(CloseReason.WindowsShutDown, true, false, false) && !AnaForm.TepsiyeGider(CloseReason.ApplicationExitCall, true, false, false)
                     && !AnaForm.TepsiyeGider(CloseReason.UserClosing, true, true, false) && !AnaForm.TepsiyeGider(CloseReason.UserClosing, true, false, true), "Çarpı yalnız seçiliyse saatin yanına küçültür");
                 kontrol(HomeAssistant.Kok("homeassistant.local:8123/lovelace/0") == "http://homeassistant.local:8123" && HomeAssistant.Kok("https://x.ui.nabu.casa/") == "https://x.ui.nabu.casa" && HomeAssistant.Kok("") == "", "Home Assistant adresi düzeltilir");
-                kontrol(HomeAssistant.Servis("light.a", "") == "light/toggle" && HomeAssistant.Servis("scene.a", "") == "scene/turn_on" && HomeAssistant.Servis("button.a", "") == "button/press" && HomeAssistant.Servis("lock.a", "locked") == "lock/unlock" && HomeAssistant.Servis("lock.a", "unlocked") == "lock/lock" && HomeAssistant.Servis("automation.a", "") == "automation/trigger", "Home Assistant cihaz türüne göre komut");
+                kontrol(HomeAssistant.Servis("light.a", "") == "light/toggle" && HomeAssistant.Servis("scene.a", "") == "scene/turn_on" && HomeAssistant.Servis("button.a", "") == "button/press" && HomeAssistant.Servis("lock.a", "locked") == "lock/unlock" && HomeAssistant.Servis("lock.a", "unlocked") == "lock/lock" && HomeAssistant.Servis("automation.a", "") == "automation/toggle", "Home Assistant cihaz türüne göre komut");
                 var haA = new Ayar(); haA.Tus.SayfaSayisi(2); haA.Tus.Sayfa = 1; haA.Tus.T["0,0"] = new VmixTus { Tur = "ha", Gecis = "varlik", Giris = "lock.kapi", Yazi = "Kapı" };
                 var haB = Ayar.Coz(haA.Satirlar()).Tus.Sayfalar[1]["0,0"];
                 kontrol(haB.Tur == "ha" && haB.Gecis == "varlik" && haB.Giris == "lock.kapi" && haB.Yazi == "Kapı" && VmixMotor.BasiliIster(haB), "Home Assistant tuşu kaydedilir; kilit basılı tutulur");
