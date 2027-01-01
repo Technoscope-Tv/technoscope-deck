@@ -22,8 +22,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("33.0.0.0")]
-[assembly: AssemblyFileVersion("33.0.0.0")]
+[assembly: AssemblyVersion("34.0.0.0")]
+[assembly: AssemblyFileVersion("34.0.0.0")]
 
 namespace Technoscope
 {
@@ -1726,7 +1726,9 @@ namespace Technoscope
             bool kucuk = sag >= sol && sag - sol + 1 < b.Width * 0.6f && alt - ust + 1 < b.Height * 0.6f;
             return silik && kucuk ? Rectangle.FromLTRB(sol, ust, sag + 1, alt + 1) : dolu;
         }
-        public static void KapakCiz(Graphics g, string yol, RectangleF r) { var k = Kapak(yol); g.DrawImage(k.Key, KapakYeri(k.Key.Size, k.Value, r)); }
+        // Paketten seçilen saydam ikon kırpılıp büyütülmez: öbür renklerdekiyle aynı boyda durur
+        static Bitmap Cizilecek(string yol) { var k = Kapak(yol); return k.Value && (LogoKitap.Benim(yol) || yol.StartsWith(Path.Combine(LogoKitap.LogoKlasoru, "paket") + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) ? Al(yol) : k.Key; }
+        public static void KapakCiz(Graphics g, string yol, RectangleF r) { var b = Cizilecek(yol); g.DrawImage(b, KapakYeri(b.Size, Kapak(yol).Value, r)); }
         // v3.1: tuşun logo boyu; resim kendi ortasından büyür ya da küçülür (ortaY verilirse o yüksekliğe ortalanır)
         public static RectangleF Boyla(RectangleF d, int boy, float ortaY = float.NaN)
         {
@@ -1734,7 +1736,7 @@ namespace Technoscope
             float w = d.Width * boy / 100f, h = d.Height * boy / 100f, y = float.IsNaN(ortaY) ? d.Y + d.Height / 2 : ortaY;
             return new RectangleF(d.X + (d.Width - w) / 2, y - h / 2, w, h);
         }
-        public static void KapakCiz(Graphics g, string yol, RectangleF r, int boy, float ortaY = float.NaN) { var k = Kapak(yol); g.DrawImage(k.Key, Boyla(KapakYeri(k.Key.Size, k.Value, r), boy, ortaY)); }
+        public static void KapakCiz(Graphics g, string yol, RectangleF r, int boy, float ortaY = float.NaN) { var b = Cizilecek(yol); g.DrawImage(b, Boyla(KapakYeri(b.Size, Kapak(yol).Value, r), boy, ortaY)); }
         const int PlatformSayisi = 8;
         public static string HazirAd(string[] h) { return h.Length < 4 ? h[1] : Dil.T(h[1], h[2], h[3]); }
         public static bool TekRenk(string yol) { return yol != null && yol.StartsWith("@ik-"); }
@@ -9777,7 +9779,8 @@ namespace Technoscope
                         string r1 = Path.Combine(gec, "r1.png"), r2 = Path.Combine(gec, "r2.png"); using (var b = new Bitmap(20, 20)) b.Save(r1); using (var b = new Bitmap(30, 30)) b.Save(r2);
                         var kenL = TusLogo.Kopyala(r1); LogoKitap.Adlandir(kenL, "Benim"); bool ilk20 = TusLogo.Al(kenL).Width == 20; LogoKitap.Degistir(kenL, r2); bool yeni30 = TusLogo.Al(kenL).Width == 30 && LogoKitap.Ad(kenL) == "Benim"; LogoKitap.Sil(kenL);
                         kontrol(ilk20 && yeni30 && TusLogo.Al(kenL) == null && LogoKitap.Kendiler().Count == 0, "Kendi logosunun resmi değişir, silinir");
-                        kontrol(!TusLogo.Saydam("@kp-cal-mavi") && !TusLogo.Saydam("@kp-abajur-seffaf") && TusLogo.Kirpik("@kp-cal-mavi").Width == 144, "Köşesi yuvarlak ikon tuşu tam kaplar");
+                        kontrol(!TusLogo.Saydam("@kp-cal-mavi") && TusLogo.Kirpik("@kp-cal-mavi").Width == 144, "Köşesi yuvarlak ikon tuşu tam kaplar");
+                        var sf = "@kp-abajur-seffaf"; using (var bm = new Bitmap(144, 144)) { using (var g = Graphics.FromImage(bm)) TusLogo.KapakCiz(g, sf, new RectangleF(0, 0, 144, 144)); kontrol(TusLogo.Saydam(sf) && bm.GetPixel(72, 8).A == 0 && bm.GetPixel(20, 72).A == 0, "Şeffaf ikon şeffaftır, büyütülmeden çizilir"); }
                         var pr = LogoKitap.Ara(pk[0].Ogeler, "ileri sar", "Şeffaf", 5); var pm = LogoKitap.Ara(pk[0].Ogeler, "mavi ileri sar", "Şeffaf", 5);
                         kontrol(pr[0].Ad == "İleri Sar" && pr.All(x => x.Renk == "Şeffaf") && pm[0].Ad == "İleri Sar" && pm.All(x => x.Renk == "Mavi"), "Paket ikonları renge göre süzülür");
                         var ik = Path.Combine(gec, "Ikonlar"); Directory.CreateDirectory(Path.Combine(ik, "Akıllı Ev")); Directory.CreateDirectory(Path.Combine(ik, "Boş"));
