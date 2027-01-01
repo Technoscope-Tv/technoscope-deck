@@ -23,8 +23,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("39.0.0.0")]
-[assembly: AssemblyFileVersion("39.0.0.0")]
+[assembly: AssemblyVersion("40.0.0.0")]
+[assembly: AssemblyFileVersion("40.0.0.0")]
 
 namespace Technoscope
 {
@@ -5267,6 +5267,9 @@ namespace Technoscope
                     buyukYazi = HomeAssistant.Deger(id);
                     zemin = buyukYazi == "--" ? Color.FromArgb(60, 60, 66) : Color.FromArgb(46, 110, 220);
                     ust = t.Yazi.Trim();
+                    // Göstergede ortada yalnız rakam, birimi (°C, %) altta
+                    var deger = HomeAssistant.Bak(id); double sayi;
+                    if (!ayarTusu && deger != null && deger.Birim != "" && buyukYazi != "--" && HomeAssistant.DegerOku(id, deger.Durum, out sayi)) { buyukYazi = HomeAssistant.DegerYazi(id, sayi, ""); isim = deger.Birim; }
                     // +/− tuşunda ad "Üst / Alt" yazılırsa alttaki ad + / − ile yazılır; tek adsa başlığa + / − eklenir, altta büyük işaret durur
                     if (ayarTusu)
                     {
