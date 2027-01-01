@@ -23,8 +23,8 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Technoscope Deck")]
 [assembly: AssemblyCompany("Technoscope")]
 [assembly: AssemblyCopyright("by Kamil Özgen · Technoscope")]
-[assembly: AssemblyVersion("38.0.0.0")]
-[assembly: AssemblyFileVersion("38.0.0.0")]
+[assembly: AssemblyVersion("39.0.0.0")]
+[assembly: AssemblyFileVersion("39.0.0.0")]
 
 namespace Technoscope
 {
@@ -5267,8 +5267,13 @@ namespace Technoscope
                     buyukYazi = HomeAssistant.Deger(id);
                     zemin = buyukYazi == "--" ? Color.FromArgb(60, 60, 66) : Color.FromArgb(46, 110, 220);
                     ust = t.Yazi.Trim();
-                    if (ayarTusu && HomeAssistant.Parcalar(t.Giris).Length > 1) ust = (ust + " " + HomeAssistant.LambaAdi).Trim();
-                    if (ayarTusu) isaret = t.Gecis == "arti" ? 1 : -1;
+                    // +/− tuşunda ad "Üst / Alt" yazılırsa alttaki ad + / − ile yazılır; tek adsa başlığa + / − eklenir, altta büyük işaret durur
+                    if (ayarTusu)
+                    {
+                        string m = t.Gecis == "arti" ? "+" : "−"; var ad = ust.Split('/');
+                        if (ad.Length == 2) { ust = ad[0].Trim(); isim = (ad[1].Trim() + " " + m).Trim(); }
+                        else { ust = (ust + " " + m).Trim(); isaret = t.Gecis == "arti" ? 1 : -1; }
+                    }
                 }
             }
             else if (!bos && t.Tur == "panel")
@@ -5459,6 +5464,9 @@ namespace Technoscope
                 o.FormatFlags |= StringFormatFlags.NoWrap | StringFormatFlags.MeasureTrailingSpaces;
                 var h = new List<string>(); var e = System.Globalization.StringInfo.GetTextElementEnumerator(t); while (e.MoveNext()) h.Add(e.GetTextElement());
                 var en = h.Select(x => g.MeasureString(x, f, 10000, o).Width).ToList(); float top = en.Sum() + ara * (h.Count - 1);
+                // Uzun ad küçülerek tam yazılır; en küçükte de sığmazsa "…" ile biter
+                if (top > r.Width && f.Size > r.Width / 11f)
+                    using (var kucuk = new Font(f.FontFamily, f.Size * 0.93f, f.Style, f.Unit)) { AralikliYaz(g, t, kucuk, z, r, ara * 0.8f, dar); return; }
                 if (top > r.Width) { g.DrawString(t, f, z, r, dar); return; }
                 float x0 = r.X + (r.Width - top) / 2;
                 for (int i = 0; i < h.Count; i++) { g.DrawString(h[i], f, z, new RectangleF(x0, r.Y, en[i] + f.Size, r.Height), o); x0 += en[i] + ara; }
@@ -6701,7 +6709,7 @@ namespace Technoscope
         // DMX: +/− tuşlarının hangi lambayı değiştireceği (1, 2, 3 = ikisi)
         public static int Lamba = 1;
         public static void LambaSec() { Lamba = Lamba % 3 + 1; }
-        public static string LambaAdi { get { return Lamba == 3 ? "1+2" : Lamba.ToString(); } }
+        public static string LambaAdi { get { return Lamba == 3 ? Dil.T("Hepsi", "Both", "Beide") : Lamba.ToString(); } }
         public static string[] Hedefler(string giris)
         {
             var p = Parcalar(giris); if (p.Length < 2 || p[1] == "") return new[] { p[0] };
